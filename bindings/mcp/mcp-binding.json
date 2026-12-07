@@ -1,0 +1,39 @@
+{
+  "resourceTemplate": {
+    "uriTemplate": "cxp://subgraph/{anchorId}?perspective={perspective}&maxHops={maxHops}&asOf={asOfTime}",
+    "name": "CXP Context Sub-Graph",
+    "mimeType": "application/vnd.cxp.subgraph+json"
+  },
+  "tools": [
+    {
+      "name": "cxp_get_context_subgraph",
+      "description": "Retrieves a bounded, perspective-filtered context sub-graph around a root anchor entity.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["anchorId"],
+        "properties": {
+          "anchorId": { "type": "string" },
+          "perspective": {
+            "type": "string",
+            "enum": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"],
+            "default": "BusinessConsumer"
+          },
+          "maxHops": { "type": "integer", "minimum": 1, "maximum": 8, "default": 3 },
+          "asOfTime": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    {
+      "name": "cxp_continue_subgraph",
+      "description": "Lazily expands a truncated sub-graph branch by resolving a ProxyContinuationMarker.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["resolutionUri"],
+        "properties": {
+          "resolutionUri": { "type": "string" },
+          "additionalHops": { "type": "integer", "minimum": 1, "maximum": 5, "default": 2 }
+        }
+      }
+    }
+  ]
+}

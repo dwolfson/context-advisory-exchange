@@ -1,0 +1,20 @@
+{
+  "agentCardExtensionExample": {
+    "name": "enterprise-context-agent",
+    "description": "Resolves perspective-filtered, policy-bound context sub-graphs.",
+    "extensions": {
+      "cxp": {
+        "specVersion": "0.1.0",
+        "supportedPerspectives": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"],
+        "supportedProfiles": [
+          "ossie.metric.v1",
+          "odcs.contract.v3",
+          "openlineage.job.v2",
+          "odrl.policy.v2"
+        ],
+        "maxHopsLimit": 8,
+        "endpoint": "https://context.corp.internal/v1/cxp"
+      }
+    }
+  }
+}

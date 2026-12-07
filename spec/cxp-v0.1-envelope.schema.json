@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specs.odpi.org/cxp/v0.1/cxp-envelope.schema.json",
+  "title": "CxpEnvelope",
+  "description": "Normative wire envelope for Context Exchange Protocol (CXP) sub-graphs, version 0.1.0.",
+  "type": "object",
+  "required": [
+    "cxpVersion",
+    "envelopeId",
+    "timestamp",
+    "asOfTime",
+    "perspective",
+    "subGraph"
+  ],
+  "properties": {
+    "cxpVersion": { "type": "string", "const": "0.1.0" },
+    "envelopeId": { "type": "string", "format": "uri" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "asOfTime": { "type": "string", "format": "date-time" },
+    "perspective": { "$ref": "#/$defs/PerspectiveContext" },
+    "questionLens": { "$ref": "#/$defs/QuestionLens" },
+    "attestation": { "$ref": "#/$defs/GovernanceAttestation" },
+    "subGraph": { "$ref": "#/$defs/SubGraph" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "PerspectiveContext": {
+      "type": "string",
+      "enum": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"]
+    },
+    "QuestionLens": {
+      "type": "object",
+      "required": ["rawPrompt"],
+      "properties": {
+        "rawPrompt": { "type": "string" },
+        "intentCategory": { "type": "string" },
+        "focusEntities": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "GovernanceAttestation": {
+      "type": "object",
+      "required": ["algorithm", "issuer", "signature"],
+      "properties": {
+        "algorithm": { "type": "string", "enum": ["Ed25519", "RS256", "ES256"] },
+        "issuer": { "type": "string", "format": "uri" },
+        "signature": { "type": "string" },
+        "keyId": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "SubGraph": {
+      "type": "object",
+      "required": ["rootAnchor", "entities", "relationships"],
+      "properties": {
+        "rootAnchor": { "$ref": "#/$defs/AnchorNode" },
+        "entities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GraphEntity" }
+        },
+        "relationships": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GraphRelationship" }
+        },
+        "continuationMarkers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ProxyContinuationMarker" },
+          "default": []
+        }
+      },
+      "additionalProperties": false
+    },
+    "AnchorNode": {
+      "type": "object",
+      "required": ["id", "type", "domain", "facets"],
+      "properties": {
+        "id": { "type": "string", "format": "uri" },
+        "type": { "type": "string" },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "TechnicalAsset",
+            "SemanticMetric",
+            "ProvenanceLineage",
+            "GovernancePolicy",
+            "AccountabilitySteward"
+          ]
+        },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "facets": { "$ref": "#/$defs/DomainFacetsMap" }
+      },
+      "additionalProperties": false
+    },
+    "GraphEntity": {
+      "type": "object",
+      "required": ["id", "type", "domain", "hopDistance", "facets"],
+      "properties": {
+        "id": { "type": "string", "format": "uri" },
+        "type": { "type": "string" },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "TechnicalAsset",
+            "SemanticMetric",
+            "ProvenanceLineage",
+            "GovernancePolicy",
+            "AccountabilitySteward"
+          ]
+        },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "hopDistance": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "facets": { "$ref": "#/$defs/DomainFacetsMap" }
+      },
+      "additionalProperties": false
+    },
+    "DomainFacetsMap": {
+      "type": "object",
+      "properties": {
+        "ossie.metric.v1": { "type": "object" },
+        "odcs.contract.v3": { "type": "object" },
+        "openlineage.job.v2": { "type": "object" },
+        "odrl.policy.v2": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "GraphRelationship": {
+      "type": "object",
+      "required": ["sourceId", "targetId", "predicate", "verificationState"],
+      "properties": {
+        "sourceId": { "type": "string", "format": "uri" },
+        "targetId": { "type": "string", "format": "uri" },
+        "predicate": { "type": "string" },
+        "verificationState": {
+          "type": "string",
+          "enum": [
+            "verifiedByLineage",
+            "unverifiedException",
+            "declaredDependency",
+            "promised"
+          ]
+        },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProxyContinuationMarker": {
+      "type": "object",
+      "required": ["edgePredicate", "boundaryEntityId", "targetStubId", "resolutionUri"],
+      "properties": {
+        "edgePredicate": { "type": "string" },
+        "boundaryEntityId": { "type": "string", "format": "uri" },
+        "targetStubId": { "type": "string", "format": "uri" },
+        "targetStubType": { "type": "string" },
+        "resolutionUri": { "type": "string", "format": "uri-template" },
+        "reasonTruncated": {
+          "type": "string",
+          "enum": ["hop_budget_exceeded", "policy_boundary", "rate_limit"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

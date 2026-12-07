@@ -1,0 +1,139 @@
+{
+  "cxpVersion": "0.1.0",
+  "envelopeId": "urn:uuid:8a6237c1-3098-4c12-b2a6-df95123d90f1",
+  "timestamp": "2026-12-06T10:15:30Z",
+  "asOfTime": "2026-12-06T10:00:00Z",
+  "perspective": "BusinessConsumer",
+  "questionLens": {
+    "rawPrompt": "Why does Finance Q3 ARR differ from Sales Bookings?",
+    "intentCategory": "DiscrepancyReconciliation",
+    "focusEntities": [
+      "urn:cxp:metric:fin:arr",
+      "urn:cxp:metric:sales:net_bookings"
+    ]
+  },
+  "attestation": {
+    "algorithm": "Ed25519",
+    "issuer": "urn:cxp:engine:recon-01.corp.internal",
+    "signature": "MEYCIQCc7D1N4x+L9vL4lZgJcR...",
+    "keyId": "k-2026-12-core"
+  },
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:cxp:metric:fin:arr",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Annual Recurring Revenue (ARR)",
+      "description": "Normalized annualized run-rate of active subscription contracts excluding one-time services.",
+      "facets": {
+        "ossie.metric.v1": {
+          "metricType": "CumulativeRunRate",
+          "calculationFormula": "SUM(active_contracts.mrr) * 12",
+          "status": "ProductionCertified",
+          "businessOwner": "Finance Analytics"
+        },
+        "odrl.policy.v2": {
+          "classification": "Confidential",
+          "permittedRoles": ["FinanceAnalyst", "ExecutiveLeadership"]
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "type": "TableColumn",
+        "domain": "TechnicalAsset",
+        "name": "FIN_DB.ANALYTICS.MRR_CORE.ARR_USD",
+        "description": "Snowflake physical column storing calculated ARR amounts in USD.",
+        "hopDistance": 1,
+        "facets": {
+          "odcs.contract.v3": {
+            "dataType": "NUMERIC(18, 2)",
+            "nullability": "NOT NULL",
+            "sla": {
+              "freshnessThresholdHours": 12,
+              "lastUpdated": "2026-12-06T06:00:00Z"
+            }
+          }
+        }
+      },
+      {
+        "id": "urn:cxp:job:airflow:finance_daily_recon",
+        "type": "TransformJob",
+        "domain": "ProvenanceLineage",
+        "name": "Airflow: dag_finance_mrr_daily",
+        "description": "Daily dbt run reconciling CRM billings into final Finance ledger.",
+        "hopDistance": 2,
+        "facets": {
+          "openlineage.job.v2": {
+            "namespace": "airflow.prod.us-east-1",
+            "name": "dag_finance_mrr_daily.run_dbt_mrr",
+            "latestRunState": "COMPLETE",
+            "completedAt": "2026-12-06T05:45:10Z"
+          }
+        }
+      },
+      {
+        "id": "urn:cxp:steward:usr:sarah_chen",
+        "type": "DataSteward",
+        "domain": "AccountabilitySteward",
+        "name": "Sarah Chen",
+        "description": "Lead Financial Data Steward and Billing Architect",
+        "hopDistance": 1,
+        "facets": {
+          "accountability.v1": {
+            "email": "sarah.chen@example.com",
+            "slackHandle": "@schen",
+            "responsibilityDomain": "Finance Core MRR/ARR Calculation"
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceId": "urn:cxp:metric:fin:arr",
+        "targetId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "predicate": "materializedIn",
+        "verificationState": "verifiedByLineage",
+        "confidence": 1.0,
+        "annotations": {
+          "sourceMapping": "dbt model mrr_core.sql"
+        }
+      },
+      {
+        "sourceId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "targetId": "urn:cxp:job:airflow:finance_daily_recon",
+        "predicate": "writtenBy",
+        "verificationState": "verifiedByLineage",
+        "confidence": 1.0
+      },
+      {
+        "sourceId": "urn:cxp:metric:fin:arr",
+        "targetId": "urn:cxp:steward:usr:sarah_chen",
+        "predicate": "governedBy",
+        "verificationState": "declaredDependency",
+        "confidence": 0.95
+      },
+      {
+        "sourceId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "targetId": "urn:cxp:job:script:legacy_patch_override",
+        "predicate": "mutatedBy",
+        "verificationState": "unverifiedException",
+        "confidence": 0.88,
+        "annotations": {
+          "alert": "Direct UPDATE query bypassed Airflow pipeline at 2026-12-06T08:12:00Z."
+        }
+      }
+    ],
+    "continuationMarkers": [
+      {
+        "edgePredicate": "readsFromRaw",
+        "boundaryEntityId": "urn:cxp:job:airflow:finance_daily_recon",
+        "targetStubId": "urn:cxp:asset:salesforce:raw_opportunities",
+        "targetStubType": "CRMDataSource",
+        "resolutionUri": "cxp://subgraph/urn%3Acxp%3Aasset%3Asalesforce%3Araw_opportunities?perspective=BusinessConsumer&maxHops=2",
+        "reasonTruncated": "hop_budget_exceeded"
+      }
+    ]
+  }
+}
