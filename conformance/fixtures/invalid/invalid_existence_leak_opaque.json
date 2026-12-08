@@ -1,0 +1,28 @@
+{
+  "cxpVersion": "0.1.0",
+  "envelopeId": "urn:uuid:99999999-1111-4111-8111-999999999903",
+  "timestamp": "2026-12-08T14:00:00Z",
+  "asOfTime": "2026-12-08T14:00:00Z",
+  "perspective": "BusinessConsumer",
+  "constraints": {
+    "disclosureMode": "opaque_filtered"
+  },
+  "manifest": {
+    "excluded": [
+      {
+        "id": "urn:cxp:secret:restricted_zone_asset",
+        "reason": "excluded_by_policy"
+      }
+    ]
+  },
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:cxp:metric:fin:arr",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "facets": {}
+    },
+    "entities": [],
+    "relationships": []
+  }
+}

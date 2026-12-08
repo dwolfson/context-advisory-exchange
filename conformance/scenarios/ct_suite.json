@@ -1,0 +1,80 @@
+{
+  "suiteVersion": "0.1.0",
+  "levels": {
+    "Level1_Core": [
+      "CT-01",
+      "CT-02",
+      "CT-03",
+      "CT-04",
+      "CT-05",
+      "CT-06",
+      "CT-07",
+      "CT-08",
+      "CT-10"
+    ],
+    "Level2_TemporalAndSovereign": [
+      "CT-01",
+      "CT-02",
+      "CT-03",
+      "CT-04",
+      "CT-05",
+      "CT-06",
+      "CT-07",
+      "CT-08",
+      "CT-09",
+      "CT-10"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "CT-01",
+      "name": "Envelope Schema & 0-Hop Composition",
+      "fixture": "valid/ct01_0hop_and_custom_facets.json"
+    },
+    {
+      "id": "CT-02",
+      "name": "Deterministic Replay",
+      "fixture": "valid/ct02_deterministic_replay.json"
+    },
+    {
+      "id": "CT-03",
+      "name": "Source Capability Adaptation (Tier 1 vs Tier 3)",
+      "fixture": "valid/ct03_tier1_lightweight_source.json"
+    },
+    {
+      "id": "CT-04",
+      "name": "Perspective Projection",
+      "fixture": "valid/ct04_ct05_perspective_and_permission.json"
+    },
+    {
+      "id": "CT-05",
+      "name": "Permission-Before-Ranking",
+      "fixture": "valid/ct04_ct05_perspective_and_permission.json"
+    },
+    {
+      "id": "CT-06",
+      "name": "Policy-Safe Honesty Disclosure Modes",
+      "fixture": "valid/ct06_policy_safe_honesty_count_only.json"
+    },
+    {
+      "id": "CT-07",
+      "name": "Edge Verification & Anomaly Surfacing",
+      "fixture": "valid/ct07_ct08_ct10_anomaly_hop_and_wire_parity.json"
+    },
+    {
+      "id": "CT-08",
+      "name": "Hop Budgeting & Dual-Mode Continuation",
+      "fixture": "valid/ct07_ct08_ct10_anomaly_hop_and_wire_parity.json"
+    },
+    {
+      "id": "CT-09",
+      "name": "Bi-Temporal asOf & Forward-Only Recall",
+      "fixture": "valid/ct09_bitemporal_recall_v3.json"
+    },
+    {
+      "id": "CT-10",
+      "name": "Transport & Return-Path Parity",
+      "fixture": "valid/ct07_ct08_ct10_anomaly_hop_and_wire_parity.json"
+    }
+  ]
+}

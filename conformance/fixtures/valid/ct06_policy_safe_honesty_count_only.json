@@ -1,0 +1,47 @@
+{
+  "cxpVersion": "0.1.0",
+  "envelopeId": "urn:uuid:11111111-1111-4111-8111-111111111106",
+  "timestamp": "2026-12-08T14:10:00Z",
+  "asOfTime": "2026-12-08T14:10:00Z",
+  "perspective": "GovernanceAuditor",
+  "constraints": {
+    "maxHops": 3,
+    "disclosureMode": "count_only"
+  },
+  "manifest": {
+    "included": [
+      {
+        "id": "urn:cxp:product:coco:sales_eu",
+        "state": "measured"
+      }
+    ],
+    "excluded": [
+      {
+        "reason": "excluded_by_policy",
+        "disclosure": "count_only",
+        "count": 2
+      }
+    ]
+  },
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:cxp:product:coco:sales_eu",
+      "type": "DigitalProduct",
+      "domain": "GovernancePolicy",
+      "facets": {
+        "odrl.policy.v2": {
+          "permissions": [
+            "read",
+            "infer"
+          ],
+          "prohibitions": [
+            "no-model-training"
+          ]
+        }
+      }
+    },
+    "entities": [],
+    "relationships": [],
+    "continuationMarkers": []
+  }
+}

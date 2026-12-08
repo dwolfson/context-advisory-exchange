@@ -1,0 +1,24 @@
+{
+  "cxpVersion": "0.1.0",
+  "envelopeId": "urn:uuid:99999999-1111-4111-8111-999999999902",
+  "timestamp": "2026-12-08T14:00:00Z",
+  "asOfTime": "2026-12-08T14:00:00Z",
+  "perspective": "BusinessConsumer",
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:cxp:metric:fin:arr",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "facets": {}
+    },
+    "entities": [],
+    "relationships": [
+      {
+        "sourceId": "urn:cxp:metric:fin:arr",
+        "targetId": "urn:cxp:asset:other",
+        "predicate": "uses",
+        "verificationState": "guessedByLLM"
+      }
+    ]
+  }
+}
