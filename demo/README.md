@@ -111,14 +111,19 @@ which version is current, whether a definition was restated, or what the caller 
 
 **What to look for.**
 ```text
-formula:    SUM(gross_sales) - SUM(returns) - SUM(discounts)
-ai_context: Use for reported revenue. Figures before 2026-10-15 were restated; quote v2 ...
-neighbours: ['Gross Margin %', 'Finance Controller']
-marker:     urn:wolfpack:lin:dataset:finance.revenue_daily -> cxp://lineage.wolfpack.example/... (external_authority)
-compiledFor: {'principal': 'user:ana', 'actor': 'agent:finance-copilot', ...}
+Net Revenue (SemanticMetric, anchor)
+├── hop 1
+│   ├── Gross Margin % (SemanticMetric)
+│   └── Finance Controller (AccountabilitySteward)
+└── ↪ continues at finance.revenue_daily (external_authority, cxp://lineage.wolfpack.example)
+compiledFor user:ana via agent:finance-copilot
+
+{ "name": "net_revenue", "expression": { "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts)" },
+  "datatype": "Decimal", "ai_context": { "instructions": "Use for reported revenue. Figures before ..." } }
 ```
-* The definition is v2, after the restatement, and `ai_context` tells the agent how to
-  use it.
+* The definition is v2, after the restatement. The `ossie.metric.v1` facet is a real
+  [Apache Ossie](https://ossie.apache.org/) Metric object, checked against Ossie's own
+  schema (see [profiles](../profiles/)). `ai_context` tells the agent how to use it.
 * The physical table belongs to another provider, so the envelope points to it with a
   continuation marker rather than guessing.
 * `compiledFor` records that the envelope was compiled for Ana, through her copilot. It

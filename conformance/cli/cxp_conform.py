@@ -42,6 +42,78 @@ def check_request_handling(envelope: dict) -> list[str]:
     return errors
 
 
+def load_profile_validators(repo_root: Path) -> dict:
+    """CT-13: one validator per facet key that the profile registry binds to a schema."""
+    if not HAS_JSONSCHEMA:
+        return {}
+    registry = json.loads((repo_root / "profiles" / "registry.json").read_text())
+    validators = {}
+    for entry in registry["profiles"]:
+        if entry.get("status") != "bound":
+            continue
+        doc = json.loads((repo_root / "profiles" / entry["schema"]).read_text())
+        target = {"$schema": doc.get("$schema"), "$defs": doc.get("$defs", {}), "$ref": entry["definition"]}
+        validators[entry["key"]] = jsonschema.Draft202012Validator(target)
+    return validators
+
+
+def load_vendor_validators(repo_root: Path, extra_registries=()) -> dict:
+    """CT-13: one validator per (profile, vendor) that registered a schema for its extension data.
+    Registrations come from profiles/registry.json and from any --vendor-registry files; a schema
+    path is relative to the file that registers it."""
+    if not HAS_JSONSCHEMA:
+        return {}
+    validators = {}
+    for reg_path in [repo_root / "profiles" / "registry.json", *map(Path, extra_registries)]:
+        reg = json.loads(reg_path.read_text())
+        for entry in reg.get("vendorExtensions", []):
+            schema = json.loads((reg_path.parent / entry["schema"]).read_text())
+            validators[(entry["profile"], entry["vendor_name"])] = jsonschema.Draft202012Validator(schema)
+    return validators
+
+
+def load_extension_points(repo_root: Path) -> dict:
+    registry = json.loads((repo_root / "profiles" / "registry.json").read_text())
+    return {e["key"]: e["extensionPoint"] for e in registry["profiles"] if "extensionPoint" in e}
+
+
+EXTENSION_POINTS: dict = {}
+VENDOR_VALIDATORS: dict = {}
+
+
+def check_profiles(envelope: dict, validators: dict, vendor_validators: dict | None = None) -> list[str]:
+    vendor_validators = VENDOR_VALIDATORS if vendor_validators is None else vendor_validators
+    errors = []
+    sub = envelope.get("subGraph", {})
+    for node in [sub.get("rootAnchor", {}), *sub.get("entities", [])]:
+        for key, facet in node.get("facets", {}).items():
+            v = validators.get(key)
+            if v is None:
+                continue
+            for err in v.iter_errors(facet):
+                where = "/".join(str(p) for p in err.path) or "(facet)"
+                errors.append(f"CT-13: facet '{key}' on '{node.get('id')}' does not match its profile schema: {err.message} at {where}")
+            errors.extend(check_vendor_data(key, facet, node.get("id"), vendor_validators))
+    return errors
+
+
+def check_vendor_data(key: str, facet: dict, node_id, vendor_validators: dict) -> list[str]:
+    """CT-13: vendor data in a profile's extension point matches the vendor's registered schema."""
+    point = EXTENSION_POINTS.get(key)
+    if not point or not isinstance(facet, dict):
+        return []
+    errors = []
+    for ext in facet.get(point["array"], []) or []:
+        vendor = ext.get(point["vendorKey"]) if isinstance(ext, dict) else None
+        v = vendor_validators.get((key, vendor))
+        if v is None:
+            continue
+        for err in v.iter_errors(ext.get(point["dataKey"])):
+            where = "/".join(str(p) for p in err.path) or "(data)"
+            errors.append(f"CT-13: {vendor} extension data in '{key}' on '{node_id}' does not match the vendor's registered schema: {err.message} at {where}")
+    return errors
+
+
 def check_invariants(envelope: dict) -> list[str]:
     errors = []
     if envelope.get("cxpVersion") != SPEC_VERSION:
@@ -80,6 +152,9 @@ def check_invariants(envelope: dict) -> list[str]:
     return errors
 
 
+PROFILE_VALIDATORS: dict = {}
+
+
 def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bool:
     data = json.loads(filepath.read_text())
     errors = []
@@ -90,6 +165,7 @@ def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bo
             errors.append(f"SchemaError: {err.message} at {'/'.join(str(p) for p in err.path)}")
 
     errors.extend(check_invariants(data))
+    errors.extend(check_profiles(data, PROFILE_VALIDATORS))
 
     if expect_valid:
         if errors:
@@ -111,11 +187,16 @@ def main():
     parser = argparse.ArgumentParser(description="CXP v0.2 Conformance Test Runner")
     parser.add_argument("--level", choices=["1", "2"], default="2", help="Target conformance level (1 or 2)")
     parser.add_argument("--file", type=Path, help="Validate a single custom CXP envelope JSON file")
+    parser.add_argument("--vendor-registry", type=Path, action="append", default=[],
+                        help="Extra vendor extension registry (same shape as vendorExtensions in profiles/registry.json); repeatable")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[2]
     schema_path = repo_root / "spec" / "cxp-v0.2-envelope.schema.json"
     schema = json.loads(schema_path.read_text())
+    PROFILE_VALIDATORS.update(load_profile_validators(repo_root))
+    EXTENSION_POINTS.update(load_extension_points(repo_root))
+    VENDOR_VALIDATORS.update(load_vendor_validators(repo_root, args.vendor_registry))
 
     if not HAS_JSONSCHEMA:
         print("Note: 'jsonschema' package not installed; running built-in semantic invariant checks.\n")

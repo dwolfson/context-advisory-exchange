@@ -205,7 +205,9 @@ def scene1():
     env = SEM.get_subgraph(req, caller("user:ana", "agent:finance-copilot"))
     show_envelope(env, title="Envelope for Ana")
     m = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]
-    console.print(f"  [dim]formula[/]     {m['formula']}\n  [dim]ai_context[/]  {m['ai_context']}")
+    console.print("  [dim]The anchor's ossie.metric.v1 facet is an Apache Ossie Metric object:[/]")
+    console.print(Syntax(json.dumps({k: m[k] for k in ("name", "expression", "datatype", "ai_context") if k in m}, indent=2),
+                         "json", theme="ansi_dark", word_wrap=True))
 
     step("The same table, asked for by a business reader and by a data engineer.")
     biz = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), caller("user:ana"))
@@ -219,7 +221,7 @@ def scene1():
         t.add_row(who, e["perspective"], "[yellow]yes[/]" if has else "[green]removed[/]")
     console.print(t)
     notice([
-        "The definition is **v2**, after the Q3 restatement, and `ai_context` tells the agent how to use it.",
+        "The definition is **v2**, after the Q3 restatement. It travels as a real **Apache Ossie Metric** (`expression.sql`, `ai_context`), not a CXP-specific format.",
         "The physical table belongs to the other provider, so the envelope **points to it** with a continuation marker instead of guessing.",
         "`compiledFor` records who the envelope was built for (Ana, through her copilot). It carries identity, never a token.",
         "The `BusinessConsumer` perspective strips connection strings and raw SQL; `TechnicalBuilder` keeps them.",
@@ -271,11 +273,11 @@ def scene3():
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("As of")
     t.add_column("Version")
-    t.add_column("Formula")
+    t.add_column("Ossie expression.sql")
     for as_of in ("2026-09-30T00:00:00Z", None):
         env = SEM.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime=as_of), caller("user:ana"))
         v = next(i for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)["version"]
-        f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["formula"]
+        f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
         t.add_row(as_of or "now", f"v{v}", f.replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"))
     console.print(t)
 

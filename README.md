@@ -28,7 +28,8 @@ context-exchange-protocol/
 │   ├── cxp-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
 │   └── rfcs/                           # Accepted and proposed spec changes
 ├── profiles/
-│   └── profiles.md                     # Domain facet mappings (Ossie, ODCS, OpenLineage, ODRL)
+│   ├── registry.json                   # Facet key → upstream standard and schema (Ossie bound)
+│   └── schemas/                        # Vendored upstream schemas
 ├── bindings/
 │   ├── mcp/mcp-binding.json            # MCP Resource URI template & tool definitions
 │   └── a2a/a2a-agent-card.json         # A2A AgentCard extension & Artifact wrapper
