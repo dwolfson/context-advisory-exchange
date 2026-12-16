@@ -1,0 +1,37 @@
+{
+  "description": "Binds each CXP facet key to the upstream standard and schema version it carries. A facet listed here with a schema MUST validate against that schema; the conformance suite checks it (CT-13). See spec/rfcs/0002-profiles.md.",
+  "profiles": [
+    {
+      "key": "ossie.metric.v1",
+      "standard": "Apache Ossie (Incubating) core metadata specification",
+      "upstream": "https://github.com/apache/ossie/blob/main/core-spec/ossie-schema.json",
+      "upstreamVersion": "0.3.0.dev0",
+      "upstreamCommit": "dd65a79126d3d75e2359948e193b7c7aaca4db66",
+      "schema": "schemas/ossie/ossie-schema-0.3.0.dev0.json",
+      "definition": "#/$defs/Metric",
+      "status": "bound",
+      "note": "The facet is one Ossie Metric object. Anything Ossie does not define (grain, restatement notes, owner) goes in nonportable_extensions."
+    },
+    {
+      "key": "odcs.contract.v3",
+      "standard": "Bitol Open Data Contract Standard (ODCS) v3",
+      "upstream": "https://github.com/bitol-io/open-data-contract-standard",
+      "status": "named",
+      "note": "Not yet bound to a schema version: facet contents are not validated. Contribution welcome."
+    },
+    {
+      "key": "openlineage.job.v2",
+      "standard": "OpenLineage",
+      "upstream": "https://github.com/OpenLineage/OpenLineage/tree/main/spec",
+      "status": "named",
+      "note": "Not yet bound to a schema version: facet contents are not validated. Contribution welcome."
+    },
+    {
+      "key": "odrl.policy.v2",
+      "standard": "W3C ODRL Information Model 2.2",
+      "upstream": "https://www.w3.org/TR/odrl-model/",
+      "status": "named",
+      "note": "ODRL is JSON-LD; binding needs a JSON Schema or a SHACL check. Contribution welcome."
+    }
+  ]
+}

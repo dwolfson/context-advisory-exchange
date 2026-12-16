@@ -5,7 +5,7 @@ This directory contains the normative JSON Schema definitions and wire invariant
 ## Files
 * **`cxp-v0.2-envelope.schema.json`** — JSON Schema (Draft 2020-12) defining the top-level `CxpEnvelope`, `SubGraph` container, `AnchorNode`, `GraphEntity`, `GraphRelationship`, `ProxyContinuationMarker`, and `GovernanceAttestation`.
 
-* **`rfcs/`** — Proposed and accepted changes. 0.2.0 implements [RFC 0001](rfcs/0001-request-context.md).
+* **`rfcs/`** — Proposed and accepted changes: [RFC 0001](rfcs/0001-request-context.md) (request context, 0.2.0) and [RFC 0002](rfcs/0002-profiles.md) (profiles bound to upstream schemas).
 
 ## Core Wire Rules (v0.2.0)
 1. **Anchor-Centric 0-Hop Composition:** Tightly coupled properties inside an entity's `facets` map (such as column definitions inside a table contract or formulas inside a semantic metric) belong to the entity itself and consume **0 hops**.

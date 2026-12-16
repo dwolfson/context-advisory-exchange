@@ -42,6 +42,35 @@ def check_request_handling(envelope: dict) -> list[str]:
     return errors
 
 
+def load_profile_validators(repo_root: Path) -> dict:
+    """CT-13: one validator per facet key that the profile registry binds to a schema."""
+    if not HAS_JSONSCHEMA:
+        return {}
+    registry = json.loads((repo_root / "profiles" / "registry.json").read_text())
+    validators = {}
+    for entry in registry["profiles"]:
+        if entry.get("status") != "bound":
+            continue
+        doc = json.loads((repo_root / "profiles" / entry["schema"]).read_text())
+        target = {"$schema": doc.get("$schema"), "$defs": doc.get("$defs", {}), "$ref": entry["definition"]}
+        validators[entry["key"]] = jsonschema.Draft202012Validator(target)
+    return validators
+
+
+def check_profiles(envelope: dict, validators: dict) -> list[str]:
+    errors = []
+    sub = envelope.get("subGraph", {})
+    for node in [sub.get("rootAnchor", {}), *sub.get("entities", [])]:
+        for key, facet in node.get("facets", {}).items():
+            v = validators.get(key)
+            if v is None:
+                continue
+            for err in v.iter_errors(facet):
+                where = "/".join(str(p) for p in err.path) or "(facet)"
+                errors.append(f"CT-13: facet '{key}' on '{node.get('id')}' does not match its profile schema: {err.message} at {where}")
+    return errors
+
+
 def check_invariants(envelope: dict) -> list[str]:
     errors = []
     if envelope.get("cxpVersion") != SPEC_VERSION:
@@ -80,6 +109,9 @@ def check_invariants(envelope: dict) -> list[str]:
     return errors
 
 
+PROFILE_VALIDATORS: dict = {}
+
+
 def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bool:
     data = json.loads(filepath.read_text())
     errors = []
@@ -90,6 +122,7 @@ def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bo
             errors.append(f"SchemaError: {err.message} at {'/'.join(str(p) for p in err.path)}")
 
     errors.extend(check_invariants(data))
+    errors.extend(check_profiles(data, PROFILE_VALIDATORS))
 
     if expect_valid:
         if errors:
@@ -116,6 +149,7 @@ def main():
     repo_root = Path(__file__).resolve().parents[2]
     schema_path = repo_root / "spec" / "cxp-v0.2-envelope.schema.json"
     schema = json.loads(schema_path.read_text())
+    PROFILE_VALIDATORS.update(load_profile_validators(repo_root))
 
     if not HAS_JSONSCHEMA:
         print("Note: 'jsonschema' package not installed; running built-in semantic invariant checks.\n")
