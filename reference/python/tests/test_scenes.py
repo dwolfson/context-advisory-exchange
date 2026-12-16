@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the Context Exchange Protocol project.
+"""The five demo scenes as behaviour tests. Each envelope must also pass the
+schema and the conformance invariants."""
+import pytest
+
+from cxp_reference import NotFound, SubGraphRequest
+from cxp_reference.consumer import Directory, assemble
+from cxp_reference.mcp_server import capability_document
+
+NET_REVENUE = "urn:larkspur:sem:metric:net_revenue"
+EU_CLV = "urn:larkspur:sem:metric:eu_customer_lifetime_value"
+ORDERS_EU = "urn:larkspur:lin:dataset:sales.orders_eu"
+CUSTOMERS_EU = "urn:larkspur:lin:dataset:crm.customers_eu"
+REVENUE_DAILY = "urn:larkspur:lin:dataset:finance.revenue_daily"
+
+
+def ids(env):
+    return {e["id"] for e in env["subGraph"]["entities"]}
+
+
+def facets_of(env, entity_id):
+    sg = env["subGraph"]
+    for e in [sg["rootAnchor"], *sg["entities"]]:
+        if e["id"] == entity_id:
+            return e["facets"]
+    raise KeyError(entity_id)
+
+
+# Scene 1: grounding plus policy ------------------------------------------------
+def test_scene1_grounding(providers, who, conformant):
+    env = conformant(providers["semantic"].get_subgraph(SubGraphRequest(NET_REVENUE), who("user:ana", "agent:finance-copilot")))
+    metric = facets_of(env, NET_REVENUE)["ossie.metric.v1"]
+    assert "giftcard_breakage" not in metric["formula"]  # current definition (v2)
+    assert "restatement" in metric
+    assert "urn:larkspur:sem:steward:finance_controller" in ids(env)
+    assert env["compiledFor"] == {"principal": "user:ana", "actor": "agent:finance-copilot", "roles": ["FinanceAnalyst"], "authMethod": "demo"}
+    # The physical table lives with another provider: a marker, not a guess.
+    marker = next(m for m in env["subGraph"]["continuationMarkers"] if m["targetStubId"] == REVENUE_DAILY)
+    assert marker["reasonTruncated"] == "external_authority"
+    assert marker["resolutionUri"].startswith("cxp://lineage.larkspur.example/")
+
+
+def test_scene1_business_reader_never_sees_connection_strings(providers, who, conformant):
+    lin = providers["lineage"]
+    business = conformant(lin.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), who("user:ana")))
+    builder = conformant(lin.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="TechnicalBuilder"), who("user:dev")))
+    assert "connectionString" not in facets_of(business, REVENUE_DAILY)
+    assert "connectionString" in facets_of(builder, REVENUE_DAILY)
+
+
+# Scene 2: different callers, honest exclusions ----------------------------------
+def test_scene2_policy_excludes_for_us_analyst(providers, who, conformant):
+    env = conformant(providers["lineage"].get_subgraph(SubGraphRequest(ORDERS_EU, maxHops=1), who("user:ana")))
+    assert CUSTOMERS_EU not in ids(env)
+    assert {"id": CUSTOMERS_EU, "reason": "excluded_by_policy", "disclosure": "verbose"} in env["manifest"]["excluded"]
+    assert all(CUSTOMERS_EU not in (r["sourceId"], r["targetId"]) for r in env["subGraph"]["relationships"])
+
+
+def test_scene2_eu_user_sees_it(providers, who, conformant):
+    env = conformant(providers["lineage"].get_subgraph(SubGraphRequest(ORDERS_EU, maxHops=1), who("user:marta")))
+    assert CUSTOMERS_EU in ids(env)
+    assert env["manifest"]["excluded"] == []
+
+
+@pytest.mark.parametrize("mode,expected", [
+    ("count_only", [{"reason": "excluded_by_policy", "disclosure": "count_only", "count": 1}]),
+    ("opaque_filtered", []),
+])
+def test_scene2_disclosure_modes(providers, who, conformant, mode, expected):
+    env = conformant(providers["lineage"].get_subgraph(SubGraphRequest(ORDERS_EU, maxHops=1, disclosureMode=mode), who("user:ana")))
+    assert env["manifest"]["excluded"] == expected
+    assert CUSTOMERS_EU not in str(env)
+
+
+def test_scene2_protected_anchor_looks_like_missing_anchor(providers, who):
+    sem = providers["semantic"]
+    with pytest.raises(NotFound):
+        sem.get_subgraph(SubGraphRequest(EU_CLV), who("user:ana"))
+    with pytest.raises(NotFound):
+        sem.get_subgraph(SubGraphRequest("urn:larkspur:sem:metric:does_not_exist"), who("user:ana"))
+    sem.get_subgraph(SubGraphRequest(EU_CLV), who("user:priya"))
+
+
+# Scene 3: as-of replay, recall and caching --------------------------------------
+def test_scene3_as_of_returns_the_definition_in_force(providers, who, conformant):
+    sem = providers["semantic"]
+    before = conformant(sem.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z"), who("user:ana")))
+    after = conformant(sem.get_subgraph(SubGraphRequest(NET_REVENUE), who("user:ana")))
+    assert "giftcard_breakage" in facets_of(before, NET_REVENUE)["ossie.metric.v1"]["formula"]
+    assert "giftcard_breakage" not in facets_of(after, NET_REVENUE)["ossie.metric.v1"]["formula"]
+    assert before["requestHandling"]["asOfTime"] == {"status": "applied"}
+    versions = {i["id"]: i.get("version") for i in before["manifest"]["included"]}
+    assert versions[NET_REVENUE] == 1
+
+
+def test_scene3_replay_is_deterministic_and_cached(providers, who):
+    sem = providers["semantic"]
+    req = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z")
+    first = sem.get_subgraph(req, who("user:ana"))
+    second = sem.get_subgraph(req, who("user:ana"))
+    assert first == second
+    assert (sem.cache_misses, sem.cache_hits) == (1, 1)
+
+
+def test_scene3_cache_never_shares_across_rights(providers, who):
+    lin = providers["lineage"]
+    req = SubGraphRequest(ORDERS_EU, maxHops=1)
+    ana = lin.get_subgraph(req, who("user:ana"))
+    marta = lin.get_subgraph(req, who("user:marta"))
+    assert lin.cache_misses == 2 and lin.cache_hits == 0
+    assert ids(ana) != ids(marta)
+
+
+def test_scene3_current_only_source_says_so(providers, who, conformant):
+    env = conformant(providers["lineage"].get_subgraph(SubGraphRequest(REVENUE_DAILY, asOfTime="2026-09-30T00:00:00Z"), who("user:ana")))
+    assert env["requestHandling"]["asOfTime"]["status"] == "not_supported"
+    assert env["asOfTime"] == "2026-12-16T12:00:00Z"
+
+
+# Scene 4: federation across two providers ---------------------------------------
+def test_scene4_federation_assembles_semantics_and_lineage(providers, who, conformant):
+    directory = Directory(list(providers.values()), capability_document)
+    result = assemble(directory, NET_REVENUE, who("user:dev"), max_hops=2)
+    for env in result.envelopes:
+        conformant(env)
+    assert len(result.envelopes) == 2
+    got = set(result.entity_ids())
+    assert {NET_REVENUE, REVENUE_DAILY, "urn:larkspur:lin:job:build_revenue_daily"} <= got
+    verified = [r for r in result.relationships if r["verificationState"] == "verifiedByLineage"]
+    assert verified
+    assert not result.unresolved
+
+
+def test_scene4_federation_respects_each_providers_policy(providers, who):
+    directory = Directory(list(providers.values()), capability_document)
+    priya = assemble(directory, EU_CLV, who("user:priya"), max_hops=1)
+    assert CUSTOMERS_EU in priya.entities
+    # The semantic provider does not decide for the lineage provider: the marker is
+    # followed and the lineage provider applies its own policy for each caller.
+    assert directory.for_anchor(CUSTOMERS_EU) is providers["lineage"]
+
+
+# Scene 5: discovery and fallback ------------------------------------------------
+def test_scene5_discovery_routes_by_authority(providers):
+    directory = Directory(list(providers.values()), capability_document)
+    assert directory.for_anchor(NET_REVENUE) is providers["semantic"]
+    assert directory.for_anchor(ORDERS_EU) is providers["lineage"]
+    assert directory.for_anchor("urn:other:thing") is None
+    doc = capability_document(providers["lineage"])
+    assert "asOfTime" not in doc["supportedRequestHints"]
+    assert doc["temporalCompleteness"] == "current_only"
+
+
+def test_scene5_unsupported_hints_are_reported_not_ignored(providers, who, conformant):
+    req = SubGraphRequest(
+        REVENUE_DAILY,
+        perspective="urn:example:perspective:ClinicalReviewer",
+        question={"text": "Is EU revenue complete for Q3?", "focusEntities": [ORDERS_EU]},
+        scope={"locations": ["EU"], "organizations": ["Finance"], "regulatoryRegimes": ["GDPR"]},
+    )
+    env = conformant(providers["lineage"].get_subgraph(req, who("user:marta")))
+    rh = env["requestHandling"]
+    assert rh["perspective"]["status"] == "not_supported"
+    assert rh["perspective"]["requested"] == "urn:example:perspective:ClinicalReviewer"
+    assert env["perspective"] == "BusinessConsumer"
+    assert rh["question"]["status"] == "not_supported"
+    assert rh["scope.locations"] == {"status": "applied"}
+    assert rh["scope.regulatoryRegimes"] == {"status": "applied"}
+    assert rh["scope.organizations"] == {"status": "not_supported"}
+    # scope.locations applied: US orders are out of scope.
+    assert "urn:larkspur:lin:dataset:sales.orders_us" not in ids(env)

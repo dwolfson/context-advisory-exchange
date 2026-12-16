@@ -1,0 +1,11 @@
+{
+  "relationships": [
+    { "sourceId": "urn:larkspur:sem:metric:gross_margin", "targetId": "urn:larkspur:sem:metric:net_revenue", "predicate": "derivedFromMetric", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:net_revenue", "targetId": "urn:larkspur:sem:steward:finance_controller", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:gross_margin", "targetId": "urn:larkspur:sem:steward:finance_controller", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:eu_customer_lifetime_value", "targetId": "urn:larkspur:sem:steward:privacy_office", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:net_revenue", "targetId": "urn:larkspur:lin:dataset:finance.revenue_daily", "predicate": "computedFrom", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:return_rate", "targetId": "urn:larkspur:lin:dataset:returns.returns", "predicate": "computedFrom", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:larkspur:sem:metric:eu_customer_lifetime_value", "targetId": "urn:larkspur:lin:dataset:crm.customers_eu", "predicate": "computedFrom", "verificationState": "declaredDependency" }
+  ]
+}

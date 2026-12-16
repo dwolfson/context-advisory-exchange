@@ -1,0 +1,10 @@
+{
+  "relationships": [
+    { "sourceId": "urn:larkspur:lin:dataset:finance.revenue_daily", "targetId": "urn:larkspur:lin:job:build_revenue_daily", "predicate": "producedBy", "verificationState": "verifiedByLineage" },
+    { "sourceId": "urn:larkspur:lin:job:build_revenue_daily", "targetId": "urn:larkspur:lin:dataset:sales.orders_us", "predicate": "reads", "verificationState": "verifiedByLineage" },
+    { "sourceId": "urn:larkspur:lin:job:build_revenue_daily", "targetId": "urn:larkspur:lin:dataset:sales.orders_eu", "predicate": "reads", "verificationState": "verifiedByLineage" },
+    { "sourceId": "urn:larkspur:lin:dataset:returns.returns", "targetId": "urn:larkspur:lin:dataset:sales.orders_us", "predicate": "derivedFrom", "verificationState": "unverifiedException", "annotations": { "note": "Declared in the contract, but no lineage run has confirmed it in 30 days." } },
+    { "sourceId": "urn:larkspur:lin:dataset:crm.customers_eu", "targetId": "urn:larkspur:lin:dataset:sales.orders_eu", "predicate": "derivedFrom", "verificationState": "verifiedByLineage" },
+    { "sourceId": "urn:larkspur:lin:dataset:crm.customers_eu", "targetId": "urn:larkspur:lin:policy:eu_personal_data", "predicate": "governedBy", "verificationState": "declaredDependency" }
+  ]
+}

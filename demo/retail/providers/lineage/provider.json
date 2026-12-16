@@ -1,0 +1,34 @@
+{
+  "id": "lineage",
+  "name": "Larkspur Data Platform (lineage & policy)",
+  "description": "Datasets, pipeline jobs and the usage policies that guard them. Holds current state only: it cannot answer as of a past date.",
+  "endpoint": "cxp://lineage.larkspur.example",
+  "idPrefix": "urn:larkspur:lin:",
+  "sourceCapabilities": {
+    "sourceTier": "Tier2_Catalog",
+    "temporalCompleteness": "current_only",
+    "supportedDomains": [
+      "TechnicalAsset",
+      "ProvenanceLineage",
+      "GovernancePolicy"
+    ],
+    "supportedProfiles": [
+      "odcs.contract.v3",
+      "openlineage.job.v2",
+      "odrl.policy.v2"
+    ],
+    "supportedPerspectives": [
+      "BusinessConsumer",
+      "TechnicalBuilder",
+      "GovernanceAuditor"
+    ],
+    "supportedRequestHints": [
+      "perspective",
+      "maxHops",
+      "scope.locations",
+      "scope.regulatoryRegimes",
+      "disclosureMode",
+      "budgetCeilingTokens"
+    ]
+  }
+}

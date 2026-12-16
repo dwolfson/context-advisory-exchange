@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the Context Exchange Protocol project.
+"""Serve a reference provider over MCP (Python MCP SDK 2.x).
+
+Identity: over streamable HTTP with MCP authorization, the caller is the subject of
+the verified OAuth 2.1 access token. Over stdio there is no token; following the MCP
+guidance for stdio servers, identity comes from the environment of the process that
+launched the server (CXP_PRINCIPAL, and optionally CXP_ACTOR). Tool arguments never
+carry identity or credentials.
+
+Run the Larkspur demo providers:
+
+    python -m cxp_reference.mcp_server semantic      # stdio
+    python -m cxp_reference.mcp_server lineage
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from typing import Any, Callable, Dict, Optional
+
+from mcp.server.mcpserver import MCPServer
+
+from .policy import Caller
+from .provider import NotFound, Provider, SubGraphRequest, WrongProvider
+
+MIME = "application/vnd.cxp.subgraph+json"
+
+
+def caller_from_transport(directory: Dict[str, Caller]) -> Caller:
+    """Work out who is calling from the transport, never from tool arguments."""
+    try:
+        from mcp.server.auth.middleware.auth_context import get_access_token
+
+        token = get_access_token()
+    except Exception:  # auth extras not installed
+        token = None
+    if token is not None:
+        principal = token.subject or token.client_id
+        known = directory.get(principal)
+        roles = list((token.claims or {}).get("roles", [])) or (known.roles if known else [])
+        return Caller(
+            principal=principal,
+            actor=token.client_id if token.subject else None,
+            roles=roles,
+            scopes=list(token.scopes),
+            location=(known.location if known else None),
+            auth_method="oauth2.1",
+            default_perspective=(known.default_perspective if known else None),
+        )
+    principal = os.environ.get("CXP_PRINCIPAL")
+    if not principal or principal not in directory:
+        raise PermissionError("No authenticated caller: set CXP_PRINCIPAL for stdio, or use MCP authorization over HTTP.")
+    base = directory[principal]
+    return Caller(
+        principal=base.principal,
+        roles=list(base.roles),
+        location=base.location,
+        actor=os.environ.get("CXP_ACTOR"),
+        auth_method="stdio-env",
+        default_perspective=base.default_perspective,
+    )
+
+
+def build_server(provider: Provider, directory: Dict[str, Caller],
+                 identify: Optional[Callable[[], Caller]] = None) -> MCPServer:
+    identify = identify or (lambda: caller_from_transport(directory))
+    server = MCPServer(
+        name=f"cxp-{provider.store.provider['id']}",
+        description=provider.store.provider.get("description"),
+        instructions="Context Exchange Protocol provider. Read cxp://capabilities first to see which perspectives and request hints this provider honours.",
+    )
+
+    @server.resource("cxp://capabilities", name="CXP capability document", mime_type="application/json")
+    def capabilities() -> str:
+        """What this provider serves and which request hints it honours."""
+        return json.dumps(capability_document(provider), indent=2)
+
+    @server.tool(name="cxp_get_context_subgraph")
+    def get_context_subgraph(
+        anchorId: str,
+        perspective: Optional[str] = None,
+        maxHops: Optional[int] = None,
+        asOfTime: Optional[str] = None,
+        question: Optional[Dict[str, Any]] = None,
+        scope: Optional[Dict[str, Any]] = None,
+        budgetCeilingTokens: Optional[int] = None,
+        disclosureMode: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Retrieve a bounded, perspective-filtered context sub-graph around an anchor entity,
+        optionally shaped by a question and a scope. Returns a CXP 0.2 envelope."""
+        req = SubGraphRequest(anchorId, perspective, maxHops, asOfTime, question, scope, budgetCeilingTokens, disclosureMode)
+        try:
+            return provider.get_subgraph(req, identify())
+        except NotFound:
+            raise ValueError(f"No entity {anchorId} is visible to you at this provider.") from None
+
+    @server.tool(name="cxp_continue_subgraph")
+    def continue_subgraph(resolutionUri: str, additionalHops: int = 2, perspective: Optional[str] = None) -> Dict[str, Any]:
+        """Expand a truncated branch by resolving a continuation marker's resolutionUri."""
+        try:
+            return provider.continue_subgraph(resolutionUri, identify(), additionalHops, perspective)
+        except WrongProvider as e:
+            raise ValueError(f"{e}. Resolve it at the provider that owns it.") from None
+        except NotFound:
+            raise ValueError("That entity is not visible to you at this provider.") from None
+
+    return server
+
+
+def capability_document(provider: Provider) -> Dict[str, Any]:
+    """The CXP block a provider publishes for discovery (MCP server card / A2A Agent Card extension)."""
+    p = provider.store.provider
+    caps = p["sourceCapabilities"]
+    return {
+        "specVersion": "0.2.0",
+        "provider": {"id": p["id"], "name": p["name"]},
+        "endpoint": p["endpoint"],
+        "authority": {"idPrefixes": [p["idPrefix"]]},
+        "supportedPerspectives": caps.get("supportedPerspectives", []),
+        "supportedRequestHints": caps.get("supportedRequestHints", []),
+        "supportedProfiles": caps.get("supportedProfiles", []),
+        "supportedDomains": caps.get("supportedDomains", []),
+        "temporalCompleteness": caps["temporalCompleteness"],
+        "maxHopsLimit": 8,
+        "mimeType": MIME,
+    }
+
+
+def main(argv=None) -> None:
+    from .demo import load_callers, load_providers
+
+    argv = argv if argv is not None else sys.argv[1:]
+    name = argv[0] if argv else "semantic"
+    providers = load_providers()
+    if name not in providers:
+        raise SystemExit(f"unknown provider {name!r}; choose one of {sorted(providers)}")
+    build_server(providers[name], load_callers()).run("stdio")
+
+
+if __name__ == "__main__":
+    main()

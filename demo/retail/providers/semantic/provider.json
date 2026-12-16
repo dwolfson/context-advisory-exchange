@@ -1,0 +1,32 @@
+{
+  "id": "semantic",
+  "name": "Larkspur Metrics & Glossary",
+  "description": "Business definitions owned by Finance Analytics: metrics, glossary terms and their stewards. Keeps every published version, so it can answer as of a past date.",
+  "endpoint": "cxp://semantic.larkspur.example",
+  "idPrefix": "urn:larkspur:sem:",
+  "sourceCapabilities": {
+    "sourceTier": "Tier1_File",
+    "temporalCompleteness": "as_of_content_only",
+    "supportedDomains": [
+      "SemanticMetric",
+      "AccountabilitySteward"
+    ],
+    "supportedProfiles": [
+      "ossie.metric.v1"
+    ],
+    "supportedPerspectives": [
+      "BusinessConsumer",
+      "TechnicalBuilder",
+      "GovernanceAuditor"
+    ],
+    "supportedRequestHints": [
+      "perspective",
+      "maxHops",
+      "asOfTime",
+      "question.focusEntities",
+      "scope.organizations",
+      "disclosureMode",
+      "budgetCeilingTokens"
+    ]
+  }
+}
