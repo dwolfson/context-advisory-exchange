@@ -17,6 +17,7 @@ dev = [
     "cxp-reference[mcp]",
     "pytest>=8",
     "jsonschema>=4.18",
+    "rich>=13",
 ]
 
 [tool.uv.sources]

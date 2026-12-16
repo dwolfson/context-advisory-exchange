@@ -14,6 +14,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Pytho
 ```bash
 uv sync                                      # one-time: creates .venv with everything needed
 uv run python demo/retail/run_demo.py        # walk through all five proofs of concept
+uv run python demo/retail/run_demo.py --scene 2 --pause   # one scene; --json prints full envelopes
 uv run pytest reference/python/tests         # the same proofs as tests
 ```
 
