@@ -4,15 +4,17 @@
 """Walk through the five Wolfpack demo scenes, explaining what each one proves.
 
     uv sync
-    uv run python demo/retail/run_demo.py              # all five scenes
+    uv run python demo/retail/run_demo.py              # all five scenes, pausing after each
     uv run python demo/retail/run_demo.py --scene 3    # one scene
-    uv run python demo/retail/run_demo.py --pause      # wait for Enter between scenes
+    uv run python demo/retail/run_demo.py --lines 60   # about 60 lines per page (default 40)
+    uv run python demo/retail/run_demo.py --no-pause   # run straight through, no paging
     uv run python demo/retail/run_demo.py --json       # also print request and response bodies in full
     uv run python demo/retail/run_demo.py --save-svg out.svg   # keep a coloured copy
 """
 import argparse
 import asyncio
 import json
+import re
 from dataclasses import asdict
 from contextlib import AsyncExitStack
 import sys
@@ -605,21 +607,94 @@ async def _scene5():
 SCENES = [scene1, scene2, scene3, scene4, scene5]
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def blocks(lines):
+    """Split rendered output into whole blocks, so a panel, table or tree is never cut in two.
+
+    A block ends when a box closes (╰ ╚) or before a step (▶) or rule (─) outside any box.
+    A title line just above a box stays with it.
+    """
+    out, current, depth = [], [], 0
+    for line in lines:
+        plain = ANSI.sub("", line).rstrip()
+        if depth == 0 and current and plain.startswith(("▶", "─")):
+            out.append(current)
+            current = []
+        current.append(line)
+        if plain.startswith(("╭", "╔")):
+            depth += 1
+        elif plain.startswith(("╰", "╚")) and depth:
+            depth -= 1
+            if depth == 0:
+                out.append(current)
+                current = []
+    if current:
+        out.append(current)
+    return out
+
+
+def pages(lines, size):
+    """Group whole blocks into pages of about `size` lines. Only a block taller than a page is split."""
+    page = []
+    for block in blocks(lines):
+        if page and len(page) + len(block) > size:
+            yield page
+            page = []
+        while len(block) > size:
+            if page:
+                yield page
+                page = []
+            yield block[:size]
+            block = block[size:]
+        page += block
+    if page:
+        yield page
+
+
 def main():
     global SHOW_JSON
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scene", type=int, choices=range(1, 6), help="run one scene only")
-    ap.add_argument("--pause", action="store_true", help="wait for Enter between scenes")
+    ap.add_argument("--no-pause", action="store_true",
+                    help="run straight through; by default the demo shows a page at a time and waits after each scene")
+    ap.add_argument("--lines", type=int, default=40, metavar="N",
+                    help="about how many lines per page (default 40); pages break between diagrams, never inside one")
     ap.add_argument("--json", action="store_true", help="also print each request and response body in full")
     ap.add_argument("--save-svg", metavar="PATH", help="also save the coloured output as an SVG image")
     args = ap.parse_args()
     SHOW_JSON = args.json
-    intro()
+    # Page and pause only when someone is at a terminal: piped output, CI and --save-svg run straight through.
+    pause = not args.no_pause and not args.save_svg and sys.stdin.isatty() and sys.stdout.isatty()
+
+    def ask(prompt):
+        answer = console.input(f"[dim]{prompt}[/] ").strip().lower()
+        if answer == "q":
+            sys.exit(0)
+        return answer
+
+    def show(part, what_next):
+        """Run one part of the demo. When pausing, show its output a page at a time."""
+        if not pause:
+            part()
+            return
+        with console.capture() as cap:
+            part()
+        chunks = list(pages(cap.get().splitlines(), max(args.lines, 10)))
+        for n, page in enumerate(chunks, 1):
+            sys.stdout.write("\n".join(page) + "\n")
+            sys.stdout.flush()
+            if n < len(chunks):
+                if ask(f"── page {n} of {len(chunks)}: Enter for more, s to show the rest, q to stop ──") == "s":
+                    sys.stdout.write("\n".join(line for p in chunks[n:] for line in p) + "\n")
+                    break
+        ask(f"Press Enter for {what_next}, or q then Enter to stop…")
+
     chosen = [SCENES[args.scene - 1]] if args.scene else SCENES
+    show(intro, "the first scene")
     for i, scene in enumerate(chosen):
-        scene()
-        if args.pause and i < len(chosen) - 1:
-            console.input("\n[dim]Press Enter for the next scene…[/]")
+        show(scene, "the next scene" if i < len(chosen) - 1 else "the end")
     console.print()
     console.print(Rule("[dim]See demo/README.md for diagrams of each scene, and reference/python/tests for the same scenes as tests"))
     if args.save_svg:
