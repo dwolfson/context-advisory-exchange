@@ -1,4 +1,4 @@
-# CXP v0.1 Domain Profile Facets
+# CXP Domain Profile Facets
 
 Every `AnchorNode` and `GraphEntity` isolates domain-specific metadata inside its `facets` map using versioned keys:
 

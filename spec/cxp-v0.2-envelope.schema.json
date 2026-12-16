@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://specs.odpi.org/cxp/v0.1/cxp-envelope.schema.json",
+  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-envelope.schema.json",
   "title": "CxpEnvelope",
-  "description": "Normative wire envelope for Context Exchange Protocol (CXP) sub-graphs, version 0.1.0.",
+  "description": "Normative wire envelope for Context Exchange Protocol (CXP) sub-graphs, version 0.2.0.",
   "type": "object",
   "required": [
     "cxpVersion",
@@ -15,7 +15,7 @@
   "properties": {
     "cxpVersion": {
       "type": "string",
-      "const": "0.1.0"
+      "const": "0.2.0"
     },
     "envelopeId": {
       "type": "string",
@@ -40,10 +40,19 @@
       "type": "string"
     },
     "perspective": {
-      "$ref": "#/$defs/PerspectiveContext"
+      "$ref": "#/$defs/PerspectiveId"
     },
-    "questionLens": {
-      "$ref": "#/$defs/QuestionLens"
+    "question": {
+      "$ref": "#/$defs/Question"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "compiledFor": {
+      "$ref": "#/$defs/CompiledFor"
+    },
+    "requestHandling": {
+      "$ref": "#/$defs/RequestHandling"
     },
     "sourceCapabilities": {
       "$ref": "#/$defs/SourceCapabilities"
@@ -63,25 +72,35 @@
   },
   "additionalProperties": false,
   "$defs": {
-    "PerspectiveContext": {
+    "PerspectiveId": {
+      "description": "Identifier of the perspective the sub-graph was projected for. Well-known values are BusinessConsumer, TechnicalBuilder and GovernanceAuditor. Providers may define others; a provider-defined perspective SHOULD be a URI or a reverse-DNS name (for example org.example.perspective.ClinicalReviewer).",
       "type": "string",
-      "enum": [
+      "minLength": 1,
+      "maxLength": 256,
+      "examples": [
         "BusinessConsumer",
         "TechnicalBuilder",
-        "GovernanceAuditor"
+        "GovernanceAuditor",
+        "urn:example:perspective:ClinicalReviewer"
       ]
     },
-    "QuestionLens": {
+    "Question": {
+      "description": "The question the context was compiled to answer. A question can be a reference to a registered question, free text, or both.",
       "type": "object",
-      "required": [
-        "rawPrompt"
-      ],
+      "minProperties": 1,
       "properties": {
-        "rawPrompt": {
-          "type": "string"
+        "ref": {
+          "type": "string",
+          "format": "uri",
+          "description": "Identifier of a question registered with the provider or a catalog."
         },
-        "intentCategory": {
-          "type": "string"
+        "text": {
+          "type": "string",
+          "description": "The question as the user or agent phrased it."
+        },
+        "intent": {
+          "type": "string",
+          "description": "Category of intent, for example DiscrepancyReconciliation or ImpactAnalysis."
         },
         "focusEntities": {
           "type": "array",
@@ -92,6 +111,128 @@
         }
       },
       "additionalProperties": false
+    },
+    "Scope": {
+      "description": "The slice of the world the context should cover. Every key is optional. Keys not defined here MUST be prefixed x_ and are treated as hints that a provider may report as not_supported.",
+      "type": "object",
+      "properties": {
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Jurisdictions, regions or sites, for example ISO 3166 codes such as EU or US-CA."
+        },
+        "timeWindow": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "businessCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "organizations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regulatoryRegimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For example GDPR, HIPAA, SOX."
+        },
+        "qualityFloor": {
+          "type": "string",
+          "description": "Minimum quality or certification level, as named by the provider, for example certified."
+        }
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
+    },
+    "CompiledFor": {
+      "description": "Who the provider compiled this envelope for, as established by the transport's authentication (OAuth 2.1 for MCP, the Agent Card security scheme for A2A). It records identity; it MUST NOT carry tokens, keys or other credentials.",
+      "type": "object",
+      "required": [
+        "principal"
+      ],
+      "properties": {
+        "principal": {
+          "type": "string",
+          "description": "The end user or service on whose behalf the request was made."
+        },
+        "actor": {
+          "type": "string",
+          "description": "The agent or client acting for the principal, when different."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Roles or groups the provider used for its policy decisions."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Granted OAuth scopes or equivalent permissions that the provider honoured."
+        },
+        "authMethod": {
+          "type": "string",
+          "description": "How the principal was authenticated, for example oauth2.1, mtls, a2a:bearer or anonymous."
+        }
+      },
+      "additionalProperties": false
+    },
+    "HintOutcome": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "partially_applied",
+            "not_supported",
+            "overridden_by_policy"
+          ]
+        },
+        "requested": {
+          "description": "The value the consumer asked for, when it differs from what was applied."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RequestHandling": {
+      "description": "How the provider treated each hint in the request. A provider MUST NOT silently ignore a hint: every hint the consumer sent is reported here. Keys are hint names such as perspective, question, scope, scope.regulatoryRegimes, maxHops, asOfTime, budgetCeilingTokens or disclosureMode.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/HintOutcome"
+      }
     },
     "SourceCapabilities": {
       "type": "object",
@@ -127,6 +268,19 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "supportedRequestHints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Request hints the provider can act on, using the same names as requestHandling keys."
+        },
+        "supportedPerspectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PerspectiveId"
           }
         }
       },

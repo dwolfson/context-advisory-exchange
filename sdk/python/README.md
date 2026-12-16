@@ -1,6 +1,6 @@
 # CXP Python SDK (`sdk/python`)
 
-Zero-dependency Pydantic v2 models, envelope validators, and perspective-based redaction helpers for CXP v0.1.0.
+Zero-dependency Pydantic v2 models, envelope validators, and perspective-based redaction helpers for CXP v0.2.0.
 
 ## Installation (Local Editable)
 ```bash

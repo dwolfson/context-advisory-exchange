@@ -2,7 +2,7 @@
 
 CXP avoids reinventing domain-specific metadata schemas by isolating external open standards inside the `facets` dictionary of `AnchorNode` and `GraphEntity` objects.
 
-## Supported v0.1.0 Facet Keys
+## Supported Facet Keys
 
 | Facet Key | Upstream Standard | Domain Role |
 | :--- | :--- | :--- |
