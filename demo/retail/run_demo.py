@@ -7,12 +7,13 @@
     uv run python demo/retail/run_demo.py              # all five scenes
     uv run python demo/retail/run_demo.py --scene 3    # one scene
     uv run python demo/retail/run_demo.py --pause      # wait for Enter between scenes
-    uv run python demo/retail/run_demo.py --json       # also print each envelope in full
+    uv run python demo/retail/run_demo.py --json       # also print request and response bodies in full
     uv run python demo/retail/run_demo.py --save-svg out.svg   # keep a coloured copy
 """
 import argparse
 import asyncio
 import json
+from dataclasses import asdict
 from contextlib import AsyncExitStack
 import sys
 from pathlib import Path
@@ -63,16 +64,21 @@ VERIFY_STYLE = {
 
 
 # ---------------------------------------------------------------- helpers
+NAMES = {p["principal"]: p["name"] for p in
+         json.loads((REPO / "demo/retail/principals.json").read_text())["principals"]}
+
+
 def short(entity_id: str) -> str:
-    return entity_id.rsplit(":", 1)[-1]
+    """kind:name, so the metric and the glossary term (both 'net_revenue') stay distinct."""
+    return ":".join(entity_id.split(":")[-2:])
 
 
-def name_of(env, entity_id):
-    sg = env["subGraph"]
-    for e in [sg["rootAnchor"], *sg["entities"]]:
-        if e["id"] == entity_id:
-            return e.get("name", short(entity_id))
-    return short(entity_id)
+def label(e) -> str:
+    return f"{e.get('name', short(e['id']))} [dim]({short(e['id'])})[/]"
+
+
+def first_name(principal: str) -> str:
+    return NAMES.get(principal, principal).split()[0]
 
 
 def scene_header(number: int, title: str, proves: str):
@@ -91,31 +97,81 @@ def notice(points):
     console.print(Panel(body, title="What to notice", title_align="left", border_style="green", box=box.ROUNDED))
 
 
-def request_line(who: str, provider, req: SubGraphRequest) -> str:
-    parts = [f"anchor [cyan]{short(req.anchorId)}[/]"]
-    for k in ("perspective", "maxHops", "asOfTime", "disclosureMode"):
-        v = getattr(req, k)
-        if v is not None:
-            parts.append(f"{k}=[cyan]{v}[/]")
-    if req.question:
-        parts.append("question=[cyan]…[/]")
-    if req.scope:
-        parts.append(f"scope=[cyan]{json.dumps(req.scope)}[/]")
-    return f"[dim]{who} → {provider.store.provider['name']}:[/] " + ", ".join(parts)
+def request_args(req: SubGraphRequest) -> dict:
+    return {k: v for k, v in asdict(req).items() if v is not None}
+
+
+def show_request(who, provider, req: SubGraphRequest, *, actor=None, transport="in-process call"):
+    """What the caller sends: the request's arguments. Identity is not one of them."""
+    t = Table(box=None, show_header=False, pad_edge=False)
+    t.add_column(style="dim")
+    t.add_column()
+    for k, v in request_args(req).items():
+        t.add_row(k, json.dumps(v) if isinstance(v, (dict, list)) else str(v))
+    ident = ", then ".join(f"{NAMES.get(w, w)} ({w})" for w in ([who] if isinstance(who, str) else who))
+    if actor:
+        ident += f", acting through {actor}"
+    parts = [Text.from_markup(f"[dim]to[/] {provider.store.provider['name']} [dim]over[/] {transport}"), t,
+             Text.from_markup(f"[dim]identity (from the transport, not the arguments):[/] {ident}")]
+    if SHOW_JSON:
+        parts.append(Syntax(json.dumps(request_args(req), indent=2), "json", theme="ansi_dark", word_wrap=True))
+    console.print(Panel(Group(*parts), title="Request", title_align="left", border_style="cyan", box=box.ROUNDED))
+
+
+def summarize(env) -> list:
+    """A few plain sentences saying what came back, so no one has to read the JSON."""
+    sg, man = env["subGraph"], env["manifest"]
+    root = sg["rootAnchor"]
+    version = next((i.get("version") for i in man["included"] if i["id"] == root["id"]), None)
+    lines = [f"About [bold]{root.get('name', short(root['id']))}[/] ({root['type']}"
+             + (f", version {version}" if version else "") + ")."]
+    if sg["entities"]:
+        hops = max(e["hopDistance"] for e in sg["entities"])
+        n = len(sg["entities"])
+        lines.append(f"{n} related item{'s' if n > 1 else ''} within {hops} hop{'s' if hops > 1 else ''}: "
+                     + ", ".join(e.get("name", short(e["id"])) for e in sg["entities"]) + ".")
+    else:
+        lines.append("No related items.")
+    excluded = man["excluded"]
+    if excluded:
+        by_reason = {}
+        for x in excluded:
+            by_reason.setdefault(x["reason"], []).append(short(x["id"]) if "id" in x else f"{x.get('count', 1)} unnamed")
+        lines.append("[red]Left out:[/] " + "; ".join(f"{', '.join(v)} ({r})" for r, v in by_reason.items()) + ".")
+    elif env["constraints"]["disclosureMode"] == "opaque_filtered":
+        lines.append("Left out: [dim]not reported (opaque_filtered)[/].")
+    else:
+        lines.append("Left out: nothing.")
+    for m in sg.get("continuationMarkers", []):
+        lines.append(f"[yellow]Continues at[/] {short(m['targetStubId'])} ({m['reasonTruncated']}).")
+    used = man.get("budgetUsed")
+    if used:
+        ceiling = env["constraints"].get("budget", {}).get("ceiling")
+        lines.append(f"Budget: used {used['amount']}" + (f" of {ceiling}" if ceiling else "")
+                     + f" {used['unit']} ({used['method']}).")
+    off = [f"{h} {o['status']}" for h, o in env.get("requestHandling", {}).items() if o["status"] != "applied"]
+    if off:
+        lines.append("[magenta]Not fully honoured:[/] " + ", ".join(off) + ".")
+    cf = env["compiledFor"]
+    lines.append(f"Built for {NAMES.get(cf['principal'], cf['principal'])}"
+                 + (f" through {cf['actor']}" if "actor" in cf else "")
+                 + f", perspective {env['perspective']}, as of {env['asOfTime']}"
+                 + (f"; fingerprint {env['fingerprint']['value'][:12]}…" if "fingerprint" in env else "") + ".")
+    return lines
 
 
 def envelope_tree(env) -> Tree:
     """The sub-graph as a tree: root, then each entity under the hop that reached it."""
     sg = env["subGraph"]
     root = sg["rootAnchor"]
-    tree = Tree(f"[bold]{root.get('name', short(root['id']))}[/] [dim]({root['domain']}, anchor)[/]")
+    tree = Tree(f"[bold]{label(root)}[/] [dim]anchor[/]")
     by_hop = {}
     for e in sg["entities"]:
         by_hop.setdefault(e["hopDistance"], []).append(e)
     for hop in sorted(by_hop):
         branch = tree.add(f"[dim]hop {hop}[/]")
         for e in by_hop[hop]:
-            branch.add(f"{e.get('name', short(e['id']))} [dim]({e['domain']})[/]")
+            branch.add(label(e))
     for m in sg.get("continuationMarkers", []):
         tree.add(f"[yellow]↪ continues at[/] {short(m['targetStubId'])} "
                  f"[dim]({m['reasonTruncated']}, {m['resolutionUri'].split('/subgraph/')[0]})[/]")
@@ -152,106 +208,162 @@ def handling_table(env) -> Table:
     return t
 
 
-def show_envelope(env, *, title: str, handling=False, manifest=True):
-    parts = [envelope_tree(env)]
-    cf = env["compiledFor"]
-    who = cf["principal"] + (f" via {cf['actor']}" if "actor" in cf else "")
-    parts.append(Text.from_markup(
-        f"\n[dim]perspective[/] {env['perspective']}   [dim]asOfTime[/] {env['asOfTime']}   "
-        f"[dim]compiledFor[/] {who} [dim]({cf['authMethod']})[/]"
-        + (f"   [dim]fingerprint[/] {env['fingerprint']['value'][:12]}…" if "fingerprint" in env else "")))
-    if manifest:
-        parts += [Text(""), manifest_table(env)]
-    if handling and env.get("requestHandling"):
-        parts += [Text(""), handling_table(env)]
+def show_response(env, *, title: str, detail=True, handling=False, manifest=True):
+    """Every response gets a summary. The tree and tables follow when detail is wanted; --json adds the body."""
+    parts = [Text.from_markup("\n".join(f"• {line}" for line in summarize(env)))]
+    if detail:
+        parts += [Text(""), envelope_tree(env)]
+        if manifest:
+            parts += [Text(""), manifest_table(env)]
+        if handling and env.get("requestHandling"):
+            parts += [Text(""), handling_table(env)]
     console.print(Panel(Group(*parts), title=title, title_align="left", border_style="white", box=box.ROUNDED))
     if SHOW_JSON:
-        console.print(Syntax(json.dumps(env, indent=2), "json", theme="ansi_dark", word_wrap=True))
+        console.print(Panel(Syntax(json.dumps(env, indent=2, ensure_ascii=False), "json", theme="ansi_dark",
+                                   word_wrap=True), title=f"{title}: full JSON", title_align="left",
+                            border_style="dim", box=box.ROUNDED))
+
+
+def restatement_of(env):
+    facet = env["subGraph"]["rootAnchor"]["facets"].get("ossie.metric.v1", {})
+    for ext in facet.get("nonportable_extensions", []):
+        if "restatement" in ext.get("data", {}):
+            return ext["vendor_name"], ext["data"]["restatement"]
+    return None, None
+
+
+CAST = [
+    ("user:ana", "1 (through her finance copilot), 2, 3, 4"),
+    ("user:marta", "2, 3, 5"),
+    ("user:dev", "1, 3, 4"),
+    ("user:priya", "4"),
+]
+SCENE_POINTS = [
+    ("1", "Grounding plus policy", "The governed definition, its restatement and its meaning, shaped for the caller's perspective."),
+    ("2", "Honest exclusions", "Same request, different rights: each caller is told what was left out."),
+    ("3", "Replay, caching, fingerprints, budgets", "What an agent was told before the restatement, replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
+    ("4", "Federation", "Two providers, one picture; each applies its own policy."),
+    ("5", "Discovery over MCP", "A new consumer learns each provider's capabilities and vocabulary, and sees which hints were honoured."),
+]
 
 
 def intro():
     console.print(Panel(Markdown(
         "# Wolfpack Outfitters: CXP in five scenes\n\n"
         "Wolfpack is a fictional outdoor-gear retailer selling in the US and the EU. Its context lives "
-        "with **two providers that share no database**. An agent asks them for context on behalf of "
-        "four different people. Each scene shows one thing CXP adds on top of a plain tool call."),
+        "with **two providers that share no database**. Four people ask for context, one of them through an "
+        "agent. Each scene makes one point about what CXP adds on top of a plain tool call.\n\n"
+        "Every request shows its arguments; every response shows a short summary. Run with `--json` to see "
+        "each request and response body in full."),
         border_style="bright_blue", box=box.DOUBLE))
+    callers = load_callers()
     people = Table(title="Who is asking", box=box.ROUNDED, title_justify="left")
-    for col in ("Principal", "Name", "Roles", "Location", "Default perspective"):
+    for col in ("Principal", "Name", "Roles", "Location", "Default perspective", "Appears in scenes"):
         people.add_column(col)
-    names = {p["principal"]: p["name"] for p in json.loads((REPO / "demo/retail/principals.json").read_text())["principals"]}
-    for c in load_callers().values():
-        people.add_row(c.principal, names.get(c.principal, ""), ", ".join(c.roles), c.location or "",
-                       c.default_perspective or "")
+    for pid, scenes in CAST:
+        c = callers[pid]
+        people.add_row(c.principal, NAMES.get(pid, ""), ", ".join(c.roles), c.location or "",
+                       c.default_perspective or "", scenes)
+    console.print(people)
+    console.print("  [dim]An agent acts for a person and never holds more rights than that person. "
+                  "Identity comes from the transport (OAuth 2.1 for MCP); the demo stands in for it, so "
+                  "envelopes record authMethod 'demo'.[/]")
     provs = Table(title="Who holds the context", box=box.ROUNDED, title_justify="left")
     for col in ("Provider", "Authoritative for", "History", "Holds"):
         provs.add_column(col)
-    holds = {"semantic": "metrics, stewards", "lineage": "datasets, jobs, usage policies"}
+    holds = {"semantic": "metrics, glossary terms, stewards", "lineage": "datasets, jobs, usage policies"}
     for pid, p in P.items():
         doc = capability_document(p)
         provs.add_row(doc["provider"]["name"], ", ".join(doc["authority"]["idPrefixes"]),
                       doc["temporalCompleteness"], holds[pid])
-    console.print(people)
     console.print(provs)
+    plan = Table(title="The five scenes", box=box.ROUNDED, title_justify="left")
+    for col in ("#", "Scene", "The point it makes"):
+        plan.add_column(col)
+    for row in SCENE_POINTS:
+        plan.add_row(*row)
+    console.print(plan)
 
 
 # ---------------------------------------------------------------- scenes
 def scene1():
     scene_header(1, "Grounding plus policy", (
         "An agent asking about **Net Revenue** gets the *governed* definition: the current version, why it "
-        "changed, who owns it, and where its data comes from. It does not get physical details a business "
-        "reader should not see. A plain catalog tool returns a description; it cannot say which version is "
-        "current or what this caller may see."))
+        "changed, what it means, who owns it, and where its data comes from. It does not get physical details "
+        "a business reader should not see. A plain catalog tool returns a description; it cannot say which "
+        "version is current or what this caller may see."))
     req = SubGraphRequest(NET_REVENUE)
-    step("Ana's finance copilot asks the Metrics & Glossary provider about Net Revenue.")
-    console.print(request_line("Ana (via copilot)", SEM, req))
+    step("Ana's finance copilot asks the Metrics & Glossary provider about Net Revenue, on Ana's behalf.")
+    show_request("user:ana", SEM, req, actor="agent:finance-copilot")
     env = SEM.get_subgraph(req, caller("user:ana", "agent:finance-copilot"))
-    show_envelope(env, title="Envelope for Ana")
-    m = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]
-    console.print("  [dim]The anchor's ossie.metric.v1 facet is an Apache Ossie Metric object:[/]")
-    console.print(Syntax(json.dumps({k: m[k] for k in ("name", "expression", "datatype", "ai_context") if k in m}, indent=2),
-                         "json", theme="ansi_dark", word_wrap=True))
-    for r in env["subGraph"]["relationships"]:
+    show_response(env, title="Response to Ana's copilot")
+
+    root = env["subGraph"]["rootAnchor"]
+    m = root["facets"]["ossie.metric.v1"]
+    vendor, rs = restatement_of(env)
+    version = next(i["version"] for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)
+    d = Table(box=None, show_header=False, pad_edge=False)
+    d.add_column(style="dim")
+    d.add_column()
+    d.add_row("definition", f"v{version}: {root['description']}")
+    d.add_row("formula (Ossie expression.sql)", m["expression"]["sql"])
+    if rs:
+        d.add_row("restated", f"[yellow]{rs['reason']}[/], effective {rs['effective']} "
+                  f"[dim](Ossie nonportable_extensions, vendor {vendor})[/]")
+    d.add_row("guidance for the agent (ai_context)", m["ai_context"]["instructions"])
+    for r in (r for r in env["subGraph"]["relationships"] if r["sourceId"] == NET_REVENUE):
         if r["predicate"] == "hasMeaning":
             term = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
-            console.print(f"  [dim]Context about the context:[/] net_revenue [cyan]hasMeaning[/] → glossary term "
-                          f"[bold]{term.get('name')}[/]: {term.get('description', '')}")
+            d.add_row("meaning (hasMeaning →)", f"{label(term)}: {term.get('description', '')}")
+        if r["predicate"] == "ownedBy":
+            owner = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
+            d.add_row("owner (ownedBy →)", owner.get("name", short(owner["id"])))
+    console.print(Panel(d, title="What the copilot can now tell Ana", title_align="left",
+                        border_style="white", box=box.ROUNDED))
 
-    step("The same table, asked for by a business reader and by a data engineer.")
-    biz = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), caller("user:ana"))
-    eng = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="TechnicalBuilder"), caller("user:dev"))
+    step("The physical table behind it, asked for by Ana (business reader) and by Devon (data engineer).")
+    breq = SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer")
+    ereq = SubGraphRequest(REVENUE_DAILY, perspective="TechnicalBuilder")
+    biz = LIN.get_subgraph(breq, caller("user:ana"))
+    eng = LIN.get_subgraph(ereq, caller("user:dev"))
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("Caller")
     t.add_column("Perspective")
     t.add_column("connectionString in finance.revenue_daily?")
     for who, e in (("Ana", biz), ("Devon", eng)):
         has = "connectionString" in e["subGraph"]["rootAnchor"]["facets"]
-        t.add_row(who, e["perspective"], "[yellow]yes[/]" if has else "[green]removed[/]")
+        t.add_row(who, e["perspective"], "[yellow]kept[/]" if has else "[green]removed[/]")
     console.print(t)
+    if SHOW_JSON:
+        show_response(biz, title="Response to Ana (BusinessConsumer)", detail=False)
+        show_response(eng, title="Response to Devon (TechnicalBuilder)", detail=False)
     notice([
-        "The definition is **v2**, after the Q3 restatement. It travels as a real **Apache Ossie Metric** (`expression.sql`, `ai_context`), not a CXP-specific format.",
-        "The metric links to the **glossary term** behind it with the standard `hasMeaning` predicate, so the agent gets the business meaning as well as the formula.",
-        "The physical table belongs to the other provider, so the envelope **points to it** with a continuation marker instead of guessing.",
-        "`compiledFor` records who the envelope was built for (Ana, through her copilot). It carries identity, never a token.",
-        "The `BusinessConsumer` perspective strips connection strings and raw SQL; `TechnicalBuilder` keeps them.",
+        "The answer is **v2**, after the Q3 restatement, and it says *why*: the reason and effective date travel "
+        "in the Ossie metric's vendor extension, alongside the formula and the agent guidance.",
+        "The definition travels as a real **Apache Ossie Metric**, not a CXP-specific format, and links to its "
+        "**glossary term** with `hasMeaning`, so the agent gets the business meaning as well as the formula.",
+        "The physical table belongs to the other provider, so the response **points to it** with a continuation "
+        "marker instead of guessing.",
+        "`compiledFor` records that the response was built for Ana through her copilot: identity, never a token.",
+        "Perspective shapes the answer: `BusinessConsumer` strips connection strings; `TechnicalBuilder` keeps them.",
     ])
 
 
 def scene2():
     scene_header(2, "Different callers, honest exclusions", (
-        "The **same request** returns what each caller may see, and each envelope says what was left out, "
+        "The **same request** returns what each caller may see, and each response says what was left out, "
         "in as much detail as policy allows. A protected item never leaks through an error message."))
     req = SubGraphRequest(ORDERS_EU, maxHops=1)
-    step("Ana (US analyst) and Marta (EU analyst, cleared for EU personal data) ask about EU orders.")
-    console.print(request_line("Ana, then Marta", LIN, req))
-    show_envelope(LIN.get_subgraph(req, caller("user:ana")), title="Envelope for Ana")
-    show_envelope(LIN.get_subgraph(req, caller("user:marta")), title="Envelope for Marta")
+    step("Ana (US analyst) and Marta (EU analyst, cleared for EU personal data) send the same request.")
+    show_request(["user:ana", "user:marta"], LIN, req)
+    show_response(LIN.get_subgraph(req, caller("user:ana")), title="Response to Ana")
+    show_response(LIN.get_subgraph(req, caller("user:marta")), title="Response to Marta")
 
     step("Ana again, under the two stricter disclosure modes.")
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("disclosureMode")
-    t.add_column("What Ana's manifest says about the excluded item")
-    t.add_row("verbose", "[red]crm.customers_eu[/], excluded_by_policy")
+    t.add_column("What Ana's response says about the excluded item")
+    t.add_row("verbose", "[red]dataset:crm.customers_eu[/], excluded_by_policy")
     for mode in ("count_only", "opaque_filtered"):
         e = LIN.get_subgraph(SubGraphRequest(ORDERS_EU, maxHops=1, disclosureMode=mode), caller("user:ana"))
         x = e["manifest"]["excluded"]
@@ -265,11 +377,12 @@ def scene2():
             outcome = "[yellow]returned[/]"
         except NotFound:
             outcome = "[red]not found[/]"
-        console.print(f"  {short(anchor):32} → {outcome}")
+        console.print(f"  {short(anchor):36} → {outcome}")
     notice([
-        "One usage policy lets Marta see EU customer data and keeps it from Ana. Ana is **told** something was excluded and why, so her agent does not read the gap as 'nothing there'.",
-        "Three disclosure levels: `verbose` names the item, `count_only` gives a count, `opaque_filtered` says nothing (for when even a count is sensitive).",
-        "Policy is checked **first**: a protected item is never counted, ranked, budgeted or pointed to by a marker.",
+        "One usage policy lets Marta see EU customer data and keeps it from Ana. Ana is **told** something was "
+        "excluded and why, so her agent does not read the gap as 'nothing there'.",
+        "Three disclosure levels: `verbose` names the item, `count_only` gives a count, `opaque_filtered` says "
+        "nothing (for when even a count is sensitive).",
         "A protected anchor and a missing anchor get the **same** answer, so errors leak nothing.",
     ])
 
@@ -279,20 +392,24 @@ def scene3():
         "You can reproduce what an agent was told **before** a definition changed. Caching is safe because "
         "callers with different rights never share a cached answer, and a fingerprint shows when two answers "
         "carry the same content. Budgets state their unit. A source that cannot replay says so."))
-    step("Ana asks for Net Revenue as of 30 September (before the restatement), then as of now.")
+    step("Ana asks for Net Revenue as of 30 September (before the restatement was recorded), then as of now.")
+    sept = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z")
+    show_request("user:ana", SEM, sept)
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("As of")
     t.add_column("Version")
     t.add_column("Ossie expression.sql")
+    t.add_column("Restatement carried")
     for as_of in ("2026-09-30T00:00:00Z", None):
         env = SEM.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime=as_of), caller("user:ana"))
         v = next(i for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)["version"]
         f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
-        t.add_row(as_of or "now", f"v{v}", f.replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"))
+        _, rs = restatement_of(env)
+        t.add_row(as_of or "now", f"v{v}", f.replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"),
+                  f"{rs['reason']} (effective {rs['effective']})" if rs else "[dim]none yet[/]")
     console.print(t)
 
-    step("The same 30 September request again, and the same request from Marta.")
-    sept = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z")
+    step("The same 30 September request again from Ana, and once from Marta.")
 
     def cached(who):
         hits = SEM.cache_hits
@@ -303,7 +420,7 @@ def scene3():
     again, hit = cached("user:ana")
     _, marta_hit = cached("user:marta")
     yes, no = "[green]yes[/]", "[yellow]no[/]"
-    console.print(f"  Ana, repeated:        served from cache {yes if hit else no}, identical envelope "
+    console.print(f"  Ana, repeated:        served from cache {yes if hit else no}, identical response "
                   f"{yes if first == again else no}")
     marta_env, _ = cached("user:marta")
     console.print(f"  Marta, same request:  served from cache {yes if marta_hit else no} "
@@ -313,23 +430,27 @@ def scene3():
                   f"{marta_env['fingerprint']['value'][:12]}… → {yes if same else no}")
 
     step("A budget in a stated unit: Devon's agent can take 1,800 characters of the Data Platform's graph.")
-    env = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, maxHops=2, budget={"ceiling": 1800, "unit": "characters"}),
-                           caller("user:dev"))
-    used = env["manifest"]["budgetUsed"]
-    dropped = [short(x["id"]) for x in env["manifest"]["excluded"] if x.get("reason") == "dropped_by_budget"]
-    console.print(f"  used [bold]{used['amount']}[/] of 1800 {used['unit']} ({used['method']}), "
-                  f"dropped by budget: [yellow]{', '.join(dropped) or 'nothing'}[/]")
+    breq = SubGraphRequest(REVENUE_DAILY, maxHops=2, budget={"ceiling": 1800, "unit": "characters"})
+    show_request("user:dev", LIN, breq)
+    show_response(LIN.get_subgraph(breq, caller("user:dev")), title="Response to Devon, within budget", detail=False)
 
-    step("Ana asks the Data Platform for a table as of 30 September.")
-    env = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, asOfTime="2026-09-30T00:00:00Z"), caller("user:ana"))
-    show_envelope(env, title="Envelope from a current-state-only source", handling=True, manifest=False)
+    step("Ana asks the Data Platform, which keeps no history, for a table as of 30 September.")
+    lreq = SubGraphRequest(REVENUE_DAILY, asOfTime="2026-09-30T00:00:00Z")
+    show_request("user:ana", LIN, lreq)
+    env = LIN.get_subgraph(lreq, caller("user:ana"))
+    show_response(env, title="Response from a current-state-only source", handling=True, manifest=False)
     notice([
-        "As of 30 September the agent gets **v1**, the definition in force then, and the manifest records the version used.",
-        "A repeated request is a cache hit and returns an **identical** envelope: replay is deterministic.",
-        "The cache key includes the caller's roles and location, so callers with different rights never share an entry.",
-        "The **fingerprint** (SHA-256 over the canonical JSON of the content) is the same for Ana and Marta because they were told the same thing. It identifies content, not the caller or the time, so agents and caches can tell whether two answers really differ.",
-        "A **budget** names its unit (tokens, characters or bytes). The envelope reports how much it used and what it dropped; characters and bytes are exact and can be re-checked.",
-        "The Data Platform keeps no history. It **says so** (`asOfTime: not_supported`) and answers as of now, so the agent knows it is not a replay.",
+        "As of 30 September the agent gets **v1**, the definition in force then, with no restatement; the "
+        "manifest records the version used.",
+        "A repeated request is a cache hit and returns an **identical** response: replay is deterministic. The "
+        "cache key includes the caller's rights, so Ana and Marta never share an entry.",
+        "The **fingerprint** (SHA-256 over the canonical JSON of the content) is the same for Ana and Marta because "
+        "they were told the same thing. It identifies content, not the caller or the time, so agents and caches can "
+        "tell whether two answers really differ.",
+        "A **budget** names its unit (tokens, characters or bytes). The response reports how much it used and what "
+        "it dropped; characters and bytes are exact and can be re-checked.",
+        "The Data Platform **says** it cannot replay (`asOfTime: not_supported`) and answers as of now, so the "
+        "agent knows this is not a replay.",
     ])
 
 
@@ -338,23 +459,46 @@ def scene4():
         "Context that lives in two systems is assembled into one picture. Each provider stays authoritative "
         "for its own items and applies its own policy. Most organisations keep definitions in one place and "
         "lineage in another, so a protocol that assumes a single source fails at the first real deployment."))
-    step("Devon asks where Net Revenue comes from. The consumer starts at the provider that owns it.")
     directory = Directory.in_process(list(P.values()), capability_document)
-    result = assemble(directory, NET_REVENUE, caller("user:dev"))
-    for env in result.envelopes:
-        console.print(f"  [dim]envelope from[/] {env['sourceCapabilities']['sourceTier']:14} "
-                      f"[dim]anchor[/] {short(env['subGraph']['rootAnchor']['id'])}")
-    graph = Tree("[bold]Assembled graph[/]")
-    for rel in result.relationships:
-        style = VERIFY_STYLE.get(rel["verificationState"], "white")
-        graph.add(f"{short(rel['sourceId'])} [dim]─{rel['predicate']}→[/] {short(rel['targetId'])}  "
-                  f"[{style}]{rel['verificationState']}[/]")
-    console.print(Panel(graph, border_style="white", box=box.ROUNDED))
+
+    def provider_for(item_id):
+        return next(p.store.provider["name"] for p in P.values()
+                    if any(item_id.startswith(px) for px in capability_document(p)["authority"]["idPrefixes"]))
+
+    def show_assembly(who, anchor):
+        result = assemble(directory, anchor, caller(who))
+        for env in result.envelopes:
+            show_response(env, title=f"Response to {first_name(who)} from "
+                          f"{provider_for(env['subGraph']['rootAnchor']['id'])}", detail=False)
+        graph = Tree(f"[bold]Assembled graph for {first_name(who)}[/]")
+        for rel in result.relationships:
+            style = VERIFY_STYLE.get(rel["verificationState"], "white")
+            graph.add(f"{short(rel['sourceId'])} [dim]─{rel['predicate']}→[/] {short(rel['targetId'])}  "
+                      f"[{style}]{rel['verificationState']}[/]")
+        console.print(Panel(graph, border_style="white", box=box.ROUNDED))
+
+    step("Devon asks where Net Revenue comes from. The consumer starts at the provider that owns it and "
+         "follows its marker to the other one.")
+    show_request("user:dev", SEM, SubGraphRequest(NET_REVENUE), transport="federating consumer")
+    show_assembly("user:dev", NET_REVENUE)
+
+    step("Priya, the privacy officer, audits EU Customer Lifetime Value. It is built from EU personal data, "
+         "which both providers protect.")
+    show_request("user:priya", SEM, SubGraphRequest(EU_CLV), transport="federating consumer")
+    show_assembly("user:priya", EU_CLV)
+    try:
+        assemble(directory, EU_CLV, caller("user:ana"))
+        ana = "[yellow]returned[/]"
+    except NotFound:
+        ana = "[red]not found[/] [dim](the metric itself is protected, so the walk never starts)[/]"
+    console.print(f"  The same request from Ana → {ana}")
     notice([
-        "The Metrics provider stops where its authority ends and emits a marker (`external_authority`) whose URI names the Data Platform.",
-        "The consumer follows the marker and merges the graphs, keeping **both** envelopes so each source's manifest stays visible.",
-        "Edge labels show how far to trust each link: the metric→table link is only *declared*, while the pipeline links are *verified by lineage*.",
-        "Policy is applied by the provider that owns each item, not by whoever started the walk.",
+        "The Metrics provider stops where its authority ends and emits a marker (`external_authority`) naming "
+        "the Data Platform; the consumer follows it and keeps **both** responses, so each manifest stays visible.",
+        "Edge labels show how far to trust each link: metric→table is only *declared*, the pipeline links are "
+        "*verified by lineage*.",
+        "Policy is applied by the provider that owns each item: Priya's EU clearance opens both halves of the "
+        "graph, while Ana gets nothing, not even a hint the metric exists.",
     ])
 
 
@@ -431,20 +575,19 @@ async def _scene5():
                           next(px for px in doc["authority"]["idPrefixes"] if item.startswith(px)))
         console.print(r)
 
-        step("Marta's agent calls the tool over MCP with an unknown perspective, a question, a scope the "
-             "provider only partly supports, and a past date the document already said it cannot answer.")
+        step("Marta's agent calls the tool over MCP with a perspective this provider does not know, a question, "
+             "and a scope it only partly supports.")
         req = SubGraphRequest(
             REVENUE_DAILY,
             perspective="urn:example:perspective:ClinicalReviewer",
             question={"text": "Is EU revenue complete for Q3?"},
             scope={"locations": ["EU"], "organizations": ["Finance"]},
-            asOfTime="2026-09-30T00:00:00Z",
         )
-        console.print(request_line("Marta", LIN, req))
+        show_request("user:marta", LIN, req, transport="MCP tool cxp_get_context_subgraph")
         _, session = directory.entry_for_anchor(REVENUE_DAILY)
         env = await call_subgraph(session, REVENUE_DAILY, perspective=req.perspective, question=req.question,
-                                  scope=req.scope, asOfTime=req.asOfTime)
-        show_envelope(env, title="Envelope for Marta (over MCP)", handling=True, manifest=False)
+                                  scope=req.scope)
+        show_response(env, title="Response to Marta (over MCP)", handling=True, manifest=False)
 
     notice([
         "**Where documents come from:** each provider publishes its own, at cxp://capabilities over MCP or as "
@@ -454,10 +597,8 @@ async def _scene5():
         "this (CT-14).",
         "**Context about the context:** a provider can link its own dictionary and glossary, so a consumer can look up "
         "any provider-specific type or x_ name, and follow hasMeaning to the business definition of an item.",
-        "The document predicted the answer: the Data Platform said current_only, and the envelope reports "
-        "asOfTime as not_supported rather than quietly answering for today.",
-        "An unknown perspective falls back to a known one, and each hint is reported as applied, partially "
-        "applied or not supported (CT-11).",
+        "Each hint in the request is reported back as applied, partially applied or not supported (CT-11): "
+        "the unknown perspective fell back to a known one, and the scope was honoured only in part.",
     ])
 
 
@@ -469,7 +610,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scene", type=int, choices=range(1, 6), help="run one scene only")
     ap.add_argument("--pause", action="store_true", help="wait for Enter between scenes")
-    ap.add_argument("--json", action="store_true", help="also print each envelope in full")
+    ap.add_argument("--json", action="store_true", help="also print each request and response body in full")
     ap.add_argument("--save-svg", metavar="PATH", help="also save the coloured output as an SVG image")
     args = ap.parse_args()
     SHOW_JSON = args.json
