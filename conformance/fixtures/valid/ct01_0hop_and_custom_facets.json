@@ -33,7 +33,7 @@
             "DUCKDB": "sum(mrr) * 12"
           }
         },
-        "egeria_custom_ext": {
+        "x_vendor_custom_ext": {
           "guid": "8a2e1d0f-5471-4a3b-9a2c-7b892341e012"
         }
       }
