@@ -457,7 +457,7 @@ the aggregator with the same id, then with the governed id.
   /facets/ossie.metric.v1/display_name    conflict  (left out of the entity)
   ```
 * **`sources`** cite both provider envelopes by fingerprint, and the aggregator reports
-  `sourceTier: Tier3_NormalizedHub`.
+  `sourceTier: Tier3_Aggregator`.
 * Both ids give the same fingerprint, so the answer does not depend on which id the
   agent held.
 * The aggregator asks each provider **as Ana**. EU Customer Lifetime Value, which the Metrics

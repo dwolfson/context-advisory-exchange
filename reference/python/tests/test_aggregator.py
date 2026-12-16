@@ -64,7 +64,7 @@ def test_sources_cite_each_provider_envelope(agg, providers, who, conformant):
     assert {s["provider"] for s in env["sources"]} == {"cxp://semantic.wolfpack.example", "cxp://bi.wolfpack.example"}
     bi = next(s for s in env["sources"] if s["provider"] == "cxp://bi.wolfpack.example")
     assert bi["fingerprint"] == direct["fingerprint"]["value"]
-    assert env["sourceCapabilities"]["sourceTier"] == "Tier3_NormalizedHub"
+    assert env["sourceCapabilities"]["sourceTier"] == "Tier3_Aggregator"
     assert "overlaps" in env["fingerprint"]["covers"]
 
 

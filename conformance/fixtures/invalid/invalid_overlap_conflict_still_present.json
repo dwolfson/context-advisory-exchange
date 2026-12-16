@@ -13,7 +13,7 @@
     "authMethod": "demo"
   },
   "sourceCapabilities": {
-    "sourceTier": "Tier3_NormalizedHub",
+    "sourceTier": "Tier3_Aggregator",
     "temporalCompleteness": "as_of_content_only",
     "supportedDomains": [
       "SemanticMetric",
