@@ -94,8 +94,9 @@ Keys are hint names (`perspective`, `question`, `scope`, `scope.<key>`, `maxHops
 `asOfTime`, `budgetCeilingTokens`, `disclosureMode`); an entry for `scope` covers all
 of its keys.
 
-The envelope's `perspective`, `question` and `scope` are what the provider actually
-compiled for. When the provider falls back, `requested` holds what was asked.
+The envelope's `perspective` is the one the provider applied; when it falls back,
+`requested` holds what was asked. `question` and `scope` echo the request as sent, and
+`requestHandling` says which parts of them took effect.
 
 Providers declare what they can act on in `sourceCapabilities.supportedRequestHints`
 using the same names. A provider that claims `applied` for a hint it does not list is
