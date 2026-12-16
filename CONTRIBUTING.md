@@ -1,16 +1,54 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-<!-- Copyright Contributors to the ODPi Egeria project. -->
+<!-- Copyright Contributors to the Context Exchange Protocol project. -->
 
-# Contributing to Egeria
+# Contributing to the Context Exchange Protocol
 
-This project welcomes contributors from any organization or background, provided they are
-willing to follow the simple processes outlined below, as well as adhere to the 
-[Code of Conduct](https://github.com/odpi/specs/wiki/ODPi-Code-of-Conduct).
+Thank you for your interest in CXP. We welcome contributors from any organization or background. Everyone taking part is expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Review the [community guide](https://egeria-project.org/guides/community/) to find out more.
+## Ways to contribute
 
+- **Specification:** propose changes to the envelope schema, bindings, or domain profiles (see [Specification changes](#specification-changes-rfcs)).
+- **Implementations:** build a CXP provider or consumer for your catalog, semantic layer, or agent framework, and tell us about it so we can list it.
+- **SDKs and bindings:** improve the Python and Go SDKs, the MCP and A2A bindings, or add a new language or transport.
+- **Conformance:** add fixtures and behavioural checks to the conformance suite.
+- **Docs and examples:** worked examples for new use cases are especially valuable.
 
+Issues labelled `good first issue` and `help wanted` are a good place to start.
 
-----
-License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-Copyright Contributors to the ODPi Egeria project.
+## Developer Certificate of Origin (DCO)
+
+All contributions are made under the [Apache License 2.0](LICENSE) and must be signed off under the [Developer Certificate of Origin](https://developercertificate.org/). Sign off each commit with:
+
+```bash
+git commit -s -m "Your message"
+```
+
+This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that you wrote the change or otherwise have the right to submit it under the project's license.
+
+## Pull request process
+
+1. For anything beyond a small fix, open an issue first so the approach can be discussed.
+2. Fork the repository and create a branch from `main`.
+3. Keep each pull request focused on one change. Include tests or conformance fixtures where they apply.
+4. Run the checks locally before opening the pull request:
+   ```bash
+   pip install jsonschema pydantic
+   python3 conformance/cli/cxp_conform.py --level 2
+   (cd sdk/go && go vet ./... && go build ./...)
+   ```
+5. Open the pull request against `main` and fill in the template. CI must pass.
+6. Approval rules are set out in [GOVERNANCE.md](GOVERNANCE.md#3-roles--decision-making): documentation, example and SDK bug fixes need one maintainer approval; specification changes follow the RFC process below.
+
+## Specification changes (RFCs)
+
+Changes to the envelope schema, new domain profiles, and wire binding updates are made through a lightweight RFC pull request:
+
+1. Open a pull request with the change and a short rationale (problem, proposal, compatibility impact, alternatives considered). Use the `rfc` label.
+2. The pull request stays open for at least **5 business days** for comment.
+3. It is merged by lazy consensus: at least two maintainer approvals and no unresolved blocking objections.
+
+Breaking changes are allowed in `0.x` minor versions but must be called out in the pull request and the changelog.
+
+## Reporting security issues
+
+Do not open public issues for security vulnerabilities. See [SECURITY.md](SECURITY.md).

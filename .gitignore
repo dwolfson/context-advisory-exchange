@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# IDEs
+.idea/
+.vscode/
+.DS_Store
+
+# Go build output
+examples/go-client/go-client

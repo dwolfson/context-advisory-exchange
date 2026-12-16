@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Spec Version](https://img.shields.io/badge/Spec-v0.1.0--mvp-emerald.svg)](spec/cxp-v0.1-envelope.schema.json)
 
-**An open, vendor-neutral specification and SDK suite for exchanging bounded, policy-governed semantic context sub-graphs across AI agents (MCP, A2A) and enterprise metadata fabrics (Apache Ossie, Bitol ODCS/ODPS, OpenLineage, ODPi Egeria).**
+**An open, vendor-neutral specification and SDK suite for exchanging bounded, policy-governed semantic context sub-graphs between context providers (catalogs, semantic layers, data contract and lineage systems) and AI agents (MCP, A2A).**
 
 ---
 
@@ -24,22 +24,20 @@ CXP sits as the **semantic & governance payload layer** carried inside MCP Resou
 
 ```text
 context-exchange-protocol/
-├── README.md
-├── GOVERNANCE.md
 ├── spec/
 │   └── cxp-v0.1-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
 ├── profiles/
 │   └── profiles.md                     # Domain facet mappings (Ossie, ODCS, OpenLineage, ODRL)
 ├── bindings/
 │   ├── mcp/mcp-binding.json            # MCP Resource URI template & tool definitions
-│   └── a2a/a2a-agent-card.json         # Google A2A AgentCard extension & Artifact wrapper
+│   └── a2a/a2a-agent-card.json         # A2A AgentCard extension & Artifact wrapper
 ├── sdk/
-│   └── python/
-│       └── cxp_sdk/
-│           ├── __init__.py
-│           └── models.py               # Zero-dependency Pydantic v2 models, validator & ODRL redactor
-└── examples/
-    └── metric_trust_arr_audit.json     # Worked v0.1 payload (ARR variance + unverifiedException)
+│   ├── python/cxp_sdk/                 # Pydantic v2 models, validator & perspective filter
+│   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
+├── conformance/                        # CT-01..CT-10 fixtures and the conformance harness
+├── examples/                           # Worked envelopes and a Go client example
+├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
+└── LICENSE · NOTICE
 ```
 
 ---
@@ -60,8 +58,35 @@ print(filtered.model_dump_json(indent=2))
 
 ---
 
-## Relationship to ODPi Egeria & Adjacent Standards
+## Adjacent Standards
 
-* **Transport Carriers:** MCP (AAIF), Google A2A
-* **Domain Profiles:** Apache Ossie (ASF Incubating), Bitol ODCS/ODPS (LF AI & Data), OpenLineage (LF AI & Data), W3C ODRL
-* **Reference Federation Engine:** [ODPi Egeria](https://github.com/odpi/egeria) provides an enterprise-scale reference runtime for federated harvesting, GUID deduplication, lineage reconciliation, and CXP sub-graph serving—while CXP itself remains 100% dependency-free and implementable by any catalog, semantic layer, or agent framework.
+* **Transport Carriers:** Model Context Protocol (MCP), Agent2Agent (A2A)
+* **Domain Profiles:** Apache Ossie (ASF Incubating), Bitol ODCS/ODPS, OpenLineage, W3C ODRL
+
+CXP itself is dependency-free: any catalog, semantic layer, data contract engine, or agent framework can implement it.
+
+---
+
+## Implementations
+
+| Implementation | Role | Status |
+|---|---|---|
+| [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CXP sub-graphs | Reference implementation, in progress |
+
+Building a CXP provider or consumer? Open a pull request to add it here.
+
+---
+
+## Origins
+
+CXP grew out of discussions in the LF AI & Data Context Intelligence Workgroup about how governed context (meaning, provenance, policy and time) can travel with the information that AI agents consume. It was started by maintainers of the ODPi Egeria project and is developed as an independent, vendor-neutral specification. See [GOVERNANCE.md](GOVERNANCE.md).
+
+---
+
+## Contributing
+
+We welcome contributions of every kind. Start with [CONTRIBUTING.md](CONTRIBUTING.md); all participants follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
