@@ -34,6 +34,36 @@ Put it where the standard says vendor data goes. For Ossie that is
 `nonportable_extensions`: for example, the demo keeps a metric's grain, dimensions and
 restatement note there under `vendor_name: "WOLFPACK"`.
 
+## Vendor extensions
+
+A catalog, semantic layer or metadata platform that adds its own data to a profile
+(identifiers, glossary links, classifications) can make that data checkable:
+
+1. Write a JSON Schema for its `data` object and **keep it in its own repository**.
+2. Register it, either in `vendorExtensions` in `registry.json` or in a registry file of
+   its own (same shape) that users pass with `--vendor-registry`.
+3. CT-13 then validates that vendor's entries in the profile's extension point. Entries
+   from vendors with no registered schema are carried unchecked, as Ossie intends.
+
+Where the profile's standard has a vendor list (Ossie's schema points to
+`extensions/vendors.md`), register the vendor name there too. Anything that is not
+vendor-specific, such as a steward or a link to a glossary term, is better proposed to
+the standard itself, because other tools ignore non-portable data.
+
+The demo registers `WOLFPACK` in
+[`demo/retail/vendor-extensions.json`](../demo/retail/vendor-extensions.json) with the
+schema in [`demo/retail/extensions/`](../demo/retail/extensions/).
+
+```mermaid
+flowchart LR
+    F["ossie.metric.v1 facet"] --> O{"Ossie Metric schema<br/>(bound profile)"}
+    F --> X["nonportable_extensions[]"]
+    X -- "vendor_name registered?" --> R[("vendorExtensions<br/>registry.json or --vendor-registry")]
+    R -- yes --> V{"Vendor's own schema<br/>(kept by the vendor)"}
+    R -- no --> C["carried, not checked"]
+    O & V --> CT["CT-13"]
+```
+
 ## Adding a profile
 
 Use a reverse-DNS or `standard.object.vN` key (for example `org.example.clinical.v1`),

@@ -191,3 +191,33 @@ def test_demo_metric_facets_are_real_ossie_metrics():
                 assert not list(validator.iter_errors(facet)), (ent["id"], version["version"])
                 checked += 1
     assert checked >= 5
+
+
+def test_vendor_extension_data_is_checked_against_the_vendors_schema():
+    """RFC 0002: data a vendor keeps in Ossie's nonportable_extensions is validated when
+    the vendor has registered a schema for it, and is carried unchecked otherwise."""
+    import copy
+    import json
+    from pathlib import Path
+
+    import cxp_conform
+
+    REPO = Path(__file__).resolve().parents[3]
+    cxp_conform.EXTENSION_POINTS.update(cxp_conform.load_extension_points(REPO))
+    vendors = cxp_conform.load_vendor_validators(REPO, [REPO / "demo/retail/vendor-extensions.json"])
+    assert ("ossie.metric.v1", "WOLFPACK") in vendors
+
+    data = json.loads((REPO / "demo/retail/providers/semantic/entities.json").read_text())
+    facets = [v["facets"]["ossie.metric.v1"] for e in data["entities"] for v in e.get("history", [])
+              if "ossie.metric.v1" in v["facets"]]
+    for facet in facets:
+        assert cxp_conform.check_vendor_data("ossie.metric.v1", facet, "x", vendors) == []
+
+    bad = copy.deepcopy(facets[0])
+    bad["nonportable_extensions"][0]["data"]["grain"] = "fortnight"
+    errors = cxp_conform.check_vendor_data("ossie.metric.v1", bad, "x", vendors)
+    assert errors and "WOLFPACK" in errors[0]
+
+    other = copy.deepcopy(bad)
+    other["nonportable_extensions"][0]["vendor_name"] = "SOME_OTHER_TOOL"
+    assert cxp_conform.check_vendor_data("ossie.metric.v1", other, "x", vendors) == []

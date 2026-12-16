@@ -10,7 +10,12 @@
       "schema": "schemas/ossie/ossie-schema-0.3.0.dev0.json",
       "definition": "#/$defs/Metric",
       "status": "bound",
-      "note": "The facet is one Ossie Metric object. Anything Ossie does not define (grain, restatement notes, owner) goes in nonportable_extensions."
+      "note": "The facet is one Ossie Metric object. Anything Ossie does not define (grain, restatement notes, owner) goes in nonportable_extensions.",
+      "extensionPoint": {
+        "array": "nonportable_extensions",
+        "vendorKey": "vendor_name",
+        "dataKey": "data"
+      }
     },
     {
       "key": "odcs.contract.v3",
@@ -33,5 +38,7 @@
       "status": "named",
       "note": "ODRL is JSON-LD; binding needs a JSON Schema or a SHACL check. Contribution welcome."
     }
-  ]
+  ],
+  "vendorExtensions": [],
+  "vendorExtensionsNote": "A vendor that carries its own data in a bound profile's extension point (for Ossie, nonportable_extensions) can register a schema for it here, or in a registry file of its own passed to the conformance runner with --vendor-registry. Registered vendor data is validated by CT-13; data from unregistered vendors is carried but not checked. The schema lives with the vendor."
 }
