@@ -26,6 +26,9 @@ CXP sits as the **semantic & governance payload layer** carried inside MCP Resou
 context-exchange-protocol/
 ├── spec/
 │   ├── cxp-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
+│   ├── cxp-v0.2-capabilities.schema.json  # What a provider publishes for discovery
+│   ├── cxp-v0.2-vocabulary.json        # Meaning of every hint, perspective, domain, predicate (VOCABULARY.md)
+│   ├── cxp-v0.2-vocabulary-extension.schema.json  # A provider's own dictionary and glossary pointer
 │   └── rfcs/                           # Accepted and proposed spec changes
 ├── profiles/
 │   ├── registry.json                   # Facet key → upstream standard and schema (Ossie bound)
@@ -38,7 +41,7 @@ context-exchange-protocol/
 │   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
 ├── reference/python/                   # Reference provider, MCP server and federating consumer
 ├── demo/                               # Retail demo and guide to the five proofs of concept
-├── conformance/                        # CT-01..CT-12 fixtures and the conformance harness
+├── conformance/                        # CT-01..CT-14 fixtures and the conformance harness
 ├── examples/                           # Worked envelopes and a Go client example
 ├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
 └── LICENSE · NOTICE

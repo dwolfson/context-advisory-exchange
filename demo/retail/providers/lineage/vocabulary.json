@@ -1,0 +1,19 @@
+{
+  "id": "https://wolfpack.example/cxp/vocabulary/platform",
+  "extends": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "provider": "lineage",
+  "entityTypes": {
+    "Table": {
+      "domain": "TechnicalAsset",
+      "meaning": "A table in the Wolfpack warehouse."
+    },
+    "Job": {
+      "domain": "ProvenanceLineage",
+      "meaning": "A scheduled pipeline job."
+    },
+    "UsagePolicy": {
+      "domain": "GovernancePolicy",
+      "meaning": "A rule on who may use data, and where."
+    }
+  }
+}

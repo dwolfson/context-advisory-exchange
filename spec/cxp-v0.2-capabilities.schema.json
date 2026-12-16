@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-capabilities.schema.json",
+  "title": "CxpCapabilityDocument",
+  "description": "What a CXP provider publishes so a consumer can decide whether and how to call it, version 0.2.0. The provider is responsible for it. It is served as the MCP resource cxp://capabilities, carried as the params of the CXP extension in an A2A Agent Card, and may be copied into registry entries. Every name in it is defined in the CXP vocabulary (spec/cxp-v0.2-vocabulary.json). See spec/rfcs/0003-capability-document.md.",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "provider",
+    "endpoint",
+    "authority",
+    "supportedPerspectives",
+    "supportedRequestHints",
+    "supportedDomains",
+    "temporalCompleteness"
+  ],
+  "properties": {
+    "specVersion": {
+      "type": "string",
+      "pattern": "^0\\.2\\.[0-9]+$"
+    },
+    "vocabulary": {
+      "type": "string",
+      "format": "uri",
+      "description": "The vocabulary the names come from. Defaults to the vocabulary of specVersion.",
+      "default": "https://specs.odpi.org/cxp/v0.2/vocabulary"
+    },
+    "vocabularyExtensions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VocabularyExtensionRef"
+      },
+      "description": "The provider's own dictionaries: what its x_ names and its entity types mean, and optionally its business glossary. Each one matches spec/cxp-v0.2-vocabulary-extension.schema.json."
+    },
+    "provider": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "endpoint": {
+      "type": "string",
+      "format": "uri",
+      "description": "Base URI of the provider. Continuation marker resolutionUris issued by this provider start with endpoint + '/'."
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "idPrefixes"
+      ],
+      "properties": {
+        "idPrefixes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Entity ids that start with one of these prefixes are owned by this provider. A consumer routes an anchor to the provider whose prefix matches."
+        }
+      },
+      "additionalProperties": false
+    },
+    "supportedPerspectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/PerspectiveId"
+      }
+    },
+    "supportedRequestHints": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/RequestHintName"
+      }
+    },
+    "supportedProfiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(x_[A-Za-z0-9_.-]+|[a-z0-9]+(\\.[a-z0-9_]+)*\\.v[0-9]+)$"
+      },
+      "description": "Facet keys this provider can emit. Each MUST be in profiles/registry.json or start with x_."
+    },
+    "supportedDomains": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "TechnicalAsset",
+          "SemanticMetric",
+          "ProvenanceLineage",
+          "GovernancePolicy",
+          "AccountabilitySteward"
+        ]
+      }
+    },
+    "supportedDisclosureModes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "verbose",
+          "count_only",
+          "opaque_filtered"
+        ]
+      }
+    },
+    "temporalCompleteness": {
+      "type": "string",
+      "enum": [
+        "bi_temporal",
+        "as_of_content_only",
+        "current_only"
+      ]
+    },
+    "sourceTier": {
+      "type": "string",
+      "enum": [
+        "Tier1_File",
+        "Tier2_Catalog",
+        "Tier3_NormalizedHub"
+      ]
+    },
+    "maxHopsLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "mimeType": {
+      "type": "string",
+      "const": "application/vnd.cxp.subgraph+json"
+    }
+  },
+  "patternProperties": {
+    "^x_": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "RequestHintName": {
+      "description": "A name from the vocabulary's requestHints, or an extension name starting x_ (scope.x_ for a scope key).",
+      "anyOf": [
+        {
+          "enum": [
+            "perspective",
+            "question",
+            "question.focusEntities",
+            "scope",
+            "scope.locations",
+            "scope.timeWindow",
+            "scope.businessCapabilities",
+            "scope.organizations",
+            "scope.regulatoryRegimes",
+            "scope.qualityFloor",
+            "maxHops",
+            "asOfTime",
+            "budgetCeilingTokens",
+            "disclosureMode"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^(scope\\.)?x_[A-Za-z0-9_]+$"
+        }
+      ]
+    },
+    "PerspectiveId": {
+      "description": "Identifier of the perspective the sub-graph was projected for. Well-known values are BusinessConsumer, TechnicalBuilder and GovernanceAuditor. Providers may define others; a provider-defined perspective SHOULD be a URI or a reverse-DNS name (for example org.example.perspective.ClinicalReviewer).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "examples": [
+        "BusinessConsumer",
+        "TechnicalBuilder",
+        "GovernanceAuditor",
+        "urn:example:perspective:ClinicalReviewer"
+      ]
+    },
+    "VocabularyExtensionRef": {
+      "type": "object",
+      "required": [
+        "uri"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where to read it. Over MCP, a resource URI on the same server, such as cxp://vocabulary."
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
