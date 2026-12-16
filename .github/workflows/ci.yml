@@ -16,23 +16,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - name: Install dependencies
-        run: pip install jsonschema pydantic pytest "mcp>=2,<3"
+      - name: Install workspace (locked)
+        run: uv sync --locked
       - name: Check JSON files parse
         run: |
-          find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 python3 -m json.tool > /dev/null
-      - name: Run conformance suite (Level 2)
-        run: python3 conformance/cli/cxp_conform.py --level 2
-      - name: Python SDK tests (fixtures parse and round-trip)
-        working-directory: sdk/python
-        run: python3 -m pytest -q tests
-      - name: Reference provider and demo scenes
+          find . -name '*.json' -not -path './.git/*' -not -path './.venv/*' -print0 | xargs -0 -n1 uv run python -m json.tool > /dev/null
+      - name: Run conformance suite (Levels 1 and 2)
         run: |
-          python3 -m pytest -q reference/python/tests
-          python3 demo/retail/run_demo.py > /dev/null
+          uv run python conformance/cli/cxp_conform.py --level 1
+          uv run python conformance/cli/cxp_conform.py --level 2
+      - name: Python tests (SDK, reference provider, demo scenes)
+        run: uv run pytest -q
+      - name: Demo walkthrough
+        run: uv run python demo/retail/run_demo.py > /dev/null
 
   go:
     name: Go SDK & example

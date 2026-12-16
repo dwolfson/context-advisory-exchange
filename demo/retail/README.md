@@ -51,7 +51,7 @@ provider returns them as continuation markers. ✔ marks an edge verified by lin
 | 4. Federation | Can context spread across providers be assembled? | Net Revenue (semantic) followed across a continuation marker into its pipeline and source tables (lineage) |
 | 5. Discovery and fallback | How does a consumer find the right provider, and what happens when a provider cannot honour part of a request? | Routing by each provider's capability document; an unknown perspective, a question and an unsupported scope key reported in `requestHandling` |
 
-See [the demo guide](../README.md) for a walk through each proof of concept. Run the walkthrough with `python3 demo/retail/run_demo.py`. The same scenes are tests in
+See [the demo guide](../README.md) for a walk through each proof of concept. Run the walkthrough with `uv run python demo/retail/run_demo.py`. The same scenes are tests in
 `reference/python/tests/test_scenes.py`, and every envelope they produce must pass the
 schema and the conformance invariants.
 

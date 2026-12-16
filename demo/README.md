@@ -9,10 +9,12 @@ fictional company, so you can read each step and change it.
 
 ## Run it in two minutes
 
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.10 or later.
+
 ```bash
-pip install pydantic jsonschema pytest "mcp>=2,<3"
-python3 demo/retail/run_demo.py              # walk through all five proofs of concept
-python3 -m pytest -q reference/python/tests  # the same proofs as tests
+uv sync                                      # one-time: creates .venv with everything needed
+uv run python demo/retail/run_demo.py        # walk through all five proofs of concept
+uv run pytest reference/python/tests         # the same proofs as tests
 ```
 
 Every envelope the demo produces is checked against the JSON Schema and the conformance
@@ -337,16 +339,14 @@ from the server's environment. Over HTTP it would come from MCP authorization.
 {
   "mcpServers": {
     "wolfpack-semantic": {
-      "command": "python3",
-      "args": ["-m", "cxp_reference.mcp_server", "semantic"],
-      "cwd": "/path/to/context-exchange-protocol/reference/python",
-      "env": { "CXP_PRINCIPAL": "user:ana", "PYTHONPATH": ".:../../sdk/python" }
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "semantic"],
+      "env": { "CXP_PRINCIPAL": "user:ana" }
     },
     "wolfpack-lineage": {
-      "command": "python3",
-      "args": ["-m", "cxp_reference.mcp_server", "lineage"],
-      "cwd": "/path/to/context-exchange-protocol/reference/python",
-      "env": { "CXP_PRINCIPAL": "user:ana", "PYTHONPATH": ".:../../sdk/python" }
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "lineage"],
+      "env": { "CXP_PRINCIPAL": "user:ana" }
     }
   }
 }

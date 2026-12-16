@@ -2,16 +2,16 @@
 
 Zero-dependency Pydantic v2 models, envelope validators, and perspective-based redaction helpers for CXP v0.2.0.
 
-## Installation (Local Editable)
+## Installation
+From the repository root, with [uv](https://docs.astral.sh/uv/):
 ```bash
-pip install pydantic
-export PYTHONPATH=$PWD
+uv sync                          # installs cxp-sdk (editable) and the dev tools into .venv
 ```
+Or with pip: `pip install -e sdk/python`.
 
 ## Tests
 ```bash
-pip install pydantic pytest
-python3 -m pytest -q tests   # every valid conformance fixture must parse and round-trip
+uv run pytest sdk/python/tests   # every valid conformance fixture must parse and round-trip
 ```
 
 ## Usage
