@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-vocabulary-extension.schema.json",
+  "title": "CxpVocabularyExtension",
+  "description": "A provider's own dictionary, linked from its capability document's vocabularyExtensions. It defines the x_ names the provider uses and the entity types it returns, and can point to the business glossary it serves. See spec/rfcs/0003-capability-document.md.",
+  "type": "object",
+  "required": [
+    "id",
+    "extends"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uri"
+    },
+    "extends": {
+      "type": "string",
+      "format": "uri",
+      "description": "The CXP vocabulary this extends, for example https://specs.odpi.org/cxp/v0.2/vocabulary."
+    },
+    "provider": {
+      "type": "string"
+    },
+    "requestHints": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(scope\\.)?x_[A-Za-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Hint"
+      }
+    },
+    "predicates": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^x_"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "perspectives": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Provider-defined perspectives (URIs or reverse-DNS names)."
+    },
+    "entityTypes": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/EntityType"
+      }
+    },
+    "glossary": {
+      "$ref": "#/$defs/Glossary"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Hint": {
+      "type": "object",
+      "required": [
+        "meaning"
+      ],
+      "properties": {
+        "echoedAt": {
+          "type": "string"
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "applied": {
+          "type": "string"
+        },
+        "partially_applied": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EntityType": {
+      "type": "object",
+      "required": [
+        "domain",
+        "meaning"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string",
+          "enum": [
+            "TechnicalAsset",
+            "SemanticMetric",
+            "ProvenanceLineage",
+            "GovernancePolicy",
+            "AccountabilitySteward"
+          ]
+        },
+        "meaning": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Glossary": {
+      "type": "object",
+      "required": [
+        "idPrefix"
+      ],
+      "description": "The provider serves glossary terms as ordinary entities. Ask for one with cxp_get_context_subgraph; items link to them with hasMeaning.",
+      "properties": {
+        "idPrefix": {
+          "type": "string"
+        },
+        "entityType": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

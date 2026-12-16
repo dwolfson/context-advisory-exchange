@@ -30,9 +30,9 @@ def facets_of(env, entity_id):
 # Scene 1: grounding plus policy ------------------------------------------------
 def test_scene1_grounding(providers, who, conformant):
     env = conformant(providers["semantic"].get_subgraph(SubGraphRequest(NET_REVENUE), who("user:ana", "agent:finance-copilot")))
-    metric = facets_of(env, NET_REVENUE)["ossie.metric.v1"]
-    assert "giftcard_breakage" not in metric["formula"]  # current definition (v2)
-    assert "restatement" in metric
+    metric = facets_of(env, NET_REVENUE)["ossie.metric.v1"]  # an Ossie Metric object
+    assert "giftcard_breakage" not in metric["expression"]["sql"]  # current definition (v2)
+    assert "restatement" in metric["nonportable_extensions"][0]["data"]
     assert "urn:wolfpack:sem:steward:finance_controller" in ids(env)
     assert env["compiledFor"] == {"principal": "user:ana", "actor": "agent:finance-copilot", "roles": ["FinanceAnalyst"], "authMethod": "demo"}
     # The physical table lives with another provider: a marker, not a guess.
@@ -87,8 +87,8 @@ def test_scene3_as_of_returns_the_definition_in_force(providers, who, conformant
     sem = providers["semantic"]
     before = conformant(sem.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z"), who("user:ana")))
     after = conformant(sem.get_subgraph(SubGraphRequest(NET_REVENUE), who("user:ana")))
-    assert "giftcard_breakage" in facets_of(before, NET_REVENUE)["ossie.metric.v1"]["formula"]
-    assert "giftcard_breakage" not in facets_of(after, NET_REVENUE)["ossie.metric.v1"]["formula"]
+    assert "giftcard_breakage" in facets_of(before, NET_REVENUE)["ossie.metric.v1"]["expression"]["sql"]
+    assert "giftcard_breakage" not in facets_of(after, NET_REVENUE)["ossie.metric.v1"]["expression"]["sql"]
     assert before["requestHandling"]["asOfTime"] == {"status": "applied"}
     versions = {i["id"]: i.get("version") for i in before["manifest"]["included"]}
     assert versions[NET_REVENUE] == 1
@@ -120,7 +120,7 @@ def test_scene3_current_only_source_says_so(providers, who, conformant):
 
 # Scene 4: federation across two providers ---------------------------------------
 def test_scene4_federation_assembles_semantics_and_lineage(providers, who, conformant):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     result = assemble(directory, NET_REVENUE, who("user:dev"), max_hops=2)
     for env in result.envelopes:
         conformant(env)
@@ -133,7 +133,7 @@ def test_scene4_federation_assembles_semantics_and_lineage(providers, who, confo
 
 
 def test_scene4_federation_respects_each_providers_policy(providers, who):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     priya = assemble(directory, EU_CLV, who("user:priya"), max_hops=1)
     assert CUSTOMERS_EU in priya.entities
     # The semantic provider does not decide for the lineage provider: the marker is
@@ -143,7 +143,7 @@ def test_scene4_federation_respects_each_providers_policy(providers, who):
 
 # Scene 5: discovery and fallback ------------------------------------------------
 def test_scene5_discovery_routes_by_authority(providers):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     assert directory.for_anchor(NET_REVENUE) is providers["semantic"]
     assert directory.for_anchor(ORDERS_EU) is providers["lineage"]
     assert directory.for_anchor("urn:other:thing") is None
@@ -170,3 +170,54 @@ def test_scene5_unsupported_hints_are_reported_not_ignored(providers, who, confo
     assert rh["scope.organizations"] == {"status": "not_supported"}
     # scope.locations applied: US orders are out of scope.
     assert "urn:wolfpack:lin:dataset:sales.orders_us" not in ids(env)
+
+
+def test_demo_metric_facets_are_real_ossie_metrics():
+    """Every ossie.metric.v1 facet in the demo data, in every version, is a valid Ossie Metric."""
+    import json
+    from pathlib import Path
+
+    from cxp_conform import load_profile_validators
+
+    REPO = Path(__file__).resolve().parents[3]
+
+    validator = load_profile_validators(REPO)["ossie.metric.v1"]
+    data = json.loads((REPO / "demo/retail/providers/semantic/entities.json").read_text())
+    checked = 0
+    for ent in data["entities"]:
+        for version in ent.get("history", []):
+            facet = version["facets"].get("ossie.metric.v1")
+            if facet is not None:
+                assert not list(validator.iter_errors(facet)), (ent["id"], version["version"])
+                checked += 1
+    assert checked >= 5
+
+
+def test_vendor_extension_data_is_checked_against_the_vendors_schema():
+    """RFC 0002: data a vendor keeps in Ossie's nonportable_extensions is validated when
+    the vendor has registered a schema for it, and is carried unchecked otherwise."""
+    import copy
+    import json
+    from pathlib import Path
+
+    import cxp_conform
+
+    REPO = Path(__file__).resolve().parents[3]
+    cxp_conform.EXTENSION_POINTS.update(cxp_conform.load_extension_points(REPO))
+    vendors = cxp_conform.load_vendor_validators(REPO, [REPO / "demo/retail/vendor-extensions.json"])
+    assert ("ossie.metric.v1", "WOLFPACK") in vendors
+
+    data = json.loads((REPO / "demo/retail/providers/semantic/entities.json").read_text())
+    facets = [v["facets"]["ossie.metric.v1"] for e in data["entities"] for v in e.get("history", [])
+              if "ossie.metric.v1" in v["facets"]]
+    for facet in facets:
+        assert cxp_conform.check_vendor_data("ossie.metric.v1", facet, "x", vendors) == []
+
+    bad = copy.deepcopy(facets[0])
+    bad["nonportable_extensions"][0]["data"]["grain"] = "fortnight"
+    errors = cxp_conform.check_vendor_data("ossie.metric.v1", bad, "x", vendors)
+    assert errors and "WOLFPACK" in errors[0]
+
+    other = copy.deepcopy(bad)
+    other["nonportable_extensions"][0]["vendor_name"] = "SOME_OTHER_TOOL"
+    assert cxp_conform.check_vendor_data("ossie.metric.v1", other, "x", vendors) == []

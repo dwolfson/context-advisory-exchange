@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.2.0",
+  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "provider": {
+    "id": "lineage",
+    "name": "Wolfpack Data Platform (lineage & policy)",
+    "description": "Datasets, pipeline jobs and the usage policies that guard them. Holds current state only: it cannot answer as of a past date."
+  },
+  "endpoint": "cxp://lineage.wolfpack.example",
+  "authority": {
+    "idPrefixes": [
+      "urn:wolfpack:lin:"
+    ]
+  },
+  "supportedPerspectives": [
+    "BusinessConsumer",
+    "TechnicalBuilder",
+    "GovernanceAuditor"
+  ],
+  "supportedRequestHints": [
+    "perspective",
+    "maxHops",
+    "scope.locations",
+    "scope.regulatoryRegimes",
+    "disclosureMode",
+    "budgetCeilingTokens"
+  ],
+  "supportedProfiles": [
+    "odcs.contract.v3",
+    "openlineage.job.v2",
+    "odrl.policy.v2"
+  ],
+  "supportedDomains": [
+    "TechnicalAsset",
+    "ProvenanceLineage",
+    "GovernancePolicy"
+  ],
+  "temporalCompleteness": "full_history",
+  "maxHopsLimit": 8,
+  "mimeType": "application/vnd.cxp.subgraph+json",
+  "sourceTier": "Tier2_Catalog",
+  "supportedDisclosureModes": [
+    "verbose",
+    "count_only",
+    "opaque_filtered"
+  ]
+}

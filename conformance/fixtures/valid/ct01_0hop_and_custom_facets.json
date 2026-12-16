@@ -27,10 +27,20 @@
       "name": "Annual Recurring Revenue (ARR)",
       "facets": {
         "ossie.metric.v1": {
-          "formula": "SUM(mrr) * 12",
-          "dialects": {
-            "SNOWFLAKE": "SUM(MRR) * 12",
-            "DUCKDB": "sum(mrr) * 12"
+          "name": "arr",
+          "display_name": "Annual Recurring Revenue (ARR)",
+          "expression": {
+            "sql": "SUM(mrr) * 12",
+            "nonportable_dialects": [
+              {
+                "dialect": "SNOWFLAKE",
+                "expression": "SUM(MRR) * 12"
+              },
+              {
+                "dialect": "DUCKDB",
+                "expression": "sum(mrr) * 12"
+              }
+            ]
           }
         },
         "x_vendor_custom_ext": {

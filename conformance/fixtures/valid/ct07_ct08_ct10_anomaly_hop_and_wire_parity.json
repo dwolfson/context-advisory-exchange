@@ -14,7 +14,10 @@
       "domain": "SemanticMetric",
       "facets": {
         "ossie.metric.v1": {
-          "formula": "SUM(mrr) * 12"
+          "name": "arr",
+          "expression": {
+            "sql": "SUM(mrr) * 12"
+          }
         }
       }
     },
