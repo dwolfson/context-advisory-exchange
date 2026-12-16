@@ -10,14 +10,52 @@
       "classification": "internal",
       "facets": {
         "odcs.contract.v3": {
+          "apiVersion": "v3.2.0",
+          "kind": "DataContract",
+          "id": "wolfpack-finance-revenue_daily",
+          "version": "1.0.0",
+          "status": "active",
           "schema": [
-            { "name": "day", "physicalType": "date" },
-            { "name": "region", "physicalType": "varchar(2)" },
-            { "name": "gross_sales", "physicalType": "decimal(18,2)" },
-            { "name": "returns", "physicalType": "decimal(18,2)" },
-            { "name": "discounts", "physicalType": "decimal(18,2)" }
+            {
+              "name": "revenue_daily",
+              "physicalName": "finance.revenue_daily",
+              "physicalType": "table",
+              "properties": [
+                {
+                  "name": "day",
+                  "physicalType": "date",
+                  "logicalType": "date"
+                },
+                {
+                  "name": "region",
+                  "physicalType": "varchar(2)",
+                  "logicalType": "string"
+                },
+                {
+                  "name": "gross_sales",
+                  "physicalType": "decimal(18,2)",
+                  "logicalType": "number"
+                },
+                {
+                  "name": "returns",
+                  "physicalType": "decimal(18,2)",
+                  "logicalType": "number"
+                },
+                {
+                  "name": "discounts",
+                  "physicalType": "decimal(18,2)",
+                  "logicalType": "number"
+                }
+              ]
+            }
           ],
-          "sla": { "freshness": "PT6H" }
+          "slaProperties": [
+            {
+              "property": "latency",
+              "value": 6,
+              "unit": "h"
+            }
+          ]
         },
         "connectionString": "snowflake://wolfpack-prod/FINANCE/REVENUE_DAILY"
       }
@@ -31,7 +69,30 @@
       "organization": "Sales",
       "location": "US",
       "classification": "internal",
-      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://wolfpack-prod/SALES/ORDERS_US" }
+      "facets": {
+        "odcs.contract.v3": {
+          "apiVersion": "v3.2.0",
+          "kind": "DataContract",
+          "id": "wolfpack-sales-orders_us",
+          "version": "1.0.0",
+          "status": "active",
+          "schema": [
+            {
+              "name": "orders_us",
+              "physicalName": "sales.orders_us",
+              "physicalType": "table"
+            }
+          ],
+          "slaProperties": [
+            {
+              "property": "latency",
+              "value": 1,
+              "unit": "h"
+            }
+          ]
+        },
+        "connectionString": "snowflake://wolfpack-prod/SALES/ORDERS_US"
+      }
     },
     {
       "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
@@ -41,9 +102,34 @@
       "description": "EU order lines, stored in the Frankfurt region.",
       "organization": "Sales",
       "location": "EU",
-      "regulatoryRegimes": ["GDPR"],
+      "regulatoryRegimes": [
+        "GDPR"
+      ],
       "classification": "internal",
-      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://wolfpack-eu/SALES/ORDERS_EU" }
+      "facets": {
+        "odcs.contract.v3": {
+          "apiVersion": "v3.2.0",
+          "kind": "DataContract",
+          "id": "wolfpack-sales-orders_eu",
+          "version": "1.0.0",
+          "status": "active",
+          "schema": [
+            {
+              "name": "orders_eu",
+              "physicalName": "sales.orders_eu",
+              "physicalType": "table"
+            }
+          ],
+          "slaProperties": [
+            {
+              "property": "latency",
+              "value": 1,
+              "unit": "h"
+            }
+          ]
+        },
+        "connectionString": "snowflake://wolfpack-eu/SALES/ORDERS_EU"
+      }
     },
     {
       "id": "urn:wolfpack:lin:dataset:crm.customers_eu",
@@ -53,10 +139,43 @@
       "description": "EU customer profiles with contact details and order history.",
       "organization": "Marketing",
       "location": "EU",
-      "regulatoryRegimes": ["GDPR"],
+      "regulatoryRegimes": [
+        "GDPR"
+      ],
       "classification": "personal",
-      "policies": ["urn:wolfpack:lin:policy:eu_personal_data"],
-      "facets": { "odcs.contract.v3": { "schema": [ { "name": "customer_id", "physicalType": "varchar" }, { "name": "email", "physicalType": "varchar", "classification": "personal" } ] }, "connectionString": "postgres://crm-eu.wolfpack.internal/crm" }
+      "policies": [
+        "urn:wolfpack:lin:policy:eu_personal_data"
+      ],
+      "facets": {
+        "odcs.contract.v3": {
+          "apiVersion": "v3.2.0",
+          "kind": "DataContract",
+          "id": "wolfpack-crm-customers_eu",
+          "version": "1.0.0",
+          "status": "active",
+          "schema": [
+            {
+              "name": "customers_eu",
+              "physicalName": "crm.customers_eu",
+              "physicalType": "table",
+              "properties": [
+                {
+                  "name": "customer_id",
+                  "physicalType": "varchar",
+                  "logicalType": "string"
+                },
+                {
+                  "name": "email",
+                  "physicalType": "varchar",
+                  "logicalType": "string",
+                  "classification": "personal"
+                }
+              ]
+            }
+          ]
+        },
+        "connectionString": "postgres://crm-eu.wolfpack.internal/crm"
+      }
     },
     {
       "id": "urn:wolfpack:lin:dataset:returns.returns",
@@ -66,7 +185,9 @@
       "description": "Returned units, loaded nightly from the warehouse system.",
       "organization": "Merchandising",
       "classification": "internal",
-      "facets": { "connectionString": "snowflake://wolfpack-prod/RETURNS/RETURNS" }
+      "facets": {
+        "connectionString": "snowflake://wolfpack-prod/RETURNS/RETURNS"
+      }
     },
     {
       "id": "urn:wolfpack:lin:job:build_revenue_daily",
@@ -75,7 +196,26 @@
       "name": "build_revenue_daily",
       "organization": "Finance",
       "classification": "internal",
-      "facets": { "openlineage.job.v2": { "namespace": "airflow://wolfpack", "lastRun": { "state": "COMPLETE", "endedAt": "2026-12-16T05:12:00Z" } }, "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu" }
+      "facets": {
+        "openlineage.job.v2": {
+          "namespace": "airflow://wolfpack",
+          "name": "build_revenue_daily"
+        },
+        "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu",
+        "openlineage.run.v2": {
+          "eventType": "COMPLETE",
+          "eventTime": "2026-12-16T05:12:00Z",
+          "run": {
+            "runId": "0193d1f2-6a40-7c3e-9b1a-5e2f4c8d7a10"
+          },
+          "job": {
+            "namespace": "airflow://wolfpack",
+            "name": "build_revenue_daily"
+          },
+          "producer": "https://wolfpack.example/airflow",
+          "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+        }
+      }
     },
     {
       "id": "urn:wolfpack:lin:policy:eu_personal_data",
@@ -87,8 +227,30 @@
       "classification": "internal",
       "facets": {
         "odrl.policy.v2": {
-          "permission": [ { "action": "use", "constraint": [ { "leftOperand": "role", "operator": "isAnyOf", "rightOperand": ["EUDataUser"] }, { "leftOperand": "spatial", "operator": "eq", "rightOperand": "EU" } ] } ],
-          "prohibition": [ { "action": "ai:train" } ]
+          "permission": [
+            {
+              "action": "use",
+              "constraint": [
+                {
+                  "leftOperand": "role",
+                  "operator": "isAnyOf",
+                  "rightOperand": [
+                    "EUDataUser"
+                  ]
+                },
+                {
+                  "leftOperand": "spatial",
+                  "operator": "eq",
+                  "rightOperand": "EU"
+                }
+              ]
+            }
+          ],
+          "prohibition": [
+            {
+              "action": "ai:train"
+            }
+          ]
         }
       }
     }

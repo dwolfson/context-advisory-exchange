@@ -52,8 +52,12 @@ def load_profile_validators(repo_root: Path) -> dict:
         if entry.get("status") != "bound":
             continue
         doc = json.loads((repo_root / "profiles" / entry["schema"]).read_text())
-        target = {"$schema": doc.get("$schema"), "$defs": doc.get("$defs", {}), "$ref": entry["definition"]}
-        validators[entry["key"]] = jsonschema.Draft202012Validator(target)
+        if entry["definition"] in ("#", ""):
+            target = doc  # the facet is a whole upstream document
+        else:
+            target = {"$schema": doc.get("$schema"), "$defs": doc.get("$defs", {}), "$ref": entry["definition"]}
+        cls = jsonschema.validators.validator_for(target, default=jsonschema.Draft202012Validator)
+        validators[entry["key"]] = cls(target, format_checker=cls.FORMAT_CHECKER)
     return validators
 
 

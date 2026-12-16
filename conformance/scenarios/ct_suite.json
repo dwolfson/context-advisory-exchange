@@ -104,7 +104,8 @@
       "name": "Profile Facets Match Their Upstream Schema",
       "fixture": "valid/ct01_0hop_and_custom_facets.json",
       "negativeFixtures": [
-        "invalid/invalid_profile_facet_ossie.json"
+        "invalid/invalid_profile_facet_ossie.json",
+        "invalid/invalid_profile_facet_odcs.json"
       ]
     },
     {
