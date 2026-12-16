@@ -8,7 +8,7 @@ guidance for stdio servers, identity comes from the environment of the process t
 launched the server (CXP_PRINCIPAL, and optionally CXP_ACTOR). Tool arguments never
 carry identity or credentials.
 
-Run the Larkspur demo providers:
+Run the Wolfpack demo providers:
 
     python -m cxp_reference.mcp_server semantic      # stdio
     python -m cxp_reference.mcp_server lineage

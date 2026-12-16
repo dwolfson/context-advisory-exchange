@@ -8,11 +8,11 @@ from cxp_reference import NotFound, SubGraphRequest
 from cxp_reference.consumer import Directory, assemble
 from cxp_reference.mcp_server import capability_document
 
-NET_REVENUE = "urn:larkspur:sem:metric:net_revenue"
-EU_CLV = "urn:larkspur:sem:metric:eu_customer_lifetime_value"
-ORDERS_EU = "urn:larkspur:lin:dataset:sales.orders_eu"
-CUSTOMERS_EU = "urn:larkspur:lin:dataset:crm.customers_eu"
-REVENUE_DAILY = "urn:larkspur:lin:dataset:finance.revenue_daily"
+NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
+EU_CLV = "urn:wolfpack:sem:metric:eu_customer_lifetime_value"
+ORDERS_EU = "urn:wolfpack:lin:dataset:sales.orders_eu"
+CUSTOMERS_EU = "urn:wolfpack:lin:dataset:crm.customers_eu"
+REVENUE_DAILY = "urn:wolfpack:lin:dataset:finance.revenue_daily"
 
 
 def ids(env):
@@ -33,12 +33,12 @@ def test_scene1_grounding(providers, who, conformant):
     metric = facets_of(env, NET_REVENUE)["ossie.metric.v1"]
     assert "giftcard_breakage" not in metric["formula"]  # current definition (v2)
     assert "restatement" in metric
-    assert "urn:larkspur:sem:steward:finance_controller" in ids(env)
+    assert "urn:wolfpack:sem:steward:finance_controller" in ids(env)
     assert env["compiledFor"] == {"principal": "user:ana", "actor": "agent:finance-copilot", "roles": ["FinanceAnalyst"], "authMethod": "demo"}
     # The physical table lives with another provider: a marker, not a guess.
     marker = next(m for m in env["subGraph"]["continuationMarkers"] if m["targetStubId"] == REVENUE_DAILY)
     assert marker["reasonTruncated"] == "external_authority"
-    assert marker["resolutionUri"].startswith("cxp://lineage.larkspur.example/")
+    assert marker["resolutionUri"].startswith("cxp://lineage.wolfpack.example/")
 
 
 def test_scene1_business_reader_never_sees_connection_strings(providers, who, conformant):
@@ -78,7 +78,7 @@ def test_scene2_protected_anchor_looks_like_missing_anchor(providers, who):
     with pytest.raises(NotFound):
         sem.get_subgraph(SubGraphRequest(EU_CLV), who("user:ana"))
     with pytest.raises(NotFound):
-        sem.get_subgraph(SubGraphRequest("urn:larkspur:sem:metric:does_not_exist"), who("user:ana"))
+        sem.get_subgraph(SubGraphRequest("urn:wolfpack:sem:metric:does_not_exist"), who("user:ana"))
     sem.get_subgraph(SubGraphRequest(EU_CLV), who("user:priya"))
 
 
@@ -126,7 +126,7 @@ def test_scene4_federation_assembles_semantics_and_lineage(providers, who, confo
         conformant(env)
     assert len(result.envelopes) == 2
     got = set(result.entity_ids())
-    assert {NET_REVENUE, REVENUE_DAILY, "urn:larkspur:lin:job:build_revenue_daily"} <= got
+    assert {NET_REVENUE, REVENUE_DAILY, "urn:wolfpack:lin:job:build_revenue_daily"} <= got
     verified = [r for r in result.relationships if r["verificationState"] == "verifiedByLineage"]
     assert verified
     assert not result.unresolved
@@ -169,4 +169,4 @@ def test_scene5_unsupported_hints_are_reported_not_ignored(providers, who, confo
     assert rh["scope.regulatoryRegimes"] == {"status": "applied"}
     assert rh["scope.organizations"] == {"status": "not_supported"}
     # scope.locations applied: US orders are out of scope.
-    assert "urn:larkspur:lin:dataset:sales.orders_us" not in ids(env)
+    assert "urn:wolfpack:lin:dataset:sales.orders_us" not in ids(env)

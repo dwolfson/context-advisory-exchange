@@ -1,7 +1,7 @@
 {
   "entities": [
     {
-      "id": "urn:larkspur:sem:metric:net_revenue",
+      "id": "urn:wolfpack:sem:metric:net_revenue",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Net Revenue",
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "id": "urn:larkspur:sem:metric:gross_margin",
+      "id": "urn:wolfpack:sem:metric:gross_margin",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Gross Margin %",
@@ -60,7 +60,7 @@
       ]
     },
     {
-      "id": "urn:larkspur:sem:metric:return_rate",
+      "id": "urn:wolfpack:sem:metric:return_rate",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Return Rate",
@@ -78,14 +78,14 @@
       ]
     },
     {
-      "id": "urn:larkspur:sem:metric:eu_customer_lifetime_value",
+      "id": "urn:wolfpack:sem:metric:eu_customer_lifetime_value",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "EU Customer Lifetime Value",
       "organization": "Marketing",
       "location": "EU",
       "classification": "personal",
-      "policies": ["urn:larkspur:lin:policy:eu_personal_data"],
+      "policies": ["urn:wolfpack:lin:policy:eu_personal_data"],
       "history": [
         {
           "version": 1,
@@ -98,22 +98,22 @@
       ]
     },
     {
-      "id": "urn:larkspur:sem:steward:finance_controller",
+      "id": "urn:wolfpack:sem:steward:finance_controller",
       "type": "Steward",
       "domain": "AccountabilitySteward",
       "name": "Finance Controller",
       "organization": "Finance",
       "classification": "internal",
-      "facets": { "contact": "finance-controller@larkspur.example" }
+      "facets": { "contact": "finance-controller@wolfpack.example" }
     },
     {
-      "id": "urn:larkspur:sem:steward:privacy_office",
+      "id": "urn:wolfpack:sem:steward:privacy_office",
       "type": "Steward",
       "domain": "AccountabilitySteward",
       "name": "Privacy Office",
       "organization": "Legal",
       "classification": "internal",
-      "facets": { "contact": "privacy@larkspur.example" }
+      "facets": { "contact": "privacy@wolfpack.example" }
     }
   ]
 }

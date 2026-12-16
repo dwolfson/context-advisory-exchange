@@ -27,7 +27,7 @@ def test_tools_and_capabilities(providers, monkeypatch, conformant):
             names = {t.name for t in (await c.list_tools()).tools}
             caps = json.loads((await c.read_resource("cxp://capabilities")).contents[0].text)
             res = await c.call_tool("cxp_get_context_subgraph", {
-                "anchorId": "urn:larkspur:lin:dataset:finance.revenue_daily",
+                "anchorId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
                 "perspective": "TechnicalBuilder",
                 "asOfTime": "2026-09-30T00:00:00Z",
             })
@@ -50,7 +50,7 @@ def test_no_identity_no_context(providers, monkeypatch):
 
     async def go():
         async with Client(server) as c:
-            return await c.call_tool("cxp_get_context_subgraph", {"anchorId": "urn:larkspur:sem:metric:net_revenue"})
+            return await c.call_tool("cxp_get_context_subgraph", {"anchorId": "urn:wolfpack:sem:metric:net_revenue"})
 
     res = run(go())
     assert res.is_error

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the Context Exchange Protocol project.
-"""Walk through the five Larkspur demo scenes and print what each caller gets.
+"""Walk through the five Wolfpack demo scenes and print what each caller gets.
 
     pip install pydantic jsonschema
     python3 demo/retail/run_demo.py
@@ -18,10 +18,10 @@ from cxp_reference.consumer import Directory, assemble  # noqa: E402
 from cxp_reference.demo import caller, load_providers  # noqa: E402
 from cxp_reference.mcp_server import capability_document  # noqa: E402
 
-NET_REVENUE = "urn:larkspur:sem:metric:net_revenue"
-ORDERS_EU = "urn:larkspur:lin:dataset:sales.orders_eu"
-REVENUE_DAILY = "urn:larkspur:lin:dataset:finance.revenue_daily"
-EU_CLV = "urn:larkspur:sem:metric:eu_customer_lifetime_value"
+NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
+ORDERS_EU = "urn:wolfpack:lin:dataset:sales.orders_eu"
+REVENUE_DAILY = "urn:wolfpack:lin:dataset:finance.revenue_daily"
+EU_CLV = "urn:wolfpack:sem:metric:eu_customer_lifetime_value"
 
 P = load_providers()
 SEM, LIN = P["semantic"], P["lineage"]
@@ -52,7 +52,7 @@ for who in ("user:ana", "user:marta"):
 for mode in ("count_only", "opaque_filtered"):
     env = LIN.get_subgraph(SubGraphRequest(ORDERS_EU, maxHops=1, disclosureMode=mode), caller("user:ana"))
     print(f"user:ana    under {mode}: excluded = {env['manifest']['excluded']}")
-for anchor in (EU_CLV, "urn:larkspur:sem:metric:no_such_metric"):
+for anchor in (EU_CLV, "urn:wolfpack:sem:metric:no_such_metric"):
     try:
         SEM.get_subgraph(SubGraphRequest(anchor), caller("user:ana"))
     except NotFound:

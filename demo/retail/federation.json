@@ -1,7 +1,7 @@
 {
   "description": "Which provider is authoritative for which identifiers. Providers use this to emit continuation markers that point across the boundary instead of guessing.",
   "providers": [
-    { "id": "semantic", "name": "Larkspur Metrics & Glossary", "idPrefix": "urn:larkspur:sem:", "endpoint": "cxp://semantic.larkspur.example" },
-    { "id": "lineage", "name": "Larkspur Data Platform (lineage & policy)", "idPrefix": "urn:larkspur:lin:", "endpoint": "cxp://lineage.larkspur.example" }
+    { "id": "semantic", "name": "Wolfpack Metrics & Glossary", "idPrefix": "urn:wolfpack:sem:", "endpoint": "cxp://semantic.wolfpack.example" },
+    { "id": "lineage", "name": "Wolfpack Data Platform (lineage & policy)", "idPrefix": "urn:wolfpack:lin:", "endpoint": "cxp://lineage.wolfpack.example" }
   ]
 }

@@ -1,6 +1,6 @@
-# Larkspur Outfitters: a CXP demo
+# Wolfpack Outfitters: a CXP demo
 
-Larkspur Outfitters is a made-up outdoor-gear retailer selling in the US and the EU. Its
+Wolfpack Outfitters is a made-up outdoor-gear retailer selling in the US and the EU. Its
 context lives with two providers that do not share a database:
 
 | Provider | Holds | Can answer as of a past date? |
@@ -23,7 +23,7 @@ Revenue to exclude gift-card breakage.
 | 4. Federation | Can context spread across providers be assembled? | Net Revenue (semantic) followed across a continuation marker into its pipeline and source tables (lineage) |
 | 5. Discovery and fallback | How does a consumer find the right provider, and what happens when a provider cannot honour part of a request? | Routing by each provider's capability document; an unknown perspective, a question and an unsupported scope key reported in `requestHandling` |
 
-Run the walkthrough with `python3 demo/retail/run_demo.py`. The same scenes are tests in
+See [the demo guide](../README.md) for a walk through each proof of concept. Run the walkthrough with `python3 demo/retail/run_demo.py`. The same scenes are tests in
 `reference/python/tests/test_scenes.py`, and every envelope they produce must pass the
 schema and the conformance invariants.
 
