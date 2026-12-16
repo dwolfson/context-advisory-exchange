@@ -1,7 +1,7 @@
 {
   "entities": [
     {
-      "id": "urn:larkspur:lin:dataset:finance.revenue_daily",
+      "id": "urn:wolfpack:lin:dataset:finance.revenue_daily",
       "type": "Table",
       "domain": "TechnicalAsset",
       "name": "finance.revenue_daily",
@@ -19,11 +19,11 @@
           ],
           "sla": { "freshness": "PT6H" }
         },
-        "connectionString": "snowflake://larkspur-prod/FINANCE/REVENUE_DAILY"
+        "connectionString": "snowflake://wolfpack-prod/FINANCE/REVENUE_DAILY"
       }
     },
     {
-      "id": "urn:larkspur:lin:dataset:sales.orders_us",
+      "id": "urn:wolfpack:lin:dataset:sales.orders_us",
       "type": "Table",
       "domain": "TechnicalAsset",
       "name": "sales.orders_us",
@@ -31,10 +31,10 @@
       "organization": "Sales",
       "location": "US",
       "classification": "internal",
-      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://larkspur-prod/SALES/ORDERS_US" }
+      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://wolfpack-prod/SALES/ORDERS_US" }
     },
     {
-      "id": "urn:larkspur:lin:dataset:sales.orders_eu",
+      "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
       "type": "Table",
       "domain": "TechnicalAsset",
       "name": "sales.orders_eu",
@@ -43,10 +43,10 @@
       "location": "EU",
       "regulatoryRegimes": ["GDPR"],
       "classification": "internal",
-      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://larkspur-eu/SALES/ORDERS_EU" }
+      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://wolfpack-eu/SALES/ORDERS_EU" }
     },
     {
-      "id": "urn:larkspur:lin:dataset:crm.customers_eu",
+      "id": "urn:wolfpack:lin:dataset:crm.customers_eu",
       "type": "Table",
       "domain": "TechnicalAsset",
       "name": "crm.customers_eu",
@@ -55,30 +55,30 @@
       "location": "EU",
       "regulatoryRegimes": ["GDPR"],
       "classification": "personal",
-      "policies": ["urn:larkspur:lin:policy:eu_personal_data"],
-      "facets": { "odcs.contract.v3": { "schema": [ { "name": "customer_id", "physicalType": "varchar" }, { "name": "email", "physicalType": "varchar", "classification": "personal" } ] }, "connectionString": "postgres://crm-eu.larkspur.internal/crm" }
+      "policies": ["urn:wolfpack:lin:policy:eu_personal_data"],
+      "facets": { "odcs.contract.v3": { "schema": [ { "name": "customer_id", "physicalType": "varchar" }, { "name": "email", "physicalType": "varchar", "classification": "personal" } ] }, "connectionString": "postgres://crm-eu.wolfpack.internal/crm" }
     },
     {
-      "id": "urn:larkspur:lin:dataset:returns.returns",
+      "id": "urn:wolfpack:lin:dataset:returns.returns",
       "type": "Table",
       "domain": "TechnicalAsset",
       "name": "returns.returns",
       "description": "Returned units, loaded nightly from the warehouse system.",
       "organization": "Merchandising",
       "classification": "internal",
-      "facets": { "connectionString": "snowflake://larkspur-prod/RETURNS/RETURNS" }
+      "facets": { "connectionString": "snowflake://wolfpack-prod/RETURNS/RETURNS" }
     },
     {
-      "id": "urn:larkspur:lin:job:build_revenue_daily",
+      "id": "urn:wolfpack:lin:job:build_revenue_daily",
       "type": "Job",
       "domain": "ProvenanceLineage",
       "name": "build_revenue_daily",
       "organization": "Finance",
       "classification": "internal",
-      "facets": { "openlineage.job.v2": { "namespace": "airflow://larkspur", "lastRun": { "state": "COMPLETE", "endedAt": "2026-12-16T05:12:00Z" } }, "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu" }
+      "facets": { "openlineage.job.v2": { "namespace": "airflow://wolfpack", "lastRun": { "state": "COMPLETE", "endedAt": "2026-12-16T05:12:00Z" } }, "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu" }
     },
     {
-      "id": "urn:larkspur:lin:policy:eu_personal_data",
+      "id": "urn:wolfpack:lin:policy:eu_personal_data",
       "type": "UsagePolicy",
       "domain": "GovernancePolicy",
       "name": "EU personal data",

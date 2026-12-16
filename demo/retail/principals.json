@@ -1,5 +1,5 @@
 {
-  "description": "Callers in the Larkspur demo. In a real deployment these come from the transport's authentication (OAuth 2.1 for MCP, Agent Card security schemes for A2A); the demo provider looks them up by principal id.",
+  "description": "Callers in the Wolfpack demo. In a real deployment these come from the transport's authentication (OAuth 2.1 for MCP, Agent Card security schemes for A2A); the demo provider looks them up by principal id.",
   "principals": [
     { "principal": "user:ana", "name": "Ana Ruiz", "roles": ["FinanceAnalyst"], "location": "US", "defaultPerspective": "BusinessConsumer" },
     { "principal": "user:marta", "name": "Marta Keane", "roles": ["FinanceAnalyst", "EUDataUser"], "location": "EU", "defaultPerspective": "BusinessConsumer" },
