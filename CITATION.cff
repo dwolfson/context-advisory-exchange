@@ -1,12 +1,17 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this specification or software, please cite it as below."
 authors:
-  - name: "Contributors to the ODPi Egeria project"
-title: "Egeria Workspaces"
+  - name: "Contributors to the Context Exchange Protocol project"
+title: "Context Exchange Protocol (CXP)"
 url: "https://github.com/odpi/context-exchange-protocol"
-abstract: "A Context Exchange Protocol for AI and Analytics"
+repository-code: "https://github.com/odpi/context-exchange-protocol"
+abstract: "An open, vendor-neutral protocol for exchanging bounded, policy-governed context sub-graphs between context providers and AI agents."
 keywords:
   - context
   - governance
   - ai
+  - agents
+  - mcp
+  - a2a
 license: Apache-2.0
+version: "0.1.0"
