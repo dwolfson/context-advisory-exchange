@@ -7,19 +7,105 @@
   "tools": [
     {
       "name": "cxp_get_context_subgraph",
-      "description": "Retrieves a bounded, perspective-filtered context sub-graph around a root anchor entity.",
+      "description": "Retrieves a bounded, perspective-filtered context sub-graph around a root anchor entity, optionally shaped by a question and a scope. The caller's identity comes from the MCP authorization layer (OAuth 2.1), never from these arguments.",
       "inputSchema": {
         "type": "object",
-        "required": ["anchorId"],
+        "required": [
+          "anchorId"
+        ],
         "properties": {
-          "anchorId": { "type": "string" },
+          "anchorId": {
+            "type": "string"
+          },
           "perspective": {
             "type": "string",
-            "enum": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"],
-            "default": "BusinessConsumer"
+            "minLength": 1,
+            "maxLength": 256,
+            "default": "BusinessConsumer",
+            "description": "Well-known values: BusinessConsumer, TechnicalBuilder, GovernanceAuditor. Providers may accept others, listed in their capability document."
           },
-          "maxHops": { "type": "integer", "minimum": 1, "maximum": 8, "default": 3 },
-          "asOfTime": { "type": "string", "format": "date-time" }
+          "maxHops": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "default": 3
+          },
+          "asOfTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "question": {
+            "type": "object",
+            "minProperties": 1,
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "intent": {
+                "type": "string"
+              },
+              "focusEntities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "scope": {
+            "type": "object",
+            "properties": {
+              "locations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "timeWindow": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "businessCapabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "organizations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "regulatoryRegimes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "qualityFloor": {
+                "type": "string"
+              }
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          }
         }
       }
     },
@@ -28,10 +114,19 @@
       "description": "Lazily expands a truncated sub-graph branch by resolving a ProxyContinuationMarker.",
       "inputSchema": {
         "type": "object",
-        "required": ["resolutionUri"],
+        "required": [
+          "resolutionUri"
+        ],
         "properties": {
-          "resolutionUri": { "type": "string" },
-          "additionalHops": { "type": "integer", "minimum": 1, "maximum": 5, "default": 2 }
+          "resolutionUri": {
+            "type": "string"
+          },
+          "additionalHops": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 2
+          }
         }
       }
     }

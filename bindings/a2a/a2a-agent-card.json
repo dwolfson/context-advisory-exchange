@@ -4,8 +4,13 @@
     "description": "Resolves perspective-filtered, policy-bound context sub-graphs.",
     "extensions": {
       "cxp": {
-        "specVersion": "0.1.0",
-        "supportedPerspectives": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"],
+        "specVersion": "0.2.0",
+        "supportedPerspectives": [
+          "BusinessConsumer",
+          "TechnicalBuilder",
+          "GovernanceAuditor",
+          "urn:example:perspective:ClinicalReviewer"
+        ],
         "supportedProfiles": [
           "ossie.metric.v1",
           "odcs.contract.v3",
@@ -13,8 +18,37 @@
           "odrl.policy.v2"
         ],
         "maxHopsLimit": 8,
-        "endpoint": "https://context.corp.internal/v1/cxp"
+        "endpoint": "https://context.corp.internal/v1/cxp",
+        "supportedRequestHints": [
+          "perspective",
+          "question",
+          "scope.locations",
+          "scope.timeWindow",
+          "scope.regulatoryRegimes",
+          "maxHops",
+          "asOfTime"
+        ]
       }
-    }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "https://auth.example.com/oauth2/token",
+            "scopes": {
+              "cxp.read": "Read context sub-graphs"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "oauth2": [
+          "cxp.read"
+        ]
+      }
+    ]
   }
 }

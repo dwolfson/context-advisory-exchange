@@ -1,5 +1,5 @@
 // Package cxp provides idiomatic Go types, client interfaces, validation helpers,
-// and perspective-based projection filters for the Context Exchange Protocol (CXP v0.1.0).
+// and perspective-based projection filters for the Context Exchange Protocol (CXP v0.2.0).
 package cxp
 
 import (
@@ -7,12 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
-const SpecVersion = "0.1.0"
+const SpecVersion = "0.2.0"
 
-// PerspectiveContext defines the consumer role archetype governing sub-graph projection.
+// PerspectiveContext identifies the perspective a sub-graph is projected for. It is an
+// open identifier: the constants below are the well-known values, and providers may
+// define others (preferably as a URI or reverse-DNS name).
 type PerspectiveContext string
 
 const (
@@ -42,11 +45,106 @@ const (
 	VerificationPromised            VerificationState = "promised"
 )
 
-// QuestionLens captures the user or agent inquiry driving sub-graph projection.
-type QuestionLens struct {
-	RawPrompt      string   `json:"rawPrompt"`
-	IntentCategory string   `json:"intentCategory,omitempty"`
-	FocusEntities  []string `json:"focusEntities,omitempty"`
+// Question is the question the context was compiled to answer: a reference to a
+// registered question, free text, or both.
+type Question struct {
+	Ref           string   `json:"ref,omitempty"`
+	Text          string   `json:"text,omitempty"`
+	Intent        string   `json:"intent,omitempty"`
+	FocusEntities []string `json:"focusEntities,omitempty"`
+}
+
+// TimeWindow bounds the period a scope covers.
+type TimeWindow struct {
+	From *time.Time `json:"from,omitempty"`
+	To   *time.Time `json:"to,omitempty"`
+}
+
+// Scope is the slice of the world the context should cover. Keys outside the
+// standard set must start with "x_"; they are kept in Extensions.
+type Scope struct {
+	Locations            []string                   `json:"locations,omitempty"`
+	TimeWindow           *TimeWindow                `json:"timeWindow,omitempty"`
+	BusinessCapabilities []string                   `json:"businessCapabilities,omitempty"`
+	Organizations        []string                   `json:"organizations,omitempty"`
+	RegulatoryRegimes    []string                   `json:"regulatoryRegimes,omitempty"`
+	QualityFloor         string                     `json:"qualityFloor,omitempty"`
+	Extensions           map[string]json.RawMessage `json:"-"`
+}
+
+var scopeKnownKeys = map[string]bool{
+	"locations": true, "timeWindow": true, "businessCapabilities": true,
+	"organizations": true, "regulatoryRegimes": true, "qualityFloor": true,
+}
+
+// UnmarshalJSON decodes known scope fields and keeps extension keys in Extensions.
+func (s *Scope) UnmarshalJSON(data []byte) error {
+	type plain Scope
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	ext, err := unknownKeys(data, scopeKnownKeys)
+	if err != nil {
+		return err
+	}
+	p.Extensions = ext
+	*s = Scope(p)
+	return nil
+}
+
+// MarshalJSON writes known scope fields plus any Extensions.
+func (s Scope) MarshalJSON() ([]byte, error) {
+	type plain Scope
+	return withExtensions(plain(s), s.Extensions, scopeKnownKeys)
+}
+
+// CompiledFor records who the provider compiled the envelope for, as established by
+// the transport's authentication. It never carries tokens or other credentials.
+type CompiledFor struct {
+	Principal  string   `json:"principal"`
+	Actor      string   `json:"actor,omitempty"`
+	Roles      []string `json:"roles,omitempty"`
+	Scopes     []string `json:"scopes,omitempty"`
+	AuthMethod string   `json:"authMethod,omitempty"`
+}
+
+var compiledForKnownKeys = map[string]bool{"principal": true, "actor": true, "roles": true, "scopes": true, "authMethod": true}
+
+// UnmarshalJSON rejects unknown keys, so a token or key placed in compiledFor is an
+// error rather than something silently carried along.
+func (c *CompiledFor) UnmarshalJSON(data []byte) error {
+	type plain CompiledFor
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	ext, err := unknownKeys(data, compiledForKnownKeys)
+	if err != nil {
+		return err
+	}
+	for k := range ext {
+		return fmt.Errorf("cxp: compiledFor does not allow key %q (identity only, never credentials)", k)
+	}
+	*c = CompiledFor(p)
+	return nil
+}
+
+// HintStatus reports how a provider treated one request hint.
+type HintStatus string
+
+const (
+	HintApplied            HintStatus = "applied"
+	HintPartiallyApplied   HintStatus = "partially_applied"
+	HintNotSupported       HintStatus = "not_supported"
+	HintOverriddenByPolicy HintStatus = "overridden_by_policy"
+)
+
+// HintOutcome is one entry of an envelope's requestHandling map.
+type HintOutcome struct {
+	Status    HintStatus      `json:"status"`
+	Requested json.RawMessage `json:"requested,omitempty"`
+	Note      string          `json:"note,omitempty"`
 }
 
 // SourceCapabilities declares what the producing source can guarantee.
@@ -55,6 +153,9 @@ type SourceCapabilities struct {
 	TemporalCompleteness string   `json:"temporalCompleteness"`
 	SupportedDomains     []string `json:"supportedDomains"`
 	SupportedProfiles    []string `json:"supportedProfiles,omitempty"`
+	// SupportedRequestHints uses the same names as requestHandling keys, e.g. scope.locations.
+	SupportedRequestHints []string             `json:"supportedRequestHints,omitempty"`
+	SupportedPerspectives []PerspectiveContext `json:"supportedPerspectives,omitempty"`
 }
 
 // Source tiers.
@@ -98,18 +199,11 @@ func (c *Constraints) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &p); err != nil {
 		return err
 	}
-	var all map[string]json.RawMessage
-	if err := json.Unmarshal(data, &all); err != nil {
+	ext, err := unknownKeys(data, constraintKnownKeys)
+	if err != nil {
 		return err
 	}
-	for k, v := range all {
-		if !constraintKnownKeys[k] {
-			if p.Extensions == nil {
-				p.Extensions = map[string]json.RawMessage{}
-			}
-			p.Extensions[k] = v
-		}
-	}
+	p.Extensions = ext
 	*c = Constraints(p)
 	return nil
 }
@@ -117,17 +211,40 @@ func (c *Constraints) UnmarshalJSON(data []byte) error {
 // MarshalJSON writes known constraint fields plus any Extensions.
 func (c Constraints) MarshalJSON() ([]byte, error) {
 	type plain Constraints
-	base, err := json.Marshal(plain(c))
-	if err != nil || len(c.Extensions) == 0 {
+	return withExtensions(plain(c), c.Extensions, constraintKnownKeys)
+}
+
+// unknownKeys returns the members of a JSON object whose keys are not in known, or nil.
+func unknownKeys(data []byte, known map[string]bool) (map[string]json.RawMessage, error) {
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(data, &all); err != nil {
+		return nil, err
+	}
+	var ext map[string]json.RawMessage
+	for k, v := range all {
+		if !known[k] {
+			if ext == nil {
+				ext = map[string]json.RawMessage{}
+			}
+			ext[k] = v
+		}
+	}
+	return ext, nil
+}
+
+// withExtensions marshals v and adds the extension members that do not clash with known keys.
+func withExtensions(v interface{}, ext map[string]json.RawMessage, known map[string]bool) ([]byte, error) {
+	base, err := json.Marshal(v)
+	if err != nil || len(ext) == 0 {
 		return base, err
 	}
 	var all map[string]json.RawMessage
 	if err := json.Unmarshal(base, &all); err != nil {
 		return nil, err
 	}
-	for k, v := range c.Extensions {
-		if !constraintKnownKeys[k] {
-			all[k] = v
+	for k, val := range ext {
+		if !known[k] {
+			all[k] = val
 		}
 	}
 	return json.Marshal(all)
@@ -255,7 +372,7 @@ func (g SubGraph) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// Envelope is the top-level CXP v0.1.0 wire payload.
+// Envelope is the top-level CXP v0.2.0 wire payload.
 type Envelope struct {
 	CxpVersion         string                 `json:"cxpVersion"`
 	EnvelopeID         string                 `json:"envelopeId"`
@@ -265,7 +382,10 @@ type Envelope struct {
 	Version            string                 `json:"version,omitempty"`
 	Supersedes         string                 `json:"supersedes,omitempty"`
 	Perspective        PerspectiveContext     `json:"perspective"`
-	QuestionLens       *QuestionLens          `json:"questionLens,omitempty"`
+	Question           *Question              `json:"question,omitempty"`
+	Scope              *Scope                 `json:"scope,omitempty"`
+	CompiledFor        *CompiledFor           `json:"compiledFor,omitempty"`
+	RequestHandling    map[string]HintOutcome `json:"requestHandling,omitempty"`
 	SourceCapabilities *SourceCapabilities    `json:"sourceCapabilities,omitempty"`
 	Constraints        *Constraints           `json:"constraints,omitempty"`
 	Manifest           *HonestyManifest       `json:"manifest,omitempty"`
@@ -275,11 +395,12 @@ type Envelope struct {
 
 // SubGraphRequest defines parameters for querying a perspective-filtered context sub-graph.
 type SubGraphRequest struct {
-	AnchorID     string             `json:"anchorId"`
-	Perspective  PerspectiveContext `json:"perspective"`
-	MaxHops      int                `json:"maxHops,omitempty"`
-	AsOfTime     *time.Time         `json:"asOfTime,omitempty"`
-	QuestionLens *QuestionLens      `json:"questionLens,omitempty"`
+	AnchorID    string             `json:"anchorId"`
+	Perspective PerspectiveContext `json:"perspective,omitempty"`
+	MaxHops     int                `json:"maxHops,omitempty"`
+	AsOfTime    *time.Time         `json:"asOfTime,omitempty"`
+	Question    *Question          `json:"question,omitempty"`
+	Scope       *Scope             `json:"scope,omitempty"`
 }
 
 // ContinuationRequest defines parameters for lazily expanding a ProxyContinuationMarker.
@@ -312,7 +433,7 @@ func UnmarshalAndValidate(data []byte) (*Envelope, error) {
 	return &env, nil
 }
 
-// Validate verifies required CXP v0.1.0 envelope invariants.
+// Validate verifies required CXP v0.2.0 envelope invariants.
 func (e *Envelope) Validate() error {
 	if e.CxpVersion != SpecVersion {
 		return fmt.Errorf("cxp: unsupported cxpVersion %q (expected %q)", e.CxpVersion, SpecVersion)
@@ -320,10 +441,28 @@ func (e *Envelope) Validate() error {
 	if e.EnvelopeID == "" {
 		return errors.New("cxp: envelopeId is required")
 	}
-	switch e.Perspective {
-	case PerspectiveBusinessConsumer, PerspectiveTechnicalBuilder, PerspectiveGovernanceAuditor:
-	default:
-		return fmt.Errorf("cxp: invalid perspective %q", e.Perspective)
+	if e.Perspective == "" || len(e.Perspective) > 256 {
+		return fmt.Errorf("cxp: perspective must be 1..256 characters, got %q", e.Perspective)
+	}
+	if e.Question != nil && e.Question.Ref == "" && e.Question.Text == "" && e.Question.Intent == "" && len(e.Question.FocusEntities) == 0 {
+		return errors.New("cxp: question must carry at least one of ref, text, intent, focusEntities")
+	}
+	if e.Scope != nil {
+		for k := range e.Scope.Extensions {
+			if !strings.HasPrefix(k, "x_") {
+				return fmt.Errorf("cxp: scope extension key %q must start with x_", k)
+			}
+		}
+	}
+	if e.CompiledFor != nil && e.CompiledFor.Principal == "" {
+		return errors.New("cxp: compiledFor.principal is required")
+	}
+	for hint, outcome := range e.RequestHandling {
+		switch outcome.Status {
+		case HintApplied, HintPartiallyApplied, HintNotSupported, HintOverriddenByPolicy:
+		default:
+			return fmt.Errorf("cxp: requestHandling[%q] has invalid status %q", hint, outcome.Status)
+		}
 	}
 	if e.SubGraph.RootAnchor.ID == "" {
 		return errors.New("cxp: subGraph.rootAnchor.id is required")

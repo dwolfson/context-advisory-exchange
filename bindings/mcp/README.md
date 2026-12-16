@@ -7,5 +7,8 @@ This binding enables MCP hosts (such as Claude Desktop, Cursor, or custom agent 
 
 ## Primitives
 1. **Resource Template:** `cxp://subgraph/{anchorId}?perspective={perspective}&maxHops={maxHops}&asOf={asOfTime}` (MIME type: `application/vnd.cxp.subgraph+json`).
-2. **Tool `cxp_get_context_subgraph`:** Fetches a bounded sub-graph around `anchorId` projected for `BusinessConsumer`, `TechnicalBuilder`, or `GovernanceAuditor`.
+2. **Tool `cxp_get_context_subgraph`:** Fetches a bounded sub-graph around `anchorId` projected for a perspective (well-known: `BusinessConsumer`, `TechnicalBuilder`, `GovernanceAuditor`), optionally shaped by a `question` and a `scope`.
 3. **Tool `cxp_continue_subgraph`:** Resolves a `ProxyContinuationMarker.resolutionUri` when an agent's reasoning path needs deeper upstream or downstream lineage.
+
+## Identity
+Callers authenticate through MCP authorization (OAuth 2.1, audience-bound tokens). Tool arguments never carry credentials, and a provider never passes the caller's token through to another provider. The identity the provider used appears in the envelope's `compiledFor`.

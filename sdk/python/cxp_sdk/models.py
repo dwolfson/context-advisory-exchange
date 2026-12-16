@@ -3,10 +3,14 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional, Union
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SPEC_VERSION = "0.2.0"
 
 
 class PerspectiveContext(str, Enum):
+    """Well-known perspective identifiers. The wire field is an open string: providers may define others."""
+
     BUSINESS_CONSUMER = "BusinessConsumer"
     TECHNICAL_BUILDER = "TechnicalBuilder"
     GOVERNANCE_AUDITOR = "GovernanceAuditor"
@@ -27,11 +31,70 @@ class VerificationState(str, Enum):
     PROMISED = "promised"
 
 
-class QuestionLens(BaseModel):
+class Question(BaseModel):
+    """The question the context was compiled to answer: a registered reference, free text, or both."""
+
     model_config = ConfigDict(extra="forbid")
-    rawPrompt: str
-    intentCategory: Optional[str] = None
+    ref: Optional[str] = None
+    text: Optional[str] = None
+    intent: Optional[str] = None
     focusEntities: Optional[List[str]] = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> "Question":
+        if all(v is None for v in (self.ref, self.text, self.intent, self.focusEntities)):
+            raise ValueError("question must carry at least one of ref, text, intent, focusEntities")
+        return self
+
+
+class TimeWindow(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    from_: Optional[datetime] = Field(default=None, alias="from")
+    to: Optional[datetime] = None
+
+
+class Scope(BaseModel):
+    """The slice of the world the context should cover. Extension keys must start with x_."""
+
+    model_config = ConfigDict(extra="allow")
+    locations: Optional[List[str]] = None
+    timeWindow: Optional[TimeWindow] = None
+    businessCapabilities: Optional[List[str]] = None
+    organizations: Optional[List[str]] = None
+    regulatoryRegimes: Optional[List[str]] = None
+    qualityFloor: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _extensions_prefixed(self) -> "Scope":
+        bad = [k for k in (self.model_extra or {}) if not k.startswith("x_")]
+        if bad:
+            raise ValueError(f"scope extension keys must start with x_: {bad}")
+        return self
+
+
+class CompiledFor(BaseModel):
+    """Identity the provider compiled for, taken from transport authentication. Never credentials."""
+
+    model_config = ConfigDict(extra="forbid")
+    principal: str
+    actor: Optional[str] = None
+    roles: Optional[List[str]] = None
+    scopes: Optional[List[str]] = None
+    authMethod: Optional[str] = None
+
+
+class HintStatus(str, Enum):
+    APPLIED = "applied"
+    PARTIALLY_APPLIED = "partially_applied"
+    NOT_SUPPORTED = "not_supported"
+    OVERRIDDEN_BY_POLICY = "overridden_by_policy"
+
+
+class HintOutcome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: HintStatus
+    requested: Optional[Any] = None
+    note: Optional[str] = None
 
 
 class SourceTier(str, Enum):
@@ -58,6 +121,8 @@ class SourceCapabilities(BaseModel):
     temporalCompleteness: TemporalCompleteness
     supportedDomains: List[str]
     supportedProfiles: Optional[List[str]] = None
+    supportedRequestHints: Optional[List[str]] = None
+    supportedPerspectives: Optional[List[str]] = None
 
 
 class Constraints(BaseModel):
@@ -159,15 +224,18 @@ class SubGraph(BaseModel):
 
 class CxpEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    cxpVersion: Literal["0.1.0"] = "0.1.0"
+    cxpVersion: Literal["0.2.0"] = SPEC_VERSION
     envelopeId: str
     timestamp: datetime
     asOfTime: datetime
     hubAsOf: Optional[datetime] = None
     version: Optional[str] = None
     supersedes: Optional[str] = None
-    perspective: PerspectiveContext
-    questionLens: Optional[QuestionLens] = None
+    perspective: str = Field(min_length=1, max_length=256)
+    question: Optional[Question] = None
+    scope: Optional[Scope] = None
+    compiledFor: Optional[CompiledFor] = None
+    requestHandling: Optional[Dict[str, HintOutcome]] = None
     sourceCapabilities: Optional[SourceCapabilities] = None
     constraints: Optional[Constraints] = None
     manifest: Optional[HonestyManifest] = None
