@@ -4,9 +4,9 @@
 """Walk through the five Wolfpack demo scenes, explaining what each one proves.
 
     uv sync
-    uv run python demo/retail/run_demo.py              # all five scenes
+    uv run python demo/retail/run_demo.py              # all five scenes, pausing after each
     uv run python demo/retail/run_demo.py --scene 3    # one scene
-    uv run python demo/retail/run_demo.py --pause      # wait for Enter between scenes
+    uv run python demo/retail/run_demo.py --no-pause   # run straight through
     uv run python demo/retail/run_demo.py --json       # also print request and response bodies in full
     uv run python demo/retail/run_demo.py --save-svg out.svg   # keep a coloured copy
 """
@@ -609,17 +609,24 @@ def main():
     global SHOW_JSON
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scene", type=int, choices=range(1, 6), help="run one scene only")
-    ap.add_argument("--pause", action="store_true", help="wait for Enter between scenes")
+    ap.add_argument("--no-pause", action="store_true",
+                    help="run straight through; by default the demo waits for Enter after the intro and each scene")
     ap.add_argument("--json", action="store_true", help="also print each request and response body in full")
     ap.add_argument("--save-svg", metavar="PATH", help="also save the coloured output as an SVG image")
     args = ap.parse_args()
     SHOW_JSON = args.json
+    # Pause only when someone is at a terminal: piped output, CI and --save-svg run straight through.
+    pause = not args.no_pause and not args.save_svg and sys.stdin.isatty() and sys.stdout.isatty()
+
+    def wait(what):
+        if pause and console.input(f"\n[dim]Press Enter for {what}, or q then Enter to stop…[/] ").strip().lower() == "q":
+            sys.exit(0)
+
     intro()
     chosen = [SCENES[args.scene - 1]] if args.scene else SCENES
     for i, scene in enumerate(chosen):
+        wait("the first scene" if i == 0 else "the next scene")
         scene()
-        if args.pause and i < len(chosen) - 1:
-            console.input("\n[dim]Press Enter for the next scene…[/]")
     console.print()
     console.print(Rule("[dim]See demo/README.md for diagrams of each scene, and reference/python/tests for the same scenes as tests"))
     if args.save_svg:

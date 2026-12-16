@@ -13,8 +13,9 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Pytho
 
 ```bash
 uv sync                                      # one-time: creates .venv with everything needed
-uv run python demo/retail/run_demo.py        # walk through all five proofs of concept
-uv run python demo/retail/run_demo.py --scene 2 --pause   # one scene; --json adds full request and response bodies
+uv run python demo/retail/run_demo.py        # all five proofs of concept, pausing after each (q to stop)
+uv run python demo/retail/run_demo.py --scene 2 --json    # one scene, with full request and response bodies
+uv run python demo/retail/run_demo.py --no-pause          # straight through, no pauses
 uv run pytest reference/python/tests         # the same proofs as tests
 ```
 
