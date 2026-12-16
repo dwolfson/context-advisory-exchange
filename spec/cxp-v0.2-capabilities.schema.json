@@ -25,6 +25,13 @@
       "description": "The vocabulary the names come from. Defaults to the vocabulary of specVersion.",
       "default": "https://specs.odpi.org/cxp/v0.2/vocabulary"
     },
+    "vocabularyExtensions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VocabularyExtensionRef"
+      },
+      "description": "The provider's own dictionaries: what its x_ names and its entity types mean, and optionally its business glossary. Each one matches spec/cxp-v0.2-vocabulary-extension.schema.json."
+    },
     "provider": {
       "type": "object",
       "required": [
@@ -187,6 +194,23 @@
         "GovernanceAuditor",
         "urn:example:perspective:ClinicalReviewer"
       ]
+    },
+    "VocabularyExtensionRef": {
+      "type": "object",
+      "required": [
+        "uri"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where to read it. Over MCP, a resource URI on the same server, such as cxp://vocabulary."
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -340,6 +340,10 @@ flowchart LR
     S & V & R --> C{"Consumer decides:<br/>call it? with which hints?"}
 ```
 
+* **Context about the context.** The Metrics provider's document links to its own
+  dictionary (`vocabularyExtensions` → `cxp://vocabulary`): its entity types and where its
+  business glossary is. Metrics point to their glossary term with the standard
+  `hasMeaning` predicate (scene 1 shows Net Revenue's).
 * **Routing.** The consumer routes each anchor by the `authority.idPrefixes` in the
   documents, so no CXP-specific registry is needed.
 * **The document predicts the answer.** The Data Platform says `current_only`, and the

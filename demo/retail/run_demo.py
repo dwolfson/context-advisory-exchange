@@ -210,6 +210,11 @@ def scene1():
     console.print("  [dim]The anchor's ossie.metric.v1 facet is an Apache Ossie Metric object:[/]")
     console.print(Syntax(json.dumps({k: m[k] for k in ("name", "expression", "datatype", "ai_context") if k in m}, indent=2),
                          "json", theme="ansi_dark", word_wrap=True))
+    for r in env["subGraph"]["relationships"]:
+        if r["predicate"] == "hasMeaning":
+            term = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
+            console.print(f"  [dim]Context about the context:[/] net_revenue [cyan]hasMeaning[/] → glossary term "
+                          f"[bold]{term.get('name')}[/]: {term.get('description', '')}")
 
     step("The same table, asked for by a business reader and by a data engineer.")
     biz = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), caller("user:ana"))
@@ -224,6 +229,7 @@ def scene1():
     console.print(t)
     notice([
         "The definition is **v2**, after the Q3 restatement. It travels as a real **Apache Ossie Metric** (`expression.sql`, `ai_context`), not a CXP-specific format.",
+        "The metric links to the **glossary term** behind it with the standard `hasMeaning` predicate, so the agent gets the business meaning as well as the formula.",
         "The physical table belongs to the other provider, so the envelope **points to it** with a continuation marker instead of guessing.",
         "`compiledFor` records who the envelope was built for (Ana, through her copilot). It carries identity, never a token.",
         "The `BusinessConsumer` perspective strips connection strings and raw SQL; `TechnicalBuilder` keeps them.",
@@ -347,7 +353,7 @@ def scene5():
 async def _scene5():
     from mcp.client.client import Client
 
-    from cxp_reference.discovery import call_subgraph, discover, explain_hints, load_json
+    from cxp_reference.discovery import call_subgraph, discover, explain_hints, fetch_vocabulary_extensions, load_json
     from cxp_reference.mcp_server import build_server
 
     caps_schema = load_json(REPO / "spec" / "cxp-v0.2-capabilities.schema.json")
@@ -380,6 +386,20 @@ async def _scene5():
         console.print(t)
         tc = lin_doc["temporalCompleteness"]
         console.print(f"  temporalCompleteness [bold]{tc}[/]: {vocabulary['temporalCompleteness'][tc]}")
+
+        step("A provider can also publish its own dictionary. The Metrics provider's document links to one "
+             "(vocabularyExtensions → cxp://vocabulary): its entity types, and where its business glossary is.")
+        sem_doc = directory.documents()[0]
+        ext = (await fetch_vocabulary_extensions(sessions["semantic"], sem_doc,
+                                                 load_json(REPO / "spec" / "cxp-v0.2-vocabulary-extension.schema.json")))[0]
+        et = Table(box=box.ROUNDED, title="cxp://vocabulary from Metrics & Glossary", title_justify="left")
+        for col in ("Entity type", "Domain", "Meaning"):
+            et.add_column(col)
+        for name, d in ext["entityTypes"].items():
+            et.add_row(name, d["domain"], d["meaning"])
+        console.print(et)
+        console.print(f"  Glossary terms live under [bold]{ext['glossary']['idPrefix']}[/]; metrics point to them "
+                      f"with [cyan]hasMeaning[/]: {vocabulary['predicates']['hasMeaning']}")
 
         step("Routing uses only the documents: an item goes to the provider whose authority covers its id.")
         r = Table(box=box.ROUNDED)
@@ -416,6 +436,8 @@ async def _scene5():
         "**How to read them:** every list is drawn from the CXP vocabulary. A name that is not in it must start "
         "with x_, so a consumer can always tell a standard term from an extension. The conformance suite checks "
         "this (CT-14).",
+        "**Context about the context:** a provider can link its own dictionary and glossary, so a consumer can look up "
+        "any provider-specific type or x_ name, and follow hasMeaning to the business definition of an item.",
         "The document predicted the answer: the Data Platform said current_only, and the envelope reports "
         "asOfTime as not_supported rather than quietly answering for today.",
         "An unknown perspective falls back to a known one, and each hint is reported as applied, partially "

@@ -38,6 +38,12 @@
   "temporalCompleteness": "current_only",
   "maxHopsLimit": 8,
   "mimeType": "application/vnd.cxp.subgraph+json",
+  "vocabularyExtensions": [
+    {
+      "uri": "cxp://vocabulary",
+      "description": "This provider's own dictionary: its entity types and where its glossary is."
+    }
+  ],
   "sourceTier": "Tier2_Catalog",
   "supportedDisclosureModes": [
     "verbose",

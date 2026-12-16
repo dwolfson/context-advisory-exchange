@@ -55,6 +55,18 @@ async def fetch_capabilities(session: Any, schema: Optional[Dict[str, Any]] = No
     return doc
 
 
+async def fetch_vocabulary_extensions(session: Any, doc: Dict[str, Any],
+                                     schema: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Read the provider's own dictionaries that its capability document links to."""
+    out = []
+    for ref in doc.get("vocabularyExtensions", []):
+        result = await session.read_resource(ref["uri"])
+        ext = json.loads(result.contents[0].text)
+        check_document(ext, schema)
+        out.append(ext)
+    return out
+
+
 async def discover(sessions: Mapping[str, Any], schema: Optional[Dict[str, Any]] = None) -> Directory:
     """Build a Directory whose handles are MCP sessions, from documents read over MCP."""
     entries = []
@@ -79,14 +91,18 @@ class Term:
     meaning: str
 
 
-def explain_hints(doc: Dict[str, Any], vocabulary: Dict[str, Any]) -> List[Term]:
-    """Read each supported request hint through the vocabulary. An x_ name is an
-    extension the consumer may not know; any other unknown name is a provider error."""
+def explain_hints(doc: Dict[str, Any], vocabulary: Dict[str, Any],
+                  extensions: Optional[List[Dict[str, Any]]] = None) -> List[Term]:
+    """Read each supported request hint through the vocabulary, then through the provider's
+    own extensions. An x_ name nobody defines is unknown; any other unknown name is an error."""
     terms = []
     for name in doc.get("supportedRequestHints", []):
         entry = vocabulary["requestHints"].get(name)
+        ext = next((e["requestHints"][name] for e in extensions or [] if name in e.get("requestHints", {})), None)
         if entry is not None:
             terms.append(Term(name, True, entry["meaning"]))
+        elif ext is not None:
+            terms.append(Term(name, True, ext["meaning"] + " (provider extension)"))
         elif name.split(".")[-1].startswith("x_"):
             terms.append(Term(name, False, "Extension: not defined by CXP. Treat as unknown."))
         else:

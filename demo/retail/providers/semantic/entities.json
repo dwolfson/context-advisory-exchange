@@ -222,6 +222,26 @@
       "facets": {
         "contact": "privacy@wolfpack.example"
       }
+    },
+    {
+      "id": "urn:wolfpack:sem:term:net_revenue",
+      "type": "GlossaryTerm",
+      "domain": "SemanticMetric",
+      "name": "Net revenue",
+      "description": "Money Wolfpack keeps from sales after returns and discounts. Excludes gift-card breakage, which is other income.",
+      "organization": "Finance",
+      "classification": "internal",
+      "facets": {}
+    },
+    {
+      "id": "urn:wolfpack:sem:term:customer_lifetime_value",
+      "type": "GlossaryTerm",
+      "domain": "SemanticMetric",
+      "name": "Customer lifetime value",
+      "description": "The margin a customer is expected to bring over the whole relationship. Built from personal data.",
+      "organization": "Legal",
+      "classification": "internal",
+      "facets": {}
     }
   ]
 }

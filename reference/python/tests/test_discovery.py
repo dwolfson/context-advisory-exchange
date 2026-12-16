@@ -97,3 +97,58 @@ def test_a2a_agent_card_carries_a_valid_capability_document():
     ext = [e for e in card["capabilities"]["extensions"] if e["uri"].startswith("https://specs.odpi.org/cxp/")]
     assert len(ext) == 1
     assert check_capability_document(ext[0]["params"], CAPS_SCHEMA) == []
+
+
+EXT_SCHEMA = json.loads((SPEC / "cxp-v0.2-vocabulary-extension.schema.json").read_text())
+
+
+@pytest.mark.parametrize("name", ["semantic", "lineage"])
+def test_demo_vocabulary_extensions_conform(providers, name):
+    import jsonschema
+
+    from cxp_reference.mcp_server import vocabulary_extension
+
+    ext = vocabulary_extension(providers[name])
+    assert not list(jsonschema.Draft202012Validator(EXT_SCHEMA).iter_errors(ext))
+    # Every entity type the provider returns is described in its dictionary.
+    types = {e["type"] for e in json.loads((providers[name].store.directory / "entities.json").read_text())["entities"]}
+    assert types <= set(ext["entityTypes"])
+
+
+def test_context_about_the_context_over_mcp(providers, who, conformant):
+    """A consumer follows the capability document to the provider's own dictionary, and
+    follows hasMeaning from a metric to the glossary term that defines it."""
+    pytest.importorskip("mcp.server.mcpserver")
+    from mcp.client.client import Client
+
+    from cxp_reference.demo import load_callers
+    from cxp_reference.discovery import call_subgraph, fetch_capabilities, fetch_vocabulary_extensions
+    from cxp_reference.mcp_server import build_server
+
+    server = build_server(providers["semantic"], load_callers(), identify=lambda: who("user:ana"))
+
+    async def go():
+        async with Client(server) as s:
+            doc = await fetch_capabilities(s, CAPS_SCHEMA)
+            exts = await fetch_vocabulary_extensions(s, doc, EXT_SCHEMA)
+            env = await call_subgraph(s, "urn:wolfpack:sem:metric:net_revenue", maxHops=1)
+            term = await call_subgraph(s, exts[0]["glossary"]["idPrefix"] + "net_revenue", maxHops=1)
+            return doc, exts, env, term
+
+    doc, exts, env, term = asyncio.run(go())
+    assert doc["vocabularyExtensions"][0]["uri"] == "cxp://vocabulary"
+    assert exts[0]["glossary"]["entityType"] == "GlossaryTerm"
+    conformant(env)
+    meaning = [r for r in env["subGraph"]["relationships"] if r["predicate"] == "hasMeaning"]
+    assert meaning and meaning[0]["targetId"] == "urn:wolfpack:sem:term:net_revenue"
+    conformant(term)
+    assert term["subGraph"]["rootAnchor"]["type"] == "GlossaryTerm"
+    assert "hasMeaning" in VOCAB["predicates"] and "definedBy" in VOCAB["predicates"]
+
+
+def test_explain_hints_uses_provider_extensions():
+    from cxp_reference.discovery import explain_hints
+
+    ext = {"requestHints": {"scope.x_careSetting": {"meaning": "Inpatient or outpatient."}}}
+    [t] = explain_hints({"supportedRequestHints": ["scope.x_careSetting"]}, VOCAB, [ext])
+    assert t.known and "provider extension" in t.meaning

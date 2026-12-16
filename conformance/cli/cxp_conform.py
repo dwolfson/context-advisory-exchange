@@ -138,6 +138,16 @@ def check_hint_names(names, where: str) -> list[str]:
             for n in names if n not in known and not _is_extension(n)]
 
 
+def check_predicates(envelope: dict) -> list[str]:
+    """CT-14: every relationship predicate is defined in the vocabulary or is an x_ extension."""
+    if not VOCABULARY:
+        return []
+    known = VOCABULARY.get("predicates", {})
+    return [f"CT-14: relationship predicate '{r.get('predicate')}' is not in the CXP vocabulary and is not an x_ extension"
+            for r in envelope.get("subGraph", {}).get("relationships", [])
+            if r.get("predicate") not in known and not str(r.get("predicate", "")).startswith("x_")]
+
+
 def check_capability_document(doc: dict, schema: dict) -> list[str]:
     """CT-14: a capability document matches its schema and uses only defined names."""
     errors = []
@@ -187,6 +197,7 @@ def check_invariants(envelope: dict) -> list[str]:
 
     errors.extend(check_request_handling(envelope))
     errors.extend(check_hint_names(envelope.get("requestHandling", {}), "requestHandling"))
+    errors.extend(check_predicates(envelope))
     errors.extend(check_hint_names((caps or {}).get("supportedRequestHints", []), "sourceCapabilities.supportedRequestHints"))
     return errors
 

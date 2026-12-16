@@ -55,9 +55,18 @@ def render(v: dict) -> str:
     out += table("Hint outcomes", "Values of `requestHandling.<hint>.status`.", v["hintOutcomes"])
     out += table("Perspectives", "Well-known values of `perspective` and `supportedPerspectives`.", v["perspectives"])
     out += table("Domains", "Values of `supportedDomains` and of `domain` on entities.", v["domains"])
+    out += table("Relationship predicates", "Values of `predicate` on relationships. Read each as *source predicate target*. "
+                 "`hasMeaning` and `definedBy` carry context about the context: they link any item to the term or "
+                 "document that says what it means.", v["predicates"])
+    out += ["## Entity types", "", v["entityTypes"], ""]
     out += table("Temporal completeness", "Values of `temporalCompleteness`: how far back a provider can answer.", v["temporalCompleteness"])
     out += table("Source tiers", "Values of `sourceTier`.", v["sourceTiers"])
     out += table("Disclosure modes", "Values of `disclosureMode` and `supportedDisclosureModes`.", v["disclosureModes"])
+    out += ["## Provider vocabulary extensions", "",
+            "A provider links its own dictionaries from `vocabularyExtensions` in its capability document. "
+            "Each one matches [cxp-v0.2-vocabulary-extension.schema.json](cxp-v0.2-vocabulary-extension.schema.json) "
+            "and defines the provider's `x_` hints and predicates, its perspectives and entity types, and where its "
+            "business glossary is.", ""]
     out += ["## Profiles", "", f"{v['profiles']['meaning']} The list is [profiles/registry.json](../profiles/registry.json).", ""]
     return "\n".join(out)
 

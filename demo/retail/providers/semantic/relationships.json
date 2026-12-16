@@ -6,6 +6,8 @@
     { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:sem:steward:privacy_office", "predicate": "ownedBy", "verificationState": "declaredDependency" },
     { "sourceId": "urn:wolfpack:sem:metric:net_revenue", "targetId": "urn:wolfpack:lin:dataset:finance.revenue_daily", "predicate": "computedFrom", "verificationState": "declaredDependency" },
     { "sourceId": "urn:wolfpack:sem:metric:return_rate", "targetId": "urn:wolfpack:lin:dataset:returns.returns", "predicate": "computedFrom", "verificationState": "declaredDependency" },
-    { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:lin:dataset:crm.customers_eu", "predicate": "computedFrom", "verificationState": "declaredDependency" }
+    { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:lin:dataset:crm.customers_eu", "predicate": "computedFrom", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:net_revenue", "targetId": "urn:wolfpack:sem:term:net_revenue", "predicate": "hasMeaning", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:sem:term:customer_lifetime_value", "predicate": "hasMeaning", "verificationState": "declaredDependency" }
   ]
 }

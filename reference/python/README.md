@@ -9,9 +9,9 @@ any catalog, semantic layer or lineage store can sit behind the same interface.
 | `store.py` | A provider's data: entities with optional version history, and relationships. |
 | `policy.py` | The caller (`Caller`, from transport auth) and a pluggable policy hook. |
 | `provider.py` | Envelope compilation: permission before ranking, hop-bounded traversal, continuation markers at the hop limit and at the edge of the provider's authority, honest request handling, disclosure modes, as-of answers, and a cache keyed by the caller's rights. |
-| `mcp_server.py` | The MCP binding (`cxp_get_context_subgraph`, `cxp_continue_subgraph`, `cxp://capabilities`). Identity comes from MCP authorization over HTTP, or from the launching process over stdio. |
+| `mcp_server.py` | The MCP binding (`cxp_get_context_subgraph`, `cxp_continue_subgraph`, `cxp://capabilities`, and `cxp://vocabulary` when the provider has a vocabulary extension). Identity comes from MCP authorization over HTTP, or from the launching process over stdio. |
 | `consumer.py` | A federating consumer: routes an anchor to the provider that is authoritative for it, follows cross-provider markers and assembles one graph. |
-| `discovery.py` | Discovery over MCP: reads `cxp://capabilities` from each provider, checks it against the capability schema, reads its names through the vocabulary, and builds a `Directory` whose handles are MCP sessions. |
+| `discovery.py` | Discovery over MCP: reads `cxp://capabilities` from each provider, checks it against the capability schema, reads its names through the vocabulary and the provider's own `cxp://vocabulary`, and builds a `Directory` whose handles are MCP sessions. |
 
 ## How a request becomes an envelope
 

@@ -31,10 +31,9 @@ def conformant():
     """Assert an envelope passes the schema and every conformance invariant."""
     import json
 
+    import cxp_conform
     import jsonschema
     from cxp_conform import check_invariants, check_profiles, load_profile_validators, load_vocabulary
-    import cxp_conform
-
 
     schema = json.loads((REPO / "spec" / "cxp-v0.2-envelope.schema.json").read_text())
     validator = jsonschema.Draft202012Validator(schema)

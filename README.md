@@ -27,7 +27,8 @@ context-exchange-protocol/
 ├── spec/
 │   ├── cxp-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
 │   ├── cxp-v0.2-capabilities.schema.json  # What a provider publishes for discovery
-│   ├── cxp-v0.2-vocabulary.json        # Meaning of every hint, perspective, domain… (VOCABULARY.md)
+│   ├── cxp-v0.2-vocabulary.json        # Meaning of every hint, perspective, domain, predicate (VOCABULARY.md)
+│   ├── cxp-v0.2-vocabulary-extension.schema.json  # A provider's own dictionary and glossary pointer
 │   └── rfcs/                           # Accepted and proposed spec changes
 ├── profiles/
 │   ├── registry.json                   # Facet key → upstream standard and schema (Ossie bound)

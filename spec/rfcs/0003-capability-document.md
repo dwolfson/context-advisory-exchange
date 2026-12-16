@@ -47,6 +47,7 @@ the document and the answers come from the same, authenticated party.
 | `supportedDomains` | yes | Which of the five domains it holds. |
 | `temporalCompleteness` | yes | How far back it can answer. |
 | `supportedProfiles` | no | Facet keys it can emit (from the profile registry, RFC 0002). |
+| `vocabularyExtensions` | no | Links to the provider's own dictionaries (section 4). |
 | `supportedDisclosureModes`, `sourceTier`, `maxHopsLimit`, `mimeType` | no | Limits and modes. |
 
 Unknown top-level fields are not allowed, except ones starting `x_`.
@@ -65,8 +66,12 @@ and points to [`profiles/registry.json`](../../profiles/registry.json) for profi
 an `x_` name it does not recognise. Perspectives stay open (RFC 0001): a provider-defined
 perspective is a URI or reverse-DNS name.
 
-The same rule applies to the keys of an envelope's `requestHandling` and to
-`sourceCapabilities.supportedRequestHints`.
+The same rule applies to the keys of an envelope's `requestHandling`, to
+`sourceCapabilities.supportedRequestHints`, and to relationship `predicate`s. The
+vocabulary now defines the well-known predicates, including two for meaning:
+
+* **`hasMeaning`**: the source's business meaning is the target, a glossary term or concept.
+* **`definedBy`**: the source is defined by the target, such as a standard, policy, contract or document.
 
 ```mermaid
 flowchart LR
@@ -79,7 +84,32 @@ flowchart LR
     P -- "envelope + requestHandling<br/>(same names)" --> C
 ```
 
-### 4. Conformance CT-14
+### 4. Context about the context: provider vocabulary extensions
+
+A provider often knows more than the context it was asked for. A catalog or metadata
+platform also holds the *dictionary* for its own content (what its entity types and
+`x_` names mean) and a business *glossary*. CXP carries both, without new transport:
+
+* **The provider's dictionary.** `vocabularyExtensions` in the capability document links
+  to one or more documents matching
+  [`cxp-v0.2-vocabulary-extension.schema.json`](../cxp-v0.2-vocabulary-extension.schema.json).
+  Each defines the provider's `x_` request hints and predicates, its own perspectives, its
+  entity types (with their domain), and where its glossary is. Over MCP the reference
+  provider serves it as the resource `cxp://vocabulary`.
+* **The glossary.** Glossary terms are ordinary entities. Items link to them with
+  `hasMeaning`, and a consumer can ask for a term as an anchor with the same tool, under
+  the same policy.
+
+```mermaid
+flowchart LR
+    CD["Capability document"] -- vocabularyExtensions --> VX["Provider dictionary<br/>cxp://vocabulary"]
+    VX -- "entity types, x_ names" --> C["Consumer"]
+    VX -- "glossary.idPrefix" --> G["Glossary terms<br/>(entities)"]
+    M["Metric net_revenue"] -- hasMeaning --> G
+    C -- "cxp_get_context_subgraph(term)" --> G
+```
+
+### 5. Conformance CT-14
 
 The conformance runner checks capability documents (`--capabilities FILE`, and the
 fixtures in `conformance/fixtures/capabilities/`):
@@ -88,20 +118,24 @@ fixtures in `conformance/fixtures/capabilities/`):
 * every `supportedRequestHints` entry is in the vocabulary or is an `x_` extension;
 * every `supportedProfiles` entry is in the profile registry or starts with `x_`.
 
-For envelopes it also checks that every `requestHandling` key and every
-`sourceCapabilities.supportedRequestHints` entry follows the extension rule.
+For envelopes it also checks that every `requestHandling` key, every
+`sourceCapabilities.supportedRequestHints` entry and every relationship predicate
+follows the extension rule (negative fixture `invalid/invalid_unknown_predicate.json`).
 
 Negative fixtures: unknown hint name (`scope.region`), unregistered profile, missing
 `authority`, and an undefined `temporalCompleteness` term.
 
-### 5. Reference implementation
+### 6. Reference implementation
 
 * `cxp_reference.mcp_server.capability_document()` produces a conforming document, and
   the MCP server serves it at `cxp://capabilities`.
 * `cxp_reference.discovery` reads `cxp://capabilities` from each MCP session, checks it
   against the schema, explains its hints through the vocabulary, and builds a
   `Directory` whose handles are MCP sessions.
-* Demo scene 5 now runs entirely over MCP: discover, explain, route, call.
+* Demo scene 5 now runs entirely over MCP: discover, explain, read the provider's own
+  dictionary, route, call. Scene 1 shows a metric's `hasMeaning` link to its glossary term.
+* `discovery.fetch_vocabulary_extensions()` reads the linked dictionaries, and
+  `explain_hints()` looks up `x_` names in them.
 * `bindings/a2a/a2a-agent-card.json` carries the document as extension `params`, and a
   test checks it.
 

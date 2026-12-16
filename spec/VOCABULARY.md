@@ -4,7 +4,7 @@
 
 Every name that a capability document or an envelope may use, and what it means. A consumer reads a provider's capability document through this dictionary. Vocabulary id: `https://specs.odpi.org/cxp/v0.2/vocabulary`.
 
-**Extensions.** A name that is not defined here MUST start with x_ (for a scope key: scope.x_). Consumers MUST NOT assume anything about an x_ name they do not recognise.
+**Extensions.** A name that is not defined here MUST start with x_ (for a scope key: scope.x_). A provider SHOULD define its x_ names, and its entity types, in a vocabulary extension that its capability document links to (vocabularyExtensions). Consumers MUST NOT assume anything about an x_ name they cannot look up.
 
 ## Request hints
 
@@ -61,6 +61,30 @@ Values of `supportedDomains` and of `domain` on entities.
 | `GovernancePolicy` | Rules: policies, contracts, classifications, obligations. |
 | `AccountabilitySteward` | People and teams responsible: owners, stewards, approvers. |
 
+## Relationship predicates
+
+Values of `predicate` on relationships. Read each as *source predicate target*. `hasMeaning` and `definedBy` carry context about the context: they link any item to the term or document that says what it means.
+
+| Name | Meaning |
+| --- | --- |
+| `hasMeaning` | The source's business meaning is the target, a glossary term or concept. Lets a consumer fetch the definition behind any item. |
+| `definedBy` | The source is defined by the target: a standard, policy, contract or document. |
+| `ownedBy` | The target (a person, team or role) is accountable for the source. |
+| `governedBy` | The target policy or contract constrains how the source may be used. |
+| `computedFrom` | The source (for example a metric) is calculated from the target dataset. |
+| `derivedFromMetric` | The source metric is calculated from the target metric. |
+| `derivedFrom` | The source dataset is built from the target dataset. |
+| `materializedIn` | The source (for example a model or metric) is stored in the target dataset. |
+| `producedBy` | The target job writes the source dataset. |
+| `writtenBy` | Same as producedBy, seen from a dataset that a job writes to. |
+| `reads` | The source job reads the target dataset. |
+| `mutatedBy` | The target job changes the source in place. |
+| `uses` | A general dependency that none of the other predicates describes. |
+
+## Entity types
+
+CXP does not fix entity types (Table, Metric, GlossaryTerm...). A provider SHOULD describe the types it returns in its vocabulary extension.
+
 ## Temporal completeness
 
 Values of `temporalCompleteness`: how far back a provider can answer.
@@ -90,6 +114,10 @@ Values of `disclosureMode` and `supportedDisclosureModes`.
 | `verbose` | Name each excluded item and the reason. |
 | `count_only` | Say how many items were excluded, but not which. |
 | `opaque_filtered` | Say only that something was filtered. |
+
+## Provider vocabulary extensions
+
+A provider links its own dictionaries from `vocabularyExtensions` in its capability document. Each one matches [cxp-v0.2-vocabulary-extension.schema.json](cxp-v0.2-vocabulary-extension.schema.json) and defines the provider's `x_` hints and predicates, its perspectives and entity types, and where its business glossary is.
 
 ## Profiles
 
