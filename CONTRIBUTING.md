@@ -25,6 +25,8 @@ git commit -s -m "Your message"
 
 This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that you wrote the change or otherwise have the right to submit it under the project's license.
 
+Pull requests prepared by the Claude assistant are the one exception: they are squash-merged by a maintainer on GitHub with sign-off on web-based commits enabled, so the merged commit carries that maintainer's `Signed-off-by`.
+
 ## Pull request process
 
 1. For anything beyond a small fix, open an issue first so the approach can be discussed.
@@ -32,9 +34,10 @@ This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that y
 3. Keep each pull request focused on one change. Include tests or conformance fixtures where they apply.
 4. Run the checks locally before opening the pull request:
    ```bash
-   pip install jsonschema pydantic
+   pip install jsonschema pydantic pytest
    python3 conformance/cli/cxp_conform.py --level 2
-   (cd sdk/go && go vet ./... && go build ./...)
+   (cd sdk/python && python3 -m pytest -q tests)
+   (cd sdk/go && go vet ./... && go test ./...)
    ```
 5. Open the pull request against `main` and fill in the template. CI must pass.
 6. Approval rules are set out in [GOVERNANCE.md](GOVERNANCE.md#3-roles--decision-making): documentation, example and SDK bug fixes need one maintainer approval; specification changes follow the RFC process below.
