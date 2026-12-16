@@ -11,6 +11,6 @@ type ContextClient interface {
 ```
 
 ## Key Features
-* **Transport-Agnostic Interface:** Implement `ContextClient` over HTTP/REST, MCP stdio/SSE, Google A2A artifacts, or an ODPi Egeria CXP View Service.
+* **Transport-Agnostic Interface:** Implement `ContextClient` over HTTP/REST, MCP stdio/SSE, Google A2A artifacts, or an any catalog service that serves CXP sub-graphs.
 * **Built-In Invariant Validation:** `UnmarshalAndValidate` checks `cxpVersion`, `perspective`, hop bounds (`1..8`), and edge `verificationState` values.
 * **Pre-Serialization Redaction:** `ApplyPerspectiveFilter` strips sensitive technical connection strings when projecting for `BusinessConsumer` callers.

@@ -8,6 +8,12 @@ pip install pydantic
 export PYTHONPATH=$PWD
 ```
 
+## Tests
+```bash
+pip install pydantic pytest
+python3 -m pytest -q tests   # every valid conformance fixture must parse and round-trip
+```
+
 ## Usage
 ```python
 import json

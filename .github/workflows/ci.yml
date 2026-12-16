@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   conformance:
-    name: Schema & conformance suite
+    name: Schema, conformance & Python SDK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,12 +20,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install jsonschema pydantic
+        run: pip install jsonschema pydantic pytest
       - name: Check JSON files parse
         run: |
           find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 python3 -m json.tool > /dev/null
       - name: Run conformance suite (Level 2)
         run: python3 conformance/cli/cxp_conform.py --level 2
+      - name: Python SDK tests (fixtures parse and round-trip)
+        working-directory: sdk/python
+        run: python3 -m pytest -q tests
 
   go:
     name: Go SDK & example
@@ -35,9 +38,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-      - name: Vet and build SDK
+      - name: Vet, build and test SDK
         working-directory: sdk/go
-        run: go vet ./... && go build ./...
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "::error::Run gofmt"; exit 1; }
+          go vet ./... && go build ./... && go test ./...
       - name: Build example client
         working-directory: examples/go-client
         run: go build ./...
