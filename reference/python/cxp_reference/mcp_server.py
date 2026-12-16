@@ -77,6 +77,12 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
         """What this provider serves and which request hints it honours."""
         return json.dumps(capability_document(provider), indent=2)
 
+    if vocabulary_extension(provider) is not None:
+        @server.resource(VOCABULARY_EXTENSION_URI, name="CXP vocabulary extension", mime_type="application/json")
+        def vocabulary() -> str:
+            """This provider's own dictionary: entity types, x_ names and its glossary."""
+            return json.dumps(vocabulary_extension(provider), indent=2)
+
     @server.tool(name="cxp_get_context_subgraph")
     def get_context_subgraph(
         anchorId: str,
@@ -109,12 +115,30 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
     return server
 
 
+VOCABULARY = "https://specs.odpi.org/cxp/v0.2/vocabulary"
+DISCLOSURE_MODES = ["verbose", "count_only", "opaque_filtered"]
+
+
+VOCABULARY_EXTENSION_URI = "cxp://vocabulary"
+
+
+def vocabulary_extension(provider: Provider) -> Optional[Dict[str, Any]]:
+    """The provider's vocabulary extension (vocabulary.json beside provider.json), if it has one."""
+    path = provider.store.directory / "vocabulary.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
 def capability_document(provider: Provider) -> Dict[str, Any]:
-    """The CXP block a provider publishes for discovery (MCP server card / A2A Agent Card extension)."""
+    """The capability document this provider publishes (spec/cxp-v0.2-capabilities.schema.json).
+
+    The provider is responsible for it. This server serves it as the MCP resource
+    cxp://capabilities; an A2A agent would carry the same object as the params of the
+    CXP extension in its Agent Card. Every name in it is defined in the CXP vocabulary."""
     p = provider.store.provider
     caps = p["sourceCapabilities"]
-    return {
+    doc: Dict[str, Any] = {
         "specVersion": "0.2.0",
+        "vocabulary": VOCABULARY,
         "provider": {"id": p["id"], "name": p["name"]},
         "endpoint": p["endpoint"],
         "authority": {"idPrefixes": [p["idPrefix"]]},
@@ -126,6 +150,18 @@ def capability_document(provider: Provider) -> Dict[str, Any]:
         "maxHopsLimit": 8,
         "mimeType": MIME,
     }
+    if "description" in p:
+        doc["provider"]["description"] = p["description"]
+    if vocabulary_extension(provider) is not None:
+        doc["vocabularyExtensions"] = [{
+            "uri": VOCABULARY_EXTENSION_URI,
+            "description": "This provider's own dictionary: its entity types and where its glossary is.",
+        }]
+    if "sourceTier" in caps:
+        doc["sourceTier"] = caps["sourceTier"]
+    if "disclosureMode" in doc["supportedRequestHints"]:
+        doc["supportedDisclosureModes"] = list(DISCLOSURE_MODES)
+    return doc
 
 
 def main(argv=None) -> None:

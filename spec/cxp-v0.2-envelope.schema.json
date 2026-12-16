@@ -531,7 +531,8 @@
       "type": "object",
       "properties": {
         "ossie.metric.v1": {
-          "type": "object"
+          "type": "object",
+          "description": "One Apache Ossie Metric object (Ossie core spec #/$defs/Metric)."
         },
         "odcs.contract.v3": {
           "type": "object"
@@ -543,7 +544,8 @@
           "type": "object"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "Domain metadata carried in existing open standards. Each key names a profile; profiles/registry.json binds keys to upstream schemas, and bound facets must validate against them (CT-13)."
     },
     "GraphRelationship": {
       "type": "object",

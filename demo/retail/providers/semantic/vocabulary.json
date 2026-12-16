@@ -1,0 +1,24 @@
+{
+  "id": "https://wolfpack.example/cxp/vocabulary/metrics",
+  "extends": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "provider": "semantic",
+  "entityTypes": {
+    "MetricTerm": {
+      "domain": "SemanticMetric",
+      "meaning": "A governed business metric. Its ossie.metric.v1 facet holds the definition."
+    },
+    "GlossaryTerm": {
+      "domain": "SemanticMetric",
+      "meaning": "A business glossary term: the plain-language meaning behind metrics and datasets."
+    },
+    "Steward": {
+      "domain": "AccountabilitySteward",
+      "meaning": "A team or role accountable for a metric."
+    }
+  },
+  "glossary": {
+    "idPrefix": "urn:wolfpack:sem:term:",
+    "entityType": "GlossaryTerm",
+    "description": "Wolfpack's business glossary. Metrics link to their term with hasMeaning."
+  }
+}
