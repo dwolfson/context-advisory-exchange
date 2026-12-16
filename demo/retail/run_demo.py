@@ -651,6 +651,7 @@ def scene6():
         "of matching; the matching itself is done outside the protocol (RFC 0005)."))
     directory = Directory.in_process(list(P.values()), capability_document)
     agg = Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
+    caps = agg.capability_document()
 
     step("Ana's agent finds Net Rev on the executive dashboard and asks the BI provider about it directly.")
     req = SubGraphRequest(NET_REV_BI)
@@ -660,6 +661,12 @@ def scene6():
     sql = direct["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
     console.print(f"  The dashboard's formula: [yellow]{sql}[/]")
     console.print("  [dim]Nothing in this answer says it is a stale copy of a governed metric.[/]")
+
+    step("The aggregator publishes its own capability document, like any provider. It names the providers it "
+         "aggregates, and promises no more than its weakest source.")
+    console.print(f"  [dim]sourceTier[/] {caps['sourceTier']}   [dim]temporalCompleteness[/] {caps['temporalCompleteness']}   "
+                  f"[dim]supportedRequestHints[/] {', '.join(caps['supportedRequestHints'])}\n"
+                  "  [dim]aggregates[/] " + "; ".join(a['name'] for a in caps['aggregates']))
 
     step("She asks the aggregator instead, with the same id. It asks each provider for its own view, as Ana, "
          "then merges them.")

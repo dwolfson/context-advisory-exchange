@@ -48,6 +48,8 @@ uv run pytest reference/python/tests                # the same scenes as tests
 
 # Serve a demo provider over MCP (stdio) as Ana, a US finance analyst
 CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp semantic
+# ...or the aggregator, which merges what the providers hold (RFC 0005)
+CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp aggregator
 ```
 
 To add it to an MCP host, point the host at that command, with `CXP_PRINCIPAL` set in the
