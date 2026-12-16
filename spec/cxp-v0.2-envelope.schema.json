@@ -69,6 +69,20 @@
     "attestation": {
       "$ref": "#/$defs/GovernanceAttestation"
     },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceEnvelope"
+      },
+      "description": "The envelopes this one was assembled from, when it was derived or aggregated (RFC 0005)."
+    },
+    "overlaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Overlap"
+      },
+      "description": "Disagreements between correlated entities and how each was resolved (RFC 0005)."
+    },
     "subGraph": {
       "$ref": "#/$defs/SubGraph"
     }
@@ -490,6 +504,13 @@
         },
         "facets": {
           "$ref": "#/$defs/DomainFacetsMap"
+        },
+        "alternateIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlternateId"
+          },
+          "description": "Ids the same thing has in other systems (RFC 0005)."
         }
       },
       "additionalProperties": false
@@ -534,6 +555,13 @@
         },
         "facets": {
           "$ref": "#/$defs/DomainFacetsMap"
+        },
+        "alternateIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlternateId"
+          },
+          "description": "Ids the same thing has in other systems (RFC 0005)."
         }
       },
       "additionalProperties": false
@@ -597,6 +625,9 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "assertion": {
+          "$ref": "#/$defs/Assertion"
         }
       },
       "additionalProperties": false
@@ -739,7 +770,9 @@
               "sourceCapabilities",
               "version",
               "supersedes",
-              "hubAsOf"
+              "hubAsOf",
+              "overlaps",
+              "sources"
             ]
           },
           "default": [
@@ -750,6 +783,156 @@
         "value": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AlternateId": {
+      "description": "An identifier the same thing has in another system. See RFC 0005.",
+      "type": "object",
+      "required": [
+        "system",
+        "id"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "description": "The system that issued the id, as a URI or a name the provider's dictionary defines."
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name the thing has in that system."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Assertion": {
+      "description": "Who asserted a relationship and how. Required on sameAs (RFC 0005), optional elsewhere.",
+      "type": "object",
+      "required": [
+        "assertedBy",
+        "method"
+      ],
+      "properties": {
+        "assertedBy": {
+          "type": "string",
+          "description": "The provider, aggregator, matching service or steward that made the assertion."
+        },
+        "method": {
+          "type": "string",
+          "description": "How it was decided: a value from assertionMethods in the vocabulary, or an x_ extension."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The matching rule or decision record, when there is one."
+        },
+        "assertedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SourceEnvelope": {
+      "description": "An envelope this one was built from. Lets a derived or aggregated envelope cite its inputs (RFC 0005).",
+      "type": "object",
+      "required": [
+        "provider",
+        "envelopeId",
+        "fingerprint"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "The source provider's endpoint or id."
+        },
+        "envelopeId": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The source envelope's fingerprint value."
+        },
+        "compiledFor": {
+          "type": "string",
+          "description": "The principal the source envelope was compiled for."
+        }
+      },
+      "additionalProperties": false
+    },
+    "OverlapCandidate": {
+      "type": "object",
+      "required": [
+        "from",
+        "value"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The id of the entity, in its own system, that offered this value."
+        },
+        "provider": {
+          "type": "string"
+        },
+        "value": {
+          "description": "The value that entity has for the attribute."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Overlap": {
+      "description": "Two or more correlated entities disagree about one attribute. Records the candidates and how the disagreement was resolved (RFC 0005).",
+      "type": "object",
+      "required": [
+        "entityId",
+        "attribute",
+        "candidates",
+        "resolution"
+      ],
+      "properties": {
+        "entityId": {
+          "type": "string",
+          "description": "The surviving entity in this envelope's sub-graph."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "A JSON Pointer into that entity, for example /description or /facets/ossie.metric.v1/expression/sql."
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/OverlapCandidate"
+          }
+        },
+        "resolution": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "resolved",
+                "conflict"
+              ],
+              "description": "resolved: one candidate survives and the entity carries its value. conflict: no candidate was chosen; the consumer must not assume either."
+            },
+            "survivorFrom": {
+              "type": "string",
+              "description": "With resolved: the from of the surviving candidate."
+            },
+            "rule": {
+              "type": "string",
+              "description": "The survivorship rule that chose it, or why none could."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

@@ -325,25 +325,72 @@ type GovernanceAttestation struct {
 	KeyID     string `json:"keyId,omitempty"`
 }
 
+// AlternateID is an id the same thing has in another system (RFC 0005).
+type AlternateID struct {
+	System string `json:"system"`
+	ID     string `json:"id"`
+	Name   string `json:"name,omitempty"`
+}
+
+// Assertion says who asserted a relationship and how. Required on sameAs (RFC 0005).
+type Assertion struct {
+	AssertedBy string     `json:"assertedBy"`
+	Method     string     `json:"method"`
+	Rule       string     `json:"rule,omitempty"`
+	AssertedAt *time.Time `json:"assertedAt,omitempty"`
+}
+
+// SourceEnvelope cites an envelope that a derived or aggregated envelope was built from (RFC 0005).
+type SourceEnvelope struct {
+	Provider    string `json:"provider"`
+	EnvelopeID  string `json:"envelopeId"`
+	Fingerprint string `json:"fingerprint"`
+	CompiledFor string `json:"compiledFor,omitempty"`
+}
+
+// OverlapCandidate is one correlated entity's value for an attribute.
+type OverlapCandidate struct {
+	From     string      `json:"from"`
+	Provider string      `json:"provider,omitempty"`
+	Value    interface{} `json:"value"`
+}
+
+// OverlapResolution says whether a survivorship rule chose a candidate.
+type OverlapResolution struct {
+	Status       string `json:"status"`
+	SurvivorFrom string `json:"survivorFrom,omitempty"`
+	Rule         string `json:"rule,omitempty"`
+}
+
+// Overlap records correlated entities that disagree about one attribute (RFC 0005).
+type Overlap struct {
+	EntityID   string             `json:"entityId"`
+	Attribute  string             `json:"attribute"`
+	Candidates []OverlapCandidate `json:"candidates"`
+	Resolution OverlapResolution  `json:"resolution"`
+}
+
 // AnchorNode represents the root conceptual entity (0-hop boundary) of a sub-graph.
 type AnchorNode struct {
-	ID          string                 `json:"id"`
-	Type        string                 `json:"type"`
-	Domain      DomainType             `json:"domain"`
-	Name        string                 `json:"name,omitempty"`
-	Description string                 `json:"description,omitempty"`
-	Facets      map[string]interface{} `json:"facets"`
+	ID           string                 `json:"id"`
+	Type         string                 `json:"type"`
+	Domain       DomainType             `json:"domain"`
+	Name         string                 `json:"name,omitempty"`
+	Description  string                 `json:"description,omitempty"`
+	AlternateIDs []AlternateID          `json:"alternateIds,omitempty"`
+	Facets       map[string]interface{} `json:"facets"`
 }
 
 // GraphEntity represents a node linked within the allocated maxHops traversal budget.
 type GraphEntity struct {
-	ID          string                 `json:"id"`
-	Type        string                 `json:"type"`
-	Domain      DomainType             `json:"domain"`
-	Name        string                 `json:"name,omitempty"`
-	Description string                 `json:"description,omitempty"`
-	HopDistance int                    `json:"hopDistance"`
-	Facets      map[string]interface{} `json:"facets"`
+	ID           string                 `json:"id"`
+	Type         string                 `json:"type"`
+	Domain       DomainType             `json:"domain"`
+	Name         string                 `json:"name,omitempty"`
+	Description  string                 `json:"description,omitempty"`
+	HopDistance  int                    `json:"hopDistance"`
+	AlternateIDs []AlternateID          `json:"alternateIds,omitempty"`
+	Facets       map[string]interface{} `json:"facets"`
 }
 
 // GraphRelationship represents a directed cross-domain or intra-domain edge.
@@ -354,6 +401,7 @@ type GraphRelationship struct {
 	VerificationState VerificationState `json:"verificationState"`
 	Confidence        *float64          `json:"confidence,omitempty"`
 	Annotations       map[string]string `json:"annotations,omitempty"`
+	Assertion         *Assertion        `json:"assertion,omitempty"`
 }
 
 // ProxyContinuationMarker provides a lazy-traversal pointer where a branch was truncated.
@@ -423,6 +471,8 @@ type Envelope struct {
 	Manifest           *HonestyManifest       `json:"manifest,omitempty"`
 	Fingerprint        *Fingerprint           `json:"fingerprint,omitempty"`
 	Attestation        *GovernanceAttestation `json:"attestation,omitempty"`
+	Sources            []SourceEnvelope       `json:"sources,omitempty"`
+	Overlaps           []Overlap              `json:"overlaps,omitempty"`
 	SubGraph           SubGraph               `json:"subGraph"`
 }
 

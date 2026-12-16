@@ -1,0 +1,30 @@
+{
+  "id": "bi",
+  "name": "Wolfpack Dashboards (BI)",
+  "description": "The executive dashboards and the metrics they display, maintained by the Analytics team. Names metrics its own way and holds current state only.",
+  "endpoint": "cxp://bi.wolfpack.example",
+  "idPrefix": "urn:wolfpack:bi:",
+  "sourceCapabilities": {
+    "sourceTier": "Tier2_Catalog",
+    "temporalCompleteness": "current_only",
+    "supportedDomains": [
+      "SemanticMetric",
+      "TechnicalAsset",
+      "AccountabilitySteward"
+    ],
+    "supportedProfiles": [
+      "ossie.metric.v1"
+    ],
+    "supportedPerspectives": [
+      "BusinessConsumer",
+      "TechnicalBuilder",
+      "GovernanceAuditor"
+    ],
+    "supportedRequestHints": [
+      "perspective",
+      "maxHops",
+      "disclosureMode",
+      "budget"
+    ]
+  }
+}

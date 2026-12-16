@@ -119,7 +119,8 @@
     "writtenBy": "Same as producedBy, seen from a dataset that a job writes to.",
     "reads": "The source job reads the target dataset.",
     "mutatedBy": "The target job changes the source in place.",
-    "uses": "A general dependency that none of the other predicates describes."
+    "uses": "A general dependency that none of the other predicates describes.",
+    "sameAs": "The source and target are the same real-world thing, known by different ids in different systems. MUST carry an assertion saying who decided it and how (RFC 0005)."
   },
   "entityTypes": "CXP does not fix entity types (Table, Metric, GlossaryTerm...). A provider SHOULD describe the types it returns in its vocabulary extension.",
   "temporalCompleteness": {
@@ -146,5 +147,15 @@
     "tokens": "Model tokens. Depends on a tokenizer; without an agreed tokenizer the provider estimates (the reference provider uses characters / 4).",
     "characters": "Unicode code points of the canonical (JCS) form.",
     "bytes": "UTF-8 bytes of the canonical (JCS) form."
+  },
+  "assertionMethods": {
+    "exact_key": "The two records share a key both systems trust, such as a registered identifier.",
+    "matching_rule": "A deterministic matching rule linked them; the rule is named in assertion.rule.",
+    "steward_decision": "A person accountable for the data decided they are the same.",
+    "model_inference": "A statistical or machine-learned matcher proposed the link; assertion.rule names the model. Treat it as a candidate until a steward confirms it."
+  },
+  "overlapStatuses": {
+    "resolved": "A survivorship rule chose one candidate. The entity carries that value; the others are listed so the choice can be checked.",
+    "conflict": "No rule could choose. The candidates are listed and the consumer must not assume any one of them."
   }
 }
