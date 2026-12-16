@@ -29,7 +29,7 @@ should not specify how matching is done.
 
 ```mermaid
 flowchart LR
-    A[Agent] -->|"cxp_get_context_subgraph<br/>(caller's identity)"| H[Aggregator<br/>Tier3_NormalizedHub]
+    A[Agent] -->|"cxp_get_context_subgraph<br/>(caller's identity)"| H[Aggregator]
     H -->|same caller| S[Provider A<br/>system of record]
     H -->|same caller| B[Provider B<br/>holds a copy]
     M[(Identity map<br/>steward / matcher / MDM)] -.->|correlations| H
@@ -159,7 +159,7 @@ Fixtures: `valid/ct17_identity_and_overlap.json`, and
   `sameAs`, overlaps resolved or reported, and sources cited.
 * The demo gains a third provider, **Wolfpack Dashboards (BI)**, whose `Net Rev` is a
   copy of Net Revenue that still uses the formula from before the Q3 restatement.
-  Scene 6 asks the hub about `Net Rev` and gets the governed definition, with the stale
+  Scene 6 asks the aggregator about `Net Rev` and gets the governed definition, with the stale
   formula shown as an overlap that lost, and the display name as an open conflict.
 * The Python and Go SDKs gain `AlternateId`, `Assertion`, `SourceEnvelope`,
   `Overlap`, `OverlapCandidate` and `OverlapResolution`.

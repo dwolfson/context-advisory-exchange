@@ -5,7 +5,7 @@ it. Everything here runs on the [reference provider](../reference/python/) and a
 fictional company, so you can read each step and change it.
 
 * **[`retail/`](retail/)**: Wolfpack Outfitters, an outdoor-gear retailer whose context
-  is split across three providers, with a hub that merges what they hold. Its README
+  is split across three providers, with an aggregator that merges what they hold. Its README
   describes the data.
 
 ## Run it in two minutes
@@ -67,14 +67,14 @@ The proofs run from the simplest setup to the hardest:
 | Static content | Envelopes are written ahead of time and checked, with no provider running. | `examples/` and `conformance/fixtures/` |
 | Single source | One provider compiles envelopes on request for a given caller. | Proofs 1, 2, 3 and 5 |
 | Multi-source (federated) | Context is spread across providers and the consumer assembles it. | Proof 4 |
-| Multi-source (aggregated) | A hub correlates copies held under different ids, merges them and serves the result as a provider. | Proof 6 |
+| Multi-source (aggregated) | An aggregator correlates copies held under different ids, merges them and serves the result as a provider. | Proof 6 |
 
 ```mermaid
 flowchart LR
     ST["Static content<br/>pre-written envelopes,<br/>schema + invariants"] --> SS["Single source<br/>one provider compiles<br/>per caller, per request"] --> FD["Multi-source (federated)<br/>consumer assembles<br/>across providers"]
     ST -.- F1["examples/, conformance/fixtures/"]
     SS -.- F2["Proofs 1, 2, 3, 5"]
-    FD --> AG["Multi-source (aggregated)<br/>hub merges copies,<br/>reports overlaps"]
+    FD --> AG["Multi-source (aggregated)<br/>aggregator merges copies,<br/>reports overlaps"]
     FD -.- F3["Proof 4"]
     AG -.- F4["Proof 6"]
 ```
@@ -97,7 +97,7 @@ holds more rights than that person; the envelope's `compiledFor` records both.
 | Wolfpack Data Platform (`lineage`) | `urn:wolfpack:lin:` (datasets, jobs, policies) | Current state only |
 | Wolfpack Dashboards (`bi`) | `urn:wolfpack:bi:` (dashboards and the metrics they show) | Current state only |
 
-Scene 6 adds the **Wolfpack Context Hub** (`aggregator.json`), an aggregator that is not
+Scene 6 adds the **Wolfpack Context Aggregator** (`aggregator.json`), which is not
 authoritative for anything. It asks the providers and merges what they say.
 
 ---
@@ -415,7 +415,7 @@ carries the outcome; how matching is done stays outside the protocol
 sequenceDiagram
     autonumber
     actor Ana
-    participant H as Context Hub (aggregator)
+    participant H as Context Aggregator
     participant Sem as Metrics & Glossary
     participant BI as Dashboards (BI)
     Ana->>H: cxp_get_context_subgraph(bi:metric:net_rev)
@@ -443,7 +443,7 @@ exists. With it, the agent gets the governed definition whichever id it held, se
 stale formula listed as the losing candidate, and is told where no rule could decide.
 
 **Run it.** This is scene 6. Ana asks the BI provider about `Net Rev` directly, then asks
-the hub with the same id, then with the governed id.
+the aggregator with the same id, then with the governed id.
 
 **What to look for.**
 * **`alternateIds`** on the surviving entity list the other ids it is known by.
@@ -456,12 +456,12 @@ the hub with the same id, then with the governed id.
   /facets/ossie.metric.v1/expression/sql  resolved  survivorFrom metric:net_revenue
   /facets/ossie.metric.v1/display_name    conflict  (left out of the entity)
   ```
-* **`sources`** cite both provider envelopes by fingerprint, and the hub reports
+* **`sources`** cite both provider envelopes by fingerprint, and the aggregator reports
   `sourceTier: Tier3_NormalizedHub`.
 * Both ids give the same fingerprint, so the answer does not depend on which id the
   agent held.
-* The hub asks each provider **as Ana**. EU Customer Lifetime Value, which the Metrics
-  provider hides from her, is not found through the hub either.
+* The aggregator asks each provider **as Ana**. EU Customer Lifetime Value, which the Metrics
+  provider hides from her, is not found through the aggregator either.
 * CT-17 checks all of this: `sameAs` without an assertion, a survivor whose value the
   entity does not carry, or a conflict that still shows a value, all fail.
 

@@ -277,7 +277,7 @@ SCENE_POINTS = [
     ("3", "Replay, caching, fingerprints, budgets", "A past answer replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
     ("4", "Federation", "Two providers, one picture; each applies its own policy."),
     ("5", "Discovery over MCP", "A new consumer learns each provider's capabilities and vocabulary, and sees which hints were honoured."),
-    ("6", "Two names for one metric", "A hub links copies held under different ids, says who decided they match, and shows where they disagree and which value won."),
+    ("6", "Two names for one metric", "An aggregator links copies held under different ids, says who decided they match, and shows where they disagree and which value won."),
 ]
 
 
@@ -285,7 +285,7 @@ def intro():
     console.print(Panel(Markdown(
         "# Wolfpack Outfitters: CXP in six scenes\n\n"
         "Wolfpack is a fictional outdoor-gear retailer selling in the US and the EU. Its context lives "
-        "with **three providers that share no database**, and scene 6 adds a hub that merges what they hold. Four people ask for context, one of them through an "
+        "with **three providers that share no database**, and scene 6 adds an aggregator that merges what they hold. Four people ask for context, one of them through an "
         "agent. Each scene makes one point about what CXP adds on top of a plain tool call.\n\n"
         "Each request is shown as the MCP call an agent sends, with the defaults the provider fills in. Each "
         "response is summarised under the envelope's own field names. Run with `--json` to see every response "
@@ -646,11 +646,11 @@ def scene6():
     scene_header(6, "Two names for one metric", (
         "The same thing often lives in several systems under different ids, and the copies drift. Here the BI "
         "team's dashboard shows **Net Rev**, a copy of Net Revenue that still uses the formula from *before* the "
-        "Q3 restatement. A **context hub** (an aggregator) links the two, says who decided they are the same, "
+        "Q3 restatement. A **context aggregator** links the two, says who decided they are the same, "
         "keeps the governed values, and reports every disagreement instead of hiding it. CXP carries the outcome "
         "of matching; the matching itself is done outside the protocol (RFC 0005)."))
     directory = Directory.in_process(list(P.values()), capability_document)
-    hub = Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
+    agg = Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
 
     step("Ana's agent finds Net Rev on the executive dashboard and asks the BI provider about it directly.")
     req = SubGraphRequest(NET_REV_BI)
@@ -661,11 +661,11 @@ def scene6():
     console.print(f"  The dashboard's formula: [yellow]{sql}[/]")
     console.print("  [dim]Nothing in this answer says it is a stale copy of a governed metric.[/]")
 
-    step("She asks the hub instead, with the same id. The hub asks each provider for its own view, as Ana, "
+    step("She asks the aggregator instead, with the same id. It asks each provider for its own view, as Ana, "
          "then merges them.")
-    show_request("user:ana", hub, req, transport="called in process; the hub is a CXP provider like any other")
-    env = hub.get_subgraph(req, caller("user:ana"))
-    show_response(env, title="Response to Ana from the Wolfpack Context Hub", detail=False)
+    show_request("user:ana", agg, req, transport="called in process; the aggregator is a CXP provider like any other")
+    env = agg.get_subgraph(req, caller("user:ana"))
+    show_response(env, title="Response to Ana from the Wolfpack Context Aggregator", detail=False)
 
     same = next(r for r in env["subGraph"]["relationships"] if r["predicate"] == "sameAs")
     a = same["assertion"]
@@ -691,20 +691,20 @@ def scene6():
         t.add_row(o["attribute"], cands, how)
     console.print(t)
 
-    step("Asking the hub with the governed id gives the same answer, whichever id the agent happened to hold.")
-    by_governed = hub.get_subgraph(SubGraphRequest(NET_REVENUE), caller("user:ana"))
+    step("Asking the aggregator with the governed id gives the same answer, whichever id the agent happened to hold.")
+    by_governed = agg.get_subgraph(SubGraphRequest(NET_REVENUE), caller("user:ana"))
     match = by_governed["fingerprint"]["value"] == env["fingerprint"]["value"]
     console.print(f"  fingerprint by {short(NET_REV_BI)}: {env['fingerprint']['value'][:16]}…\n"
                   f"  fingerprint by {short(NET_REVENUE)}: {by_governed['fingerprint']['value'][:16]}…  "
                   + ("[green]same content[/]" if match else "[red]different[/]"))
 
-    step("Ana asks the hub about EU Customer Lifetime Value, which the Metrics provider hides from her.")
+    step("Ana asks the aggregator about EU Customer Lifetime Value, which the Metrics provider hides from her.")
     try:
-        hub.get_subgraph(SubGraphRequest(EU_CLV), caller("user:ana"))
+        agg.get_subgraph(SubGraphRequest(EU_CLV), caller("user:ana"))
         outcome = "[yellow]returned[/]"
     except NotFound:
-        outcome = "[red]not found[/] [dim](the hub asks as Ana, so the provider's policy still holds)[/]"
-    console.print(f"  The hub → {outcome}")
+        outcome = "[red]not found[/] [dim](the aggregator asks as Ana, so the provider's policy still holds)[/]"
+    console.print(f"  The aggregator → {outcome}")
     notice([
         "**One survivor, every name:** the governed metric comes back with `alternateIds`, so an agent holding "
         "the dashboard's id knows what it is looking at. The dashboard's item stays in the graph, linked by `sameAs`.",
@@ -713,7 +713,7 @@ def scene6():
         "**Survivorship, shown:** the governed formula wins by a named rule, and the stale one is still listed. The "
         "display name has no rule, so it is reported as a **conflict** and left out rather than guessed.",
         "**Provenance:** `sources` cites both provider envelopes by fingerprint, so the merged answer can be "
-        "audited against what each provider said. The hub never sees more than the caller may see.",
+        "audited against what each provider said. The aggregator never sees more than the caller may see.",
     ])
 
 

@@ -14,9 +14,9 @@ analyst, cleared for EU personal data), Devon (data engineer) and Priya (privacy
 One usage policy (`policies.json`) guards EU personal data. In Q3, Finance restated Net
 Revenue to exclude gift-card breakage. The BI team's copy, `Net Rev`, was never updated.
 
-The **Context Hub** (`aggregator.json`) is an aggregator. A steward has decided that `Net
+The **Context Aggregator** (`aggregator.json`) assembles what the providers hold. A steward has decided that `Net
 Rev` is the same metric as Net Revenue, and survivorship rules say Metrics & Glossary wins
-on definitions and formulas. The hub serves the merged result as a CXP provider.
+on definitions and formulas. The aggregator serves the merged result as a CXP provider.
 
 ## What is in the data
 
@@ -42,14 +42,14 @@ flowchart LR
         NB -- ownedBy --> AT["Analytics team"]
     end
     NR -. computedFrom .-> RD
-    NR <-. "sameAs (hub, steward decision)" .-> NB
+    NR <-. "sameAs (aggregator, steward decision)" .-> NB
     RR -. computedFrom .-> RT
     CLV -. computedFrom .-> CU
 ```
 
 Solid arrows stay inside one provider. Dotted arrows cross between providers, so a
 provider returns them as continuation markers. The `sameAs` link is not held by any
-provider: the hub adds it from its identity map. ✔ marks an edge verified by lineage, and
+provider: the aggregator adds it from its identity map. ✔ marks an edge verified by lineage, and
 ⚠ marks a declared edge that lineage hasn't confirmed.
 
 ## The six scenes
@@ -61,7 +61,7 @@ provider: the hub adds it from its identity map. ✔ marks an edge verified by l
 | 3. As-of replay and caching | Can we reproduce what an agent was told before the restatement? Is caching safe? | Net Revenue as of 30 Sep (v1) and now (v2); a repeat request is a cache hit; callers with different rights never share a cache entry; the current-only provider says it cannot replay |
 | 4. Federation | Can context spread across providers be assembled? | Net Revenue (semantic) followed across a continuation marker into its pipeline and source tables (lineage) |
 | 5. Discovery and fallback | How does a consumer find the right provider, and what happens when a provider cannot honour part of a request? | Routing by each provider's capability document; an unknown perspective, a question and an unsupported scope key reported in `requestHandling` |
-| 6. Two names for one metric | When two systems hold copies of one thing under different ids, which one does the agent get, and is it told where they disagree? | The hub returns governed Net Revenue for the dashboard's `Net Rev`, with `alternateIds`, an asserted `sameAs`, overlaps (formula resolved, display name in conflict) and both sources |
+| 6. Two names for one metric | When two systems hold copies of one thing under different ids, which one does the agent get, and is it told where they disagree? | The aggregator returns governed Net Revenue for the dashboard's `Net Rev`, with `alternateIds`, an asserted `sameAs`, overlaps (formula resolved, display name in conflict) and both sources |
 
 See [the demo guide](../README.md) for a walk through each proof of concept. Run the walkthrough with `uv run python demo/retail/run_demo.py`. The same scenes are tests in
 `reference/python/tests/test_scenes.py` and `test_aggregator.py`, and every envelope they produce must pass the
@@ -70,7 +70,7 @@ schema and the conformance invariants.
 ## Files
 
 * `federation.json`: which provider is authoritative for which identifiers, and its endpoint.
-* `aggregator.json`: the Context Hub's identity map (correlations with their assertion),
+* `aggregator.json`: the Context Aggregator's identity map (correlations with their assertion),
   which attributes it compares, and its survivorship rules.
 * `principals.json`: the callers. In a real deployment these come from transport authentication.
 * `policies.json`: the shared, machine-checkable form of the usage policy.
