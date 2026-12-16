@@ -24,7 +24,8 @@ Names in `supportedRequestHints` and keys of `requestHandling`. *Echoed at* is t
 | `scope.qualityFloor` | `scope.qualityFloor` | The lowest quality or certification level the caller will accept. | Items below the floor were left out and listed in the honesty manifest. |  |
 | `maxHops` | `constraints.maxHops` | How far to walk from the anchor. The provider's limit is maxHopsLimit in its capability document. | The walk stopped at maxHops and continuation markers show where it stopped. | The provider capped the walk below the request; the note says at what depth. |
 | `asOfTime` | `asOfTime` | Answer as the graph stood at this time. What is possible depends on temporalCompleteness. | Content and relationships are as they were at asOfTime. | Content is historical but relationships are current (as_of_content_only). |
-| `budgetCeilingTokens` | `constraints.budgetCeilingTokens` | The most tokens the caller can spend on the payload. The unit is tokens as estimated by the provider. | The payload was trimmed to fit and dropped items are listed with reason dropped_by_budget. |  |
+| `budget` | `constraints.budget` | The most content the caller can take, as a ceiling in tokens, characters or bytes, measured over the canonical (JCS) form of subGraph. The size used is reported in manifest.budgetUsed. | The returned subGraph fits the ceiling in the requested unit; dropped items are listed with reason dropped_by_budget. | The provider fitted the budget but had to estimate (for example tokens without the requested tokenizer), or the anchor alone is larger than the ceiling and was returned whole; the note says which. |
+| `budgetCeilingTokens` | `constraints.budgetCeilingTokens` | Deprecated alias for budget with unit tokens. | The payload was trimmed to fit and dropped items are listed with reason dropped_by_budget. |  |
 | `disclosureMode` | `constraints.disclosureMode` | How the honesty manifest describes items the caller may not see (see disclosureModes). | Excluded items are described in the requested mode. |  |
 
 ## Hint outcomes
@@ -114,6 +115,16 @@ Values of `disclosureMode` and `supportedDisclosureModes`.
 | `verbose` | Name each excluded item and the reason. |
 | `count_only` | Say how many items were excluded, but not which. |
 | `opaque_filtered` | Say only that something was filtered. |
+
+## Budget units
+
+Values of `budget.unit` and `supportedBudgetUnits`. Size is measured over the RFC 8785 (JCS) canonical form of `subGraph`.
+
+| Name | Meaning |
+| --- | --- |
+| `tokens` | Model tokens. Depends on a tokenizer; without an agreed tokenizer the provider estimates (the reference provider uses characters / 4). |
+| `characters` | Unicode code points of the canonical (JCS) form. |
+| `bytes` | UTF-8 bytes of the canonical (JCS) form. |
 
 ## Provider vocabulary extensions
 

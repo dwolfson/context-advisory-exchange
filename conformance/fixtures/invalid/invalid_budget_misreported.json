@@ -1,0 +1,184 @@
+{
+  "cxpVersion": "0.2.0",
+  "envelopeId": "urn:uuid:105c45ec-4c8e-5714-946e-770e528d83cf",
+  "timestamp": "2026-12-16T12:00:00Z",
+  "asOfTime": "2026-12-16T12:00:00Z",
+  "perspective": "TechnicalBuilder",
+  "compiledFor": {
+    "principal": "user:dev",
+    "roles": [
+      "DataEngineer"
+    ],
+    "authMethod": "demo"
+  },
+  "requestHandling": {
+    "maxHops": {
+      "status": "applied"
+    },
+    "budget": {
+      "status": "applied"
+    }
+  },
+  "sourceCapabilities": {
+    "sourceTier": "Tier2_Catalog",
+    "temporalCompleteness": "current_only",
+    "supportedDomains": [
+      "TechnicalAsset",
+      "ProvenanceLineage",
+      "GovernancePolicy"
+    ],
+    "supportedProfiles": [
+      "odcs.contract.v3",
+      "openlineage.job.v2",
+      "odrl.policy.v2"
+    ],
+    "supportedPerspectives": [
+      "BusinessConsumer",
+      "TechnicalBuilder",
+      "GovernanceAuditor"
+    ],
+    "supportedRequestHints": [
+      "perspective",
+      "maxHops",
+      "scope.locations",
+      "scope.regulatoryRegimes",
+      "disclosureMode",
+      "budget",
+      "budgetCeilingTokens"
+    ]
+  },
+  "constraints": {
+    "maxHops": 2,
+    "disclosureMode": "verbose",
+    "budget": {
+      "ceiling": 1800,
+      "unit": "characters"
+    }
+  },
+  "manifest": {
+    "included": [
+      {
+        "id": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "state": "confirmed_fact"
+      },
+      {
+        "id": "urn:wolfpack:lin:job:build_revenue_daily",
+        "state": "confirmed_fact"
+      },
+      {
+        "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
+        "state": "confirmed_fact"
+      }
+    ],
+    "excluded": [
+      {
+        "id": "urn:wolfpack:lin:dataset:sales.orders_us",
+        "reason": "dropped_by_budget",
+        "disclosure": "verbose"
+      }
+    ],
+    "budgetUsed": {
+      "amount": 1700,
+      "unit": "characters",
+      "method": "exact"
+    }
+  },
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "finance.revenue_daily",
+      "description": "Daily net revenue by region, channel and category. Feeds the Net Revenue metric.",
+      "facets": {
+        "odcs.contract.v3": {
+          "schema": [
+            {
+              "name": "day",
+              "physicalType": "date"
+            },
+            {
+              "name": "region",
+              "physicalType": "varchar(2)"
+            },
+            {
+              "name": "gross_sales",
+              "physicalType": "decimal(18,2)"
+            },
+            {
+              "name": "returns",
+              "physicalType": "decimal(18,2)"
+            },
+            {
+              "name": "discounts",
+              "physicalType": "decimal(18,2)"
+            }
+          ],
+          "sla": {
+            "freshness": "PT6H"
+          }
+        },
+        "connectionString": "snowflake://wolfpack-prod/FINANCE/REVENUE_DAILY"
+      }
+    },
+    "entities": [
+      {
+        "id": "urn:wolfpack:lin:job:build_revenue_daily",
+        "type": "Job",
+        "domain": "ProvenanceLineage",
+        "name": "build_revenue_daily",
+        "hopDistance": 1,
+        "facets": {
+          "openlineage.job.v2": {
+            "namespace": "airflow://wolfpack",
+            "lastRun": {
+              "state": "COMPLETE",
+              "endedAt": "2026-12-16T05:12:00Z"
+            }
+          },
+          "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu"
+        }
+      },
+      {
+        "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
+        "type": "Table",
+        "domain": "TechnicalAsset",
+        "name": "sales.orders_eu",
+        "description": "EU order lines, stored in the Frankfurt region.",
+        "hopDistance": 2,
+        "facets": {
+          "odcs.contract.v3": {
+            "sla": {
+              "freshness": "PT1H"
+            }
+          },
+          "connectionString": "snowflake://wolfpack-eu/SALES/ORDERS_EU"
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "targetId": "urn:wolfpack:lin:job:build_revenue_daily",
+        "predicate": "producedBy",
+        "verificationState": "verifiedByLineage"
+      },
+      {
+        "sourceId": "urn:wolfpack:lin:job:build_revenue_daily",
+        "targetId": "urn:wolfpack:lin:dataset:sales.orders_eu",
+        "predicate": "reads",
+        "verificationState": "verifiedByLineage"
+      }
+    ],
+    "continuationMarkers": []
+  },
+  "fingerprint": {
+    "algorithm": "sha-256",
+    "canonicalization": "jcs",
+    "covers": [
+      "subGraph",
+      "manifest"
+    ],
+    "value": "f12dafa3f57aa8df19e20b6abd171e0b860c392260fe71bc40a6cad1db69af58"
+  }
+}

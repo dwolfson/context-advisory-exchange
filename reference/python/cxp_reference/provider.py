@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, unquote, urlsplit
 
 from cxp_sdk import SPEC_VERSION, CxpEnvelope
+from cxp_sdk.fingerprint import fingerprint, measure
 
 from .policy import AllowAll, Caller, PolicyHook
 from .store import EntityView, FileStore, parse_time
@@ -55,14 +56,14 @@ class SubGraphRequest:
     scope: Optional[Dict[str, Any]] = None
     budgetCeilingTokens: Optional[int] = None
     disclosureMode: Optional[str] = None
+    budget: Optional[Dict[str, Any]] = None  # {ceiling, unit: tokens|characters|bytes, tokenizer?} (RFC 0004)
+
+
+BUDGET_UNITS = ("tokens", "characters", "bytes")
 
 
 def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _estimate_tokens(obj: Any) -> int:
-    return max(1, len(json.dumps(obj, separators=(",", ":"))) // 4)
 
 
 class Provider:
@@ -257,34 +258,52 @@ class Provider:
             entities.append(self._project(views[eid], perspective, depth))
         anchor = self._project(root, perspective, None)
 
-        # budget --------------------------------------------------------------
-        if req.budgetCeilingTokens is not None:
-            if self.supports("budgetCeilingTokens"):
-                spent = _estimate_tokens(anchor)
-                kept = []
-                for ent in entities:
-                    cost = _estimate_tokens(ent)
-                    if spent + cost <= req.budgetCeilingTokens:
+        def assemble_subgraph(ents: List[Dict[str, Any]]) -> Dict[str, Any]:
+            ids = {anchor["id"]} | {e["id"] for e in ents}
+            rels = [
+                self._relationship(r) for r in self.store.relationships
+                if r["sourceId"] in ids and r["targetId"] in ids
+            ]
+            rels += [
+                self._relationship(r) for r in self.store.relationships
+                if (r["sourceId"] in ids and not self.store.owns(r["targetId"]))
+                or (r["targetId"] in ids and not self.store.owns(r["sourceId"]))
+            ]
+            return {
+                "rootAnchor": anchor,
+                "entities": ents,
+                "relationships": rels,
+                "continuationMarkers": [m for m in markers if m["boundaryEntityId"] in ids],
+            }
+
+        # budget (RFC 0004) ---------------------------------------------------
+        budget = req.budget
+        budget_hint = "budget"
+        if budget is None and req.budgetCeilingTokens is not None:
+            budget, budget_hint = {"ceiling": req.budgetCeilingTokens, "unit": "tokens"}, "budgetCeilingTokens"
+        budget_used = None
+        if budget is not None:
+            if self.supports(budget_hint) and budget.get("unit") in BUDGET_UNITS:
+                unit, ceiling = budget["unit"], int(budget["ceiling"])
+                kept: List[Dict[str, Any]] = []
+                for ent in entities:  # already ranked: focus entities first, then nearest
+                    if measure(assemble_subgraph(kept + [ent]), unit) <= ceiling:
                         kept.append(ent)
-                        spent += cost
                     else:
                         excluded.append({"id": ent["id"], "reason": "dropped_by_budget"})
-                handling["budgetCeilingTokens"] = {"status": "applied"}
                 entities = kept
+                used = measure(assemble_subgraph(entities), unit)
+                budget_used = {"amount": used, "unit": unit, "method": "estimated" if unit == "tokens" else "exact"}
+                notes = []
+                if used > ceiling:
+                    notes.append("The anchor alone is larger than the ceiling; it is returned whole.")
+                if unit == "tokens" and budget.get("tokenizer"):
+                    notes.append(f"Tokens are estimated as characters / 4; tokenizer {budget['tokenizer']} is not available.")
+                handling[budget_hint] = {"status": "partially_applied", "note": " ".join(notes)} if notes else {"status": "applied"}
             else:
-                handling["budgetCeilingTokens"] = {"status": "not_supported"}
+                handling[budget_hint] = {"status": "not_supported"}
 
-        included_ids = {anchor["id"]} | {e["id"] for e in entities}
-        relationships = [
-            self._relationship(r) for r in self.store.relationships
-            if r["sourceId"] in included_ids and r["targetId"] in included_ids
-        ]
-        markers = [m for m in markers if m["boundaryEntityId"] in included_ids]
-        relationships += [
-            self._relationship(r) for r in self.store.relationships
-            if (r["sourceId"] in included_ids and not self.store.owns(r["targetId"]))
-            or (r["targetId"] in included_ids and not self.store.owns(r["sourceId"]))
-        ]
+        subgraph = assemble_subgraph(entities)
 
         # disclosure ----------------------------------------------------------
         mode = req.disclosureMode or "verbose"
@@ -327,14 +346,14 @@ class Provider:
         constraints: Dict[str, Any] = {"maxHops": max_hops, "disclosureMode": mode}
         if req.budgetCeilingTokens is not None:
             constraints["budgetCeilingTokens"] = req.budgetCeilingTokens
+        if req.budget is not None:
+            constraints["budget"] = req.budget
         envelope["constraints"] = constraints
         envelope["manifest"] = {"included": included, "excluded": excluded_out}
-        envelope["subGraph"] = {
-            "rootAnchor": anchor,
-            "entities": entities,
-            "relationships": relationships,
-            "continuationMarkers": markers,
-        }
+        if budget_used is not None:
+            envelope["manifest"]["budgetUsed"] = budget_used
+        envelope["subGraph"] = subgraph
+        envelope["fingerprint"] = fingerprint(envelope)
         return envelope
 
     # helpers ---------------------------------------------------------------

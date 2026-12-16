@@ -11,7 +11,61 @@ except ImportError:
     HAS_JSONSCHEMA = False
 
 
+try:
+    import rfc8785
+    HAS_JCS = True
+except ImportError:
+    HAS_JCS = False
+
+import hashlib
+import math
+
 SPEC_VERSION = "0.2.0"
+
+
+def _jcs_size(obj, unit: str) -> int:
+    text = rfc8785.dumps(obj)
+    if unit == "bytes":
+        return len(text)
+    chars = len(text.decode("utf-8"))
+    return chars if unit == "characters" else max(1, math.ceil(chars / 4))
+
+
+def check_fingerprint(envelope: dict) -> list[str]:
+    """CT-15: a fingerprint, when present, is SHA-256 over the JCS form of what it covers."""
+    fp = envelope.get("fingerprint")
+    if fp is None or not HAS_JCS:
+        return []
+    material = {k: envelope[k] for k in fp.get("covers", ["subGraph", "manifest"]) if k in envelope}
+    expected = hashlib.sha256(rfc8785.dumps(material)).hexdigest()
+    if fp.get("value") != expected:
+        return [f"CT-15: fingerprint {str(fp.get('value'))[:12]}... does not match the content it covers (expected {expected[:12]}...)"]
+    return []
+
+
+def check_budget(envelope: dict) -> list[str]:
+    """CT-16: a budget reported as applied is met, in the unit asked for, and exact
+    measurements in characters or bytes can be re-checked."""
+    errors = []
+    budget = envelope.get("constraints", {}).get("budget")
+    used = envelope.get("manifest", {}).get("budgetUsed")
+    status = envelope.get("requestHandling", {}).get("budget", {}).get("status")
+    if budget is None:
+        return errors
+    if status in ("applied", "partially_applied") and used is None:
+        errors.append("CT-16: budget was applied but manifest.budgetUsed is missing")
+        return errors
+    if used is None:
+        return errors
+    if used.get("unit") != budget.get("unit"):
+        errors.append(f"CT-16: budget asked in {budget.get('unit')} but usage reported in {used.get('unit')}")
+    if status == "applied" and used.get("amount", 0) > budget.get("ceiling", 0):
+        errors.append(f"CT-16: budget reported applied but {used.get('amount')} {used.get('unit')} exceeds the ceiling of {budget.get('ceiling')}")
+    if HAS_JCS and used.get("method") == "exact" and used.get("unit") in ("characters", "bytes") and "subGraph" in envelope:
+        actual = _jcs_size(envelope["subGraph"], used["unit"])
+        if actual != used.get("amount"):
+            errors.append(f"CT-16: budgetUsed says {used.get('amount')} {used['unit']} but the subGraph measures {actual}")
+    return errors
 
 
 def _covered(key: str, handling: dict) -> bool:
@@ -198,6 +252,8 @@ def check_invariants(envelope: dict) -> list[str]:
     errors.extend(check_request_handling(envelope))
     errors.extend(check_hint_names(envelope.get("requestHandling", {}), "requestHandling"))
     errors.extend(check_predicates(envelope))
+    errors.extend(check_fingerprint(envelope))
+    errors.extend(check_budget(envelope))
     errors.extend(check_hint_names((caps or {}).get("supportedRequestHints", []), "sourceCapabilities.supportedRequestHints"))
     return errors
 
