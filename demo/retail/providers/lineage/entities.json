@@ -1,0 +1,96 @@
+{
+  "entities": [
+    {
+      "id": "urn:larkspur:lin:dataset:finance.revenue_daily",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "finance.revenue_daily",
+      "description": "Daily net revenue by region, channel and category. Feeds the Net Revenue metric.",
+      "organization": "Finance",
+      "classification": "internal",
+      "facets": {
+        "odcs.contract.v3": {
+          "schema": [
+            { "name": "day", "physicalType": "date" },
+            { "name": "region", "physicalType": "varchar(2)" },
+            { "name": "gross_sales", "physicalType": "decimal(18,2)" },
+            { "name": "returns", "physicalType": "decimal(18,2)" },
+            { "name": "discounts", "physicalType": "decimal(18,2)" }
+          ],
+          "sla": { "freshness": "PT6H" }
+        },
+        "connectionString": "snowflake://larkspur-prod/FINANCE/REVENUE_DAILY"
+      }
+    },
+    {
+      "id": "urn:larkspur:lin:dataset:sales.orders_us",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "sales.orders_us",
+      "description": "US order lines.",
+      "organization": "Sales",
+      "location": "US",
+      "classification": "internal",
+      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://larkspur-prod/SALES/ORDERS_US" }
+    },
+    {
+      "id": "urn:larkspur:lin:dataset:sales.orders_eu",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "sales.orders_eu",
+      "description": "EU order lines, stored in the Frankfurt region.",
+      "organization": "Sales",
+      "location": "EU",
+      "regulatoryRegimes": ["GDPR"],
+      "classification": "internal",
+      "facets": { "odcs.contract.v3": { "sla": { "freshness": "PT1H" } }, "connectionString": "snowflake://larkspur-eu/SALES/ORDERS_EU" }
+    },
+    {
+      "id": "urn:larkspur:lin:dataset:crm.customers_eu",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "crm.customers_eu",
+      "description": "EU customer profiles with contact details and order history.",
+      "organization": "Marketing",
+      "location": "EU",
+      "regulatoryRegimes": ["GDPR"],
+      "classification": "personal",
+      "policies": ["urn:larkspur:lin:policy:eu_personal_data"],
+      "facets": { "odcs.contract.v3": { "schema": [ { "name": "customer_id", "physicalType": "varchar" }, { "name": "email", "physicalType": "varchar", "classification": "personal" } ] }, "connectionString": "postgres://crm-eu.larkspur.internal/crm" }
+    },
+    {
+      "id": "urn:larkspur:lin:dataset:returns.returns",
+      "type": "Table",
+      "domain": "TechnicalAsset",
+      "name": "returns.returns",
+      "description": "Returned units, loaded nightly from the warehouse system.",
+      "organization": "Merchandising",
+      "classification": "internal",
+      "facets": { "connectionString": "snowflake://larkspur-prod/RETURNS/RETURNS" }
+    },
+    {
+      "id": "urn:larkspur:lin:job:build_revenue_daily",
+      "type": "Job",
+      "domain": "ProvenanceLineage",
+      "name": "build_revenue_daily",
+      "organization": "Finance",
+      "classification": "internal",
+      "facets": { "openlineage.job.v2": { "namespace": "airflow://larkspur", "lastRun": { "state": "COMPLETE", "endedAt": "2026-12-16T05:12:00Z" } }, "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu" }
+    },
+    {
+      "id": "urn:larkspur:lin:policy:eu_personal_data",
+      "type": "UsagePolicy",
+      "domain": "GovernancePolicy",
+      "name": "EU personal data",
+      "description": "EU personal data may be used only by people cleared for it, only in the EU, and never to train models.",
+      "organization": "Legal",
+      "classification": "internal",
+      "facets": {
+        "odrl.policy.v2": {
+          "permission": [ { "action": "use", "constraint": [ { "leftOperand": "role", "operator": "isAnyOf", "rightOperand": ["EUDataUser"] }, { "leftOperand": "spatial", "operator": "eq", "rightOperand": "EU" } ] } ],
+          "prohibition": [ { "action": "ai:train" } ]
+        }
+      }
+    }
+  ]
+}

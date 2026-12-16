@@ -35,6 +35,8 @@ context-exchange-protocol/
 ├── sdk/
 │   ├── python/cxp_sdk/                 # Pydantic v2 models, validator & perspective filter
 │   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
+├── reference/python/                   # Reference provider, MCP server and federating consumer
+├── demo/retail/                        # Two-provider retail demo and its five scenes
 ├── conformance/                        # CT-01..CT-12 fixtures and the conformance harness
 ├── examples/                           # Worked envelopes and a Go client example
 ├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
@@ -72,6 +74,7 @@ CXP itself is dependency-free: any catalog, semantic layer, data contract engine
 
 | Implementation | Role | Status |
 |---|---|---|
+| [Reference provider](reference/python/) (this repo) | File-backed Python provider, MCP server and federating consumer used by the [retail demo](demo/retail/) | Working, v0.2 |
 | [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CXP sub-graphs | Reference implementation, in progress |
 
 Building a CXP provider or consumer? Open a pull request to add it here.

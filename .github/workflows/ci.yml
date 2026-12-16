@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install jsonschema pydantic pytest
+        run: pip install jsonschema pydantic pytest "mcp>=2,<3"
       - name: Check JSON files parse
         run: |
           find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 python3 -m json.tool > /dev/null
@@ -29,6 +29,10 @@ jobs:
       - name: Python SDK tests (fixtures parse and round-trip)
         working-directory: sdk/python
         run: python3 -m pytest -q tests
+      - name: Reference provider and demo scenes
+        run: |
+          python3 -m pytest -q reference/python/tests
+          python3 demo/retail/run_demo.py > /dev/null
 
   go:
     name: Go SDK & example
