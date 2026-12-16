@@ -97,8 +97,9 @@ holds more rights than that person; the envelope's `compiledFor` records both.
 ## Proof 1: Grounding plus policy
 
 **What it proves.** When an agent asks about "Net Revenue", it gets the governed
-definition, the current version and why it changed, who owns it, and where the data
-comes from. It doesn't get physical details a business reader shouldn't see.
+definition: which version is current and why it changed, what it means, who owns it, and
+where the data comes from. It doesn't get physical details a business reader shouldn't
+see.
 
 ```mermaid
 sequenceDiagram
@@ -106,43 +107,51 @@ sequenceDiagram
     actor Ana
     participant Agent as Finance copilot
     participant Sem as Metrics & Glossary
-    Ana->>Agent: What is Net Revenue?
     Note over Agent,Sem: Ana is identified by the transport, not by tool arguments
-    Agent->>Sem: cxp_get_context_subgraph(net_revenue)
+    Ana->>Agent: 30 Sep: What was Q3 net revenue?
+    Agent->>Sem: cxp_get_context_subgraph(net_revenue, asOfTime 30 Sep, question)
+    Sem-->>Agent: v1 (includes gift-card breakage)
+    Note over Sem: Finance restates the metric<br/>(recorded 15 Oct, effective 1 Jul)
+    Ana->>Agent: Today: the same question
+    Agent->>Sem: cxp_get_context_subgraph(net_revenue, question)
     Sem->>Sem: pick current version (v2)<br/>check policy, walk 2 hops<br/>strip connection details for BusinessConsumer
-    Sem-->>Agent: envelope: v2 definition + restatement note,<br/>Gross Margin, Finance Controller,<br/>marker to finance.revenue_daily (lineage provider),<br/>compiledFor = Ana via copilot
-    Agent-->>Ana: Answer citing the governed definition and its owner
+    Sem-->>Agent: v2 + restatement reason and date,<br/>glossary term (hasMeaning), owner,<br/>marker to finance.revenue_daily,<br/>compiledFor = Ana via copilot
+    Agent-->>Ana: Answer on v2, noting the restatement
 ```
 
 **Why plain MCP isn't enough.** A catalog tool can return a description. It doesn't say
-which version is current, whether a definition was restated, or what the caller may see.
+which version an answer came from, whether a definition was restated, or what the caller
+may see.
 
 **Run it.** This is scene 1 in `run_demo.py`.
 
 **What to look for.**
+* Each request is shown as the MCP `tools/call` an agent sends, with the defaults the
+  provider fills in (here, perspective from Ana's role, `maxHops` 2, `asOfTime` now).
+* Each response is summarised under the envelope's own field names: `subGraph`,
+  `manifest`, `continuationMarkers`, `requestHandling`, `compiledFor`, `perspective`,
+  `asOfTime` and `fingerprint`.
+* The same question gets **v1** on 30 September and **v2** today, and each response
+  records the version used. A table puts the two side by side:
 ```text
-Net Revenue (SemanticMetric, anchor)
-├── hop 1
-│   ├── Gross Margin % (SemanticMetric)
-│   └── Finance Controller (AccountabilitySteward)
-└── ↪ continues at finance.revenue_daily (external_authority, cxp://lineage.wolfpack.example)
-compiledFor user:ana via agent:finance-copilot
-
-{ "name": "net_revenue", "expression": { "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts)" },
-  "datatype": "Decimal", "ai_context": { "instructions": "Use for reported revenue. Figures before ..." } }
+                        30 September (v1)                       Today (v2)
+  Ossie expression.sql  ... + SUM(giftcard_breakage)            SUM(gross_sales) - SUM(returns) - SUM(discounts)
+  restatement           none                                    Gift-card breakage reclassified to other income,
+                                                                effective 2026-07-01 (Ossie vendor extension WOLFPACK)
 ```
-* The definition is v2, after the restatement. The `ossie.metric.v1` facet is a real
-  [Apache Ossie](https://ossie.apache.org/) Metric object, checked against Ossie's own
-  schema (see [profiles](../profiles/)). `ai_context` tells the agent how to use it.
-* The response says *why* v2 exists. The restatement's reason ("Gift-card breakage
-  reclassified to other income") and effective date (2026-07-01) travel in the Ossie
-  metric's `nonportable_extensions`, under the `WOLFPACK` vendor extension registered in
-  [vendor-extensions.json](retail/vendor-extensions.json). The scene prints them with the
-  formula, the agent guidance, the owner and the glossary meaning.
+* The `ossie.metric.v1` facet is a real [Apache Ossie](https://ossie.apache.org/) Metric
+  object, checked against Ossie's own schema (see [profiles](../profiles/)). The
+  restatement travels in its `nonportable_extensions`, under the `WOLFPACK` vendor
+  extension registered in [vendor-extensions.json](retail/vendor-extensions.json).
+  `ai_context` tells the agent to quote v2 unless it is reproducing an old report.
+* The metric links to its glossary term with `hasMeaning`, and to its owner with `ownedBy`.
 * The physical table belongs to another provider, so the envelope points to it with a
   continuation marker rather than guessing.
 * `compiledFor` records that the envelope was compiled for Ana, through her copilot. It
   holds identity only, never a token.
+* The question comes back as `requestHandling.question: not_supported`, because this
+  provider returns the anchor's neighbourhood whatever the question. Scene 5 covers
+  request handling.
 * For a `BusinessConsumer`, connection strings and raw SQL are removed. Devon, as a
   `TechnicalBuilder`, sees them.
 
@@ -196,8 +205,8 @@ user:ana    asking for no_such_metric: not found (same answer either way)
 
 ## Proof 3: As-of replay, caching, fingerprints and budgets
 
-**What it proves.** You can reproduce what an agent was told before a definition
-changed. Caching is safe because callers with different rights never share a cached
+**What it proves.** What an agent was told can be replayed exactly, even after a
+definition changed. Caching is safe because callers with different rights never share a cached
 answer, and a fingerprint shows when two answers carry the same content. A budget names
 its unit and the envelope says how much it used. A source that can't replay says so.
 
@@ -216,8 +225,6 @@ sequenceDiagram
     Sem->>Cache: same key
     Cache-->>Agent: hit: identical envelope (replay)
     Note over Agent,Sem: Marta gets her own cache entry,<br/>but the same fingerprint: same content
-    Agent->>Sem: net_revenue, now
-    Sem-->>Agent: v2 (restated)
     Agent->>Lin: revenue_daily, asOf 2026-09-30
     Lin-->>Agent: current state, with requestHandling.asOfTime = not_supported
 ```
@@ -226,14 +233,14 @@ sequenceDiagram
 
 **What to look for.**
 ```text
-as of 2026-09-30T00:00:00Z   v1: SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)
-as of now                    v2: SUM(gross_sales) - SUM(returns) - SUM(discounts)
-semantic cache: 1 hit(s), 5 miss(es)
-lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-30T00:00:00Z', ...}
+Ana, repeated:        served from cache yes, identical response yes
+Marta, same request:  served from cache no (her rights differ, so she gets her own entry)
+Same content for both? fingerprint 58aed54362b3… vs 58aed54362b3… → yes
+manifest.budgetUsed   1593 of 1800 characters (exact)
+requestHandling       asOfTime not_supported
 ```
-* Asking as of 30 Sep returns v1, the definition in force before the Q3 restatement.
-  The manifest records the version used.
-* Repeating a request is a cache hit and returns an identical envelope, so the answer
+* Scene 1 showed that asking as of 30 Sep returns v1. Here Ana replays that answer.
+  Repeating a request is a cache hit and returns an identical envelope, so the answer
   replays deterministically.
 * The cache key includes the caller's roles and location. Ana and Marta never share a
   cached entry.
@@ -241,7 +248,7 @@ lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-
   RFC 8785 canonical form of `subGraph` and `manifest`. It identifies content, not the
   caller or the time ([RFC 0004](../spec/rfcs/0004-budget-and-fingerprint.md)).
 * Devon asks with `budget: {ceiling: 1800, unit: characters}`. The envelope reports
-  `manifest.budgetUsed` (1,727 characters, exact) and lists the dataset it dropped with
+  `manifest.budgetUsed` (1,593 characters, exact) and lists the two items it dropped with
   reason `dropped_by_budget`.
 * The lineage provider keeps only current state. It reports `asOfTime` as
   `not_supported` and answers as of now, so the consumer knows the answer isn't a

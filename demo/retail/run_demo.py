@@ -37,6 +37,7 @@ except ImportError:  # pragma: no cover
     sys.exit("This walkthrough needs the 'rich' package. Run `uv sync` from the repository root, then try again.")
 
 from cxp_reference import NotFound, SubGraphRequest  # noqa: E402
+from cxp_reference.provider import DEFAULT_MAX_HOPS  # noqa: E402
 from cxp_reference.consumer import Directory, assemble  # noqa: E402
 from cxp_reference.demo import caller, load_callers, load_providers  # noqa: E402
 from cxp_reference.mcp_server import capability_document  # noqa: E402
@@ -103,63 +104,78 @@ def request_args(req: SubGraphRequest) -> dict:
     return {k: v for k, v in asdict(req).items() if v is not None}
 
 
-def show_request(who, provider, req: SubGraphRequest, *, actor=None, transport="in-process call"):
-    """What the caller sends: the request's arguments. Identity is not one of them."""
-    t = Table(box=None, show_header=False, pad_edge=False)
-    t.add_column(style="dim")
-    t.add_column()
-    for k, v in request_args(req).items():
-        t.add_row(k, json.dumps(v) if isinstance(v, (dict, list)) else str(v))
-    ident = ", then ".join(f"{NAMES.get(w, w)} ({w})" for w in ([who] if isinstance(who, str) else who))
+def show_request(who, provider, req: SubGraphRequest, *, actor=None,
+                 transport="called in process here; the same call goes over MCP in scene 5"):
+    """The request exactly as an agent sends it (an MCP tools/call), plus the defaults the provider fills in."""
+    whos = [who] if isinstance(who, str) else who
+    first = load_callers()[whos[0]]
+    defaults = []
+    if req.perspective is None:
+        defaults.append(f"perspective = {first.default_perspective} [dim](the caller's default; each caller gets their own)[/]"
+                        if len(whos) > 1 else f"perspective = {first.default_perspective} [dim](the caller's default)[/]")
+    if req.maxHops is None:
+        defaults.append(f"maxHops = {DEFAULT_MAX_HOPS} [dim](provider default)[/]")
+    if req.asOfTime is None:
+        defaults.append("asOfTime = now")
+    if req.disclosureMode is None:
+        defaults.append("disclosureMode = verbose")
+    ident = ", then ".join(f"{NAMES.get(w, w)} ({w})" for w in whos)
     if actor:
         ident += f", acting through {actor}"
-    parts = [Text.from_markup(f"[dim]to[/] {provider.store.provider['name']} [dim]over[/] {transport}"), t,
-             Text.from_markup(f"[dim]identity (from the transport, not the arguments):[/] {ident}")]
-    if SHOW_JSON:
-        parts.append(Syntax(json.dumps(request_args(req), indent=2), "json", theme="ansi_dark", word_wrap=True))
+    parts = [
+        Text.from_markup(f"[dim]to[/] {provider.store.provider['name']} [dim]({transport})[/]\n"
+                         "[bold]tools/call[/] cxp_get_context_subgraph [dim]with arguments:[/]"),
+        Syntax(json.dumps(request_args(req), indent=2), "json", theme="ansi_dark", word_wrap=True),
+        Text.from_markup("[dim]not sent, so the provider applies:[/] " + ("; ".join(defaults) if defaults else "nothing")),
+        Text.from_markup(f"[dim]caller (from the transport's authentication, never an argument):[/] {ident}"),
+    ]
     console.print(Panel(Group(*parts), title="Request", title_align="left", border_style="cyan", box=box.ROUNDED))
 
 
-def summarize(env) -> list:
-    """A few plain sentences saying what came back, so no one has to read the JSON."""
+def summarize(env) -> Table:
+    """The response at a glance, labelled with the envelope's own field names."""
     sg, man = env["subGraph"], env["manifest"]
     root = sg["rootAnchor"]
+    t = Table(box=None, show_header=False, pad_edge=False)
+    t.add_column(style="dim", no_wrap=True)
+    t.add_column()
     version = next((i.get("version") for i in man["included"] if i["id"] == root["id"]), None)
-    lines = [f"About [bold]{root.get('name', short(root['id']))}[/] ({root['type']}"
-             + (f", version {version}" if version else "") + ")."]
+    t.add_row("subGraph.rootAnchor", f"[bold]{root.get('name', short(root['id']))}[/] ({root['type']}"
+              + (f", version {version}" if version else "") + ")")
     if sg["entities"]:
         hops = max(e["hopDistance"] for e in sg["entities"])
-        n = len(sg["entities"])
-        lines.append(f"{n} related item{'s' if n > 1 else ''} within {hops} hop{'s' if hops > 1 else ''}: "
-                     + ", ".join(e.get("name", short(e["id"])) for e in sg["entities"]) + ".")
+        t.add_row("subGraph.entities", f"{len(sg['entities'])} within {hops} hop{'s' if hops > 1 else ''}: "
+                  + ", ".join(e.get("name", short(e["id"])) for e in sg["entities"]))
     else:
-        lines.append("No related items.")
+        t.add_row("subGraph.entities", "none")
     excluded = man["excluded"]
     if excluded:
         by_reason = {}
         for x in excluded:
             by_reason.setdefault(x["reason"], []).append(short(x["id"]) if "id" in x else f"{x.get('count', 1)} unnamed")
-        lines.append("[red]Left out:[/] " + "; ".join(f"{', '.join(v)} ({r})" for r, v in by_reason.items()) + ".")
+        t.add_row("manifest.excluded", "[red]" + "; ".join(f"{', '.join(v)} ({r})" for r, v in by_reason.items()) + "[/]")
     elif env["constraints"]["disclosureMode"] == "opaque_filtered":
-        lines.append("Left out: [dim]not reported (opaque_filtered)[/].")
+        t.add_row("manifest.excluded", "[dim]not reported (opaque_filtered)[/]")
     else:
-        lines.append("Left out: nothing.")
+        t.add_row("manifest.excluded", "nothing")
     for m in sg.get("continuationMarkers", []):
-        lines.append(f"[yellow]Continues at[/] {short(m['targetStubId'])} ({m['reasonTruncated']}).")
+        t.add_row("continuationMarkers", f"[yellow]{short(m['targetStubId'])}[/] ({m['reasonTruncated']})")
     used = man.get("budgetUsed")
     if used:
         ceiling = env["constraints"].get("budget", {}).get("ceiling")
-        lines.append(f"Budget: used {used['amount']}" + (f" of {ceiling}" if ceiling else "")
-                     + f" {used['unit']} ({used['method']}).")
+        t.add_row("manifest.budgetUsed", f"{used['amount']}" + (f" of {ceiling}" if ceiling else "")
+                  + f" {used['unit']} ({used['method']})")
     off = [f"{h} {o['status']}" for h, o in env.get("requestHandling", {}).items() if o["status"] != "applied"]
     if off:
-        lines.append("[magenta]Not fully honoured:[/] " + ", ".join(off) + ".")
+        t.add_row("requestHandling", "[magenta]" + ", ".join(off) + "[/]")
     cf = env["compiledFor"]
-    lines.append(f"Built for {NAMES.get(cf['principal'], cf['principal'])}"
-                 + (f" through {cf['actor']}" if "actor" in cf else "")
-                 + f", perspective {env['perspective']}, as of {env['asOfTime']}"
-                 + (f"; fingerprint {env['fingerprint']['value'][:12]}…" if "fingerprint" in env else "") + ".")
-    return lines
+    t.add_row("compiledFor", f"{NAMES.get(cf['principal'], cf['principal'])} ({cf['principal']})"
+              + (f" via {cf['actor']}" if "actor" in cf else "") + f", authMethod {cf['authMethod']}")
+    t.add_row("perspective", env["perspective"])
+    t.add_row("asOfTime", env["asOfTime"])
+    if "fingerprint" in env:
+        t.add_row("fingerprint", f"{env['fingerprint']['algorithm']} {env['fingerprint']['value'][:16]}…")
+    return t
 
 
 def envelope_tree(env) -> Tree:
@@ -212,7 +228,7 @@ def handling_table(env) -> Table:
 
 def show_response(env, *, title: str, detail=True, handling=False, manifest=True):
     """Every response gets a summary. The tree and tables follow when detail is wanted; --json adds the body."""
-    parts = [Text.from_markup("\n".join(f"• {line}" for line in summarize(env)))]
+    parts = [summarize(env)]
     if detail:
         parts += [Text(""), envelope_tree(env)]
         if manifest:
@@ -241,9 +257,9 @@ CAST = [
     ("user:priya", "4"),
 ]
 SCENE_POINTS = [
-    ("1", "Grounding plus policy", "The governed definition, its restatement and its meaning, shaped for the caller's perspective."),
+    ("1", "Grounding plus policy", "The governed definition before and after a restatement, with its meaning, shaped for the caller's perspective."),
     ("2", "Honest exclusions", "Same request, different rights: each caller is told what was left out."),
-    ("3", "Replay, caching, fingerprints, budgets", "What an agent was told before the restatement, replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
+    ("3", "Replay, caching, fingerprints, budgets", "A past answer replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
     ("4", "Federation", "Two providers, one picture; each applies its own policy."),
     ("5", "Discovery over MCP", "A new consumer learns each provider's capabilities and vocabulary, and sees which hints were honoured."),
 ]
@@ -255,8 +271,9 @@ def intro():
         "Wolfpack is a fictional outdoor-gear retailer selling in the US and the EU. Its context lives "
         "with **two providers that share no database**. Four people ask for context, one of them through an "
         "agent. Each scene makes one point about what CXP adds on top of a plain tool call.\n\n"
-        "Every request shows its arguments; every response shows a short summary. Run with `--json` to see "
-        "each request and response body in full."),
+        "Each request is shown as the MCP call an agent sends, with the defaults the provider fills in. Each "
+        "response is summarised under the envelope's own field names. Run with `--json` to see every response "
+        "body in full."),
         border_style="bright_blue", box=box.DOUBLE))
     callers = load_callers()
     people = Table(title="Who is asking", box=box.ROUNDED, title_justify="left")
@@ -290,29 +307,49 @@ def intro():
 # ---------------------------------------------------------------- scenes
 def scene1():
     scene_header(1, "Grounding plus policy", (
-        "An agent asking about **Net Revenue** gets the *governed* definition: the current version, why it "
-        "changed, what it means, who owns it, and where its data comes from. It does not get physical details "
-        "a business reader should not see. A plain catalog tool returns a description; it cannot say which "
-        "version is current or what this caller may see."))
-    req = SubGraphRequest(NET_REVENUE)
-    step("Ana's finance copilot asks the Metrics & Glossary provider about Net Revenue, on Ana's behalf.")
-    show_request("user:ana", SEM, req, actor="agent:finance-copilot")
-    env = SEM.get_subgraph(req, caller("user:ana", "agent:finance-copilot"))
-    show_response(env, title="Response to Ana's copilot")
+        "An agent asking about **Net Revenue** gets the *governed* definition: which version is current, why "
+        "it changed, what it means, who owns it, and where its data comes from. It does not get physical "
+        "details a business reader should not see. A plain catalog tool returns a description; it cannot say "
+        "which version an answer came from or what this caller may see."))
+    question = {"text": "What was Wolfpack's net revenue for Q3 2026?"}
+    sept = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z", question=question)
+    step("30 September: Ana's finance copilot asks about Net Revenue while preparing the Q3 close.")
+    show_request("user:ana", SEM, sept, actor="agent:finance-copilot")
+    before = SEM.get_subgraph(sept, caller("user:ana", "agent:finance-copilot"))
+    show_response(before, title="Response on 30 September", detail=False)
+
+    step("Today: the copilot asks the same question again. In between, Finance restated the metric.")
+    now = SubGraphRequest(NET_REVENUE, question=question)
+    show_request("user:ana", SEM, now, actor="agent:finance-copilot")
+    env = SEM.get_subgraph(now, caller("user:ana", "agent:finance-copilot"))
+    show_response(env, title="Response today")
+
+    def version(e):
+        return next(i["version"] for i in e["manifest"]["included"] if i["id"] == NET_REVENUE)
+
+    def sql(e):
+        return e["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
+
+    vendor, rs = restatement_of(env)
+    t = Table(box=box.SIMPLE_HEAD, title="The restatement, as the two responses show it", title_justify="left")
+    t.add_column("")
+    t.add_column(f"30 September (v{version(before)})")
+    t.add_column(f"Today (v{version(env)})")
+    t.add_row("[dim]definition[/]", before["subGraph"]["rootAnchor"]["description"],
+              env["subGraph"]["rootAnchor"]["description"])
+    t.add_row("[dim]Ossie expression.sql[/]",
+              sql(before).replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"), sql(env))
+    t.add_row("[dim]restatement[/]", "[dim]none[/]",
+              f"[yellow]{rs['reason']}[/], effective {rs['effective']} [dim](Ossie vendor extension {vendor})[/]"
+              if rs else "[dim]none[/]")
+    console.print(t)
 
     root = env["subGraph"]["rootAnchor"]
     m = root["facets"]["ossie.metric.v1"]
-    vendor, rs = restatement_of(env)
-    version = next(i["version"] for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)
     d = Table(box=None, show_header=False, pad_edge=False)
     d.add_column(style="dim")
     d.add_column()
-    d.add_row("definition", f"v{version}: {root['description']}")
-    d.add_row("formula (Ossie expression.sql)", m["expression"]["sql"])
-    if rs:
-        d.add_row("restated", f"[yellow]{rs['reason']}[/], effective {rs['effective']} "
-                  f"[dim](Ossie nonportable_extensions, vendor {vendor})[/]")
-    d.add_row("guidance for the agent (ai_context)", m["ai_context"]["instructions"])
+    d.add_row("use", m["ai_context"]["instructions"])
     for r in (r for r in env["subGraph"]["relationships"] if r["sourceId"] == NET_REVENUE):
         if r["predicate"] == "hasMeaning":
             term = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
@@ -320,17 +357,15 @@ def scene1():
         if r["predicate"] == "ownedBy":
             owner = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
             d.add_row("owner (ownedBy →)", owner.get("name", short(owner["id"])))
-    console.print(Panel(d, title="What the copilot can now tell Ana", title_align="left",
+    console.print(Panel(d, title="What else the copilot can now tell Ana", title_align="left",
                         border_style="white", box=box.ROUNDED))
 
     step("The physical table behind it, asked for by Ana (business reader) and by Devon (data engineer).")
-    breq = SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer")
-    ereq = SubGraphRequest(REVENUE_DAILY, perspective="TechnicalBuilder")
-    biz = LIN.get_subgraph(breq, caller("user:ana"))
-    eng = LIN.get_subgraph(ereq, caller("user:dev"))
+    biz = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), caller("user:ana"))
+    eng = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="TechnicalBuilder"), caller("user:dev"))
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("Caller")
-    t.add_column("Perspective")
+    t.add_column("perspective")
     t.add_column("connectionString in finance.revenue_daily?")
     for who, e in (("Ana", biz), ("Devon", eng)):
         has = "connectionString" in e["subGraph"]["rootAnchor"]["facets"]
@@ -340,13 +375,15 @@ def scene1():
         show_response(biz, title="Response to Ana (BusinessConsumer)", detail=False)
         show_response(eng, title="Response to Devon (TechnicalBuilder)", detail=False)
     notice([
-        "The answer is **v2**, after the Q3 restatement, and it says *why*: the reason and effective date travel "
-        "in the Ossie metric's vendor extension, alongside the formula and the agent guidance.",
-        "The definition travels as a real **Apache Ossie Metric**, not a CXP-specific format, and links to its "
-        "**glossary term** with `hasMeaning`, so the agent gets the business meaning as well as the formula.",
+        "The same question gets **v1** on 30 September and **v2** today, and each response records the version "
+        "it used. Anyone checking the Q3 close can see it was built on v1; an agent quoting Q3 revenue today uses v2.",
+        "The response says *why* v2 exists: the restatement's reason and effective date travel in the Ossie metric's "
+        "vendor extension, next to the formula and the agent guidance (`ai_context`).",
+        "The definition is a real **Apache Ossie Metric**, not a CXP-specific format, and links to its **glossary "
+        "term** with `hasMeaning`, so the agent gets the business meaning as well as the formula.",
         "The physical table belongs to the other provider, so the response **points to it** with a continuation "
         "marker instead of guessing.",
-        "`compiledFor` records that the response was built for Ana through her copilot: identity, never a token.",
+        "`compiledFor` records that each response was compiled for Ana through her copilot: identity, never a token.",
         "Perspective shapes the answer: `BusinessConsumer` strips connection strings; `TechnicalBuilder` keeps them.",
     ])
 
@@ -391,27 +428,13 @@ def scene2():
 
 def scene3():
     scene_header(3, "As-of replay, caching, fingerprints and budgets", (
-        "You can reproduce what an agent was told **before** a definition changed. Caching is safe because "
+        "What an agent was told can be **replayed exactly**, even after a definition changed. Caching is safe because "
         "callers with different rights never share a cached answer, and a fingerprint shows when two answers "
         "carry the same content. Budgets state their unit. A source that cannot replay says so."))
-    step("Ana asks for Net Revenue as of 30 September (before the restatement was recorded), then as of now.")
+    step("Scene 1 showed that Net Revenue was v1 on 30 September. Ana replays that answer, twice, "
+         "and Marta asks the same.")
     sept = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z")
-    show_request("user:ana", SEM, sept)
-    t = Table(box=box.SIMPLE_HEAD)
-    t.add_column("As of")
-    t.add_column("Version")
-    t.add_column("Ossie expression.sql")
-    t.add_column("Restatement carried")
-    for as_of in ("2026-09-30T00:00:00Z", None):
-        env = SEM.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime=as_of), caller("user:ana"))
-        v = next(i for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)["version"]
-        f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
-        _, rs = restatement_of(env)
-        t.add_row(as_of or "now", f"v{v}", f.replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"),
-                  f"{rs['reason']} (effective {rs['effective']})" if rs else "[dim]none yet[/]")
-    console.print(t)
-
-    step("The same 30 September request again from Ana, and once from Marta.")
+    show_request(["user:ana", "user:marta"], SEM, sept)
 
     def cached(who):
         hits = SEM.cache_hits
@@ -442,8 +465,6 @@ def scene3():
     env = LIN.get_subgraph(lreq, caller("user:ana"))
     show_response(env, title="Response from a current-state-only source", handling=True, manifest=False)
     notice([
-        "As of 30 September the agent gets **v1**, the definition in force then, with no restatement; the "
-        "manifest records the version used.",
         "A repeated request is a cache hit and returns an **identical** response: replay is deterministic. The "
         "cache key includes the caller's rights, so Ana and Marta never share an entry.",
         "The **fingerprint** (SHA-256 over the canonical JSON of the content) is the same for Ana and Marta because "
@@ -481,12 +502,12 @@ def scene4():
 
     step("Devon asks where Net Revenue comes from. The consumer starts at the provider that owns it and "
          "follows its marker to the other one.")
-    show_request("user:dev", SEM, SubGraphRequest(NET_REVENUE), transport="federating consumer")
+    show_request("user:dev", SEM, SubGraphRequest(NET_REVENUE), transport="sent by a federating consumer")
     show_assembly("user:dev", NET_REVENUE)
 
     step("Priya, the privacy officer, audits EU Customer Lifetime Value. It is built from EU personal data, "
          "which both providers protect.")
-    show_request("user:priya", SEM, SubGraphRequest(EU_CLV), transport="federating consumer")
+    show_request("user:priya", SEM, SubGraphRequest(EU_CLV), transport="sent by a federating consumer")
     show_assembly("user:priya", EU_CLV)
     try:
         assemble(directory, EU_CLV, caller("user:ana"))
@@ -585,7 +606,7 @@ async def _scene5():
             question={"text": "Is EU revenue complete for Q3?"},
             scope={"locations": ["EU"], "organizations": ["Finance"]},
         )
-        show_request("user:marta", LIN, req, transport="MCP tool cxp_get_context_subgraph")
+        show_request("user:marta", LIN, req, transport="over MCP")
         _, session = directory.entry_for_anchor(REVENUE_DAILY)
         env = await call_subgraph(session, REVENUE_DAILY, perspective=req.perspective, question=req.question,
                                   scope=req.scope)
