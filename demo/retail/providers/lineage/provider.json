@@ -29,6 +29,7 @@
       "scope.locations",
       "scope.regulatoryRegimes",
       "disclosureMode",
+      "budget",
       "budgetCeilingTokens"
     ]
   }

@@ -122,6 +122,22 @@
         "capabilities/invalid/invalid_temporal_term.json",
         "invalid/invalid_unknown_predicate.json"
       ]
+    },
+    {
+      "id": "CT-15",
+      "name": "Fingerprint Matches Content",
+      "fixture": "valid/ct15_ct16_fingerprint_and_budget.json",
+      "negativeFixtures": [
+        "invalid/invalid_fingerprint_mismatch.json"
+      ]
+    },
+    {
+      "id": "CT-16",
+      "name": "Budget Honoured in the Requested Unit",
+      "fixture": "valid/ct15_ct16_fingerprint_and_budget.json",
+      "negativeFixtures": [
+        "invalid/invalid_budget_misreported.json"
+      ]
     }
   ]
 }

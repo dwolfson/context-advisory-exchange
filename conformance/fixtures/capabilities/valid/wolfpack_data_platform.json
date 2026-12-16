@@ -23,6 +23,7 @@
     "scope.locations",
     "scope.regulatoryRegimes",
     "disclosureMode",
+    "budget",
     "budgetCeilingTokens"
   ],
   "supportedProfiles": [
@@ -50,5 +51,11 @@
     "verbose",
     "count_only",
     "opaque_filtered"
-  ]
+  ],
+  "supportedBudgetUnits": [
+    "tokens",
+    "characters",
+    "bytes"
+  ],
+  "fingerprints": true
 }

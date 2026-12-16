@@ -158,7 +158,8 @@ def show_envelope(env, *, title: str, handling=False, manifest=True):
     who = cf["principal"] + (f" via {cf['actor']}" if "actor" in cf else "")
     parts.append(Text.from_markup(
         f"\n[dim]perspective[/] {env['perspective']}   [dim]asOfTime[/] {env['asOfTime']}   "
-        f"[dim]compiledFor[/] {who} [dim]({cf['authMethod']})[/]"))
+        f"[dim]compiledFor[/] {who} [dim]({cf['authMethod']})[/]"
+        + (f"   [dim]fingerprint[/] {env['fingerprint']['value'][:12]}…" if "fingerprint" in env else "")))
     if manifest:
         parts += [Text(""), manifest_table(env)]
     if handling and env.get("requestHandling"):
@@ -274,9 +275,10 @@ def scene2():
 
 
 def scene3():
-    scene_header(3, "As-of replay and caching", (
+    scene_header(3, "As-of replay, caching, fingerprints and budgets", (
         "You can reproduce what an agent was told **before** a definition changed. Caching is safe because "
-        "callers with different rights never share a cached answer. A source that cannot replay says so."))
+        "callers with different rights never share a cached answer, and a fingerprint shows when two answers "
+        "carry the same content. Budgets state their unit. A source that cannot replay says so."))
     step("Ana asks for Net Revenue as of 30 September (before the restatement), then as of now.")
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("As of")
@@ -303,8 +305,20 @@ def scene3():
     yes, no = "[green]yes[/]", "[yellow]no[/]"
     console.print(f"  Ana, repeated:        served from cache {yes if hit else no}, identical envelope "
                   f"{yes if first == again else no}")
+    marta_env, _ = cached("user:marta")
     console.print(f"  Marta, same request:  served from cache {yes if marta_hit else no} "
                   "[dim](her rights differ, so she gets her own entry)[/]")
+    same = marta_env["fingerprint"]["value"] == first["fingerprint"]["value"]
+    console.print(f"  Same content for both? fingerprint {first['fingerprint']['value'][:12]}… vs "
+                  f"{marta_env['fingerprint']['value'][:12]}… → {yes if same else no}")
+
+    step("A budget in a stated unit: Devon's agent can take 1,800 characters of the Data Platform's graph.")
+    env = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, maxHops=2, budget={"ceiling": 1800, "unit": "characters"}),
+                           caller("user:dev"))
+    used = env["manifest"]["budgetUsed"]
+    dropped = [short(x["id"]) for x in env["manifest"]["excluded"] if x.get("reason") == "dropped_by_budget"]
+    console.print(f"  used [bold]{used['amount']}[/] of 1800 {used['unit']} ({used['method']}), "
+                  f"dropped by budget: [yellow]{', '.join(dropped) or 'nothing'}[/]")
 
     step("Ana asks the Data Platform for a table as of 30 September.")
     env = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, asOfTime="2026-09-30T00:00:00Z"), caller("user:ana"))
@@ -313,6 +327,8 @@ def scene3():
         "As of 30 September the agent gets **v1**, the definition in force then, and the manifest records the version used.",
         "A repeated request is a cache hit and returns an **identical** envelope: replay is deterministic.",
         "The cache key includes the caller's roles and location, so callers with different rights never share an entry.",
+        "The **fingerprint** (SHA-256 over the canonical JSON of the content) is the same for Ana and Marta because they were told the same thing. It identifies content, not the caller or the time, so agents and caches can tell whether two answers really differ.",
+        "A **budget** names its unit (tokens, characters or bytes). The envelope reports how much it used and what it dropped; characters and bytes are exact and can be re-checked.",
         "The Data Platform keeps no history. It **says so** (`asOfTime: not_supported`) and answers as of now, so the agent knows it is not a replay.",
     ])
 

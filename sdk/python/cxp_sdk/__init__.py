@@ -7,6 +7,9 @@ from .models import (
     ExcludedItem,
     DisclosureMode,
     Constraints,
+    Budget,
+    BudgetUsage,
+    Fingerprint,
     AnchorNode,
     CxpEnvelope,
     DomainType,
@@ -28,6 +31,9 @@ from .models import (
 )
 
 __all__ = [
+    "Budget",
+    "BudgetUsage",
+    "Fingerprint",
     "TemporalCompleteness",
     "SourceTier",
     "SourceCapabilities",

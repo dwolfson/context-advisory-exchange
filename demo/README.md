@@ -179,11 +179,12 @@ user:ana    asking for no_such_metric: not found (same answer either way)
 
 ---
 
-## Proof 3: As-of replay and caching
+## Proof 3: As-of replay, caching, fingerprints and budgets
 
 **What it proves.** You can reproduce what an agent was told before a definition
 changed. Caching is safe because callers with different rights never share a cached
-answer. A source that can't replay says so.
+answer, and a fingerprint shows when two answers carry the same content. A budget names
+its unit and the envelope says how much it used. A source that can't replay says so.
 
 ```mermaid
 sequenceDiagram
@@ -199,6 +200,7 @@ sequenceDiagram
     Agent->>Sem: same request again
     Sem->>Cache: same key
     Cache-->>Agent: hit: identical envelope (replay)
+    Note over Agent,Sem: Marta gets her own cache entry,<br/>but the same fingerprint: same content
     Agent->>Sem: net_revenue, now
     Sem-->>Agent: v2 (restated)
     Agent->>Lin: revenue_daily, asOf 2026-09-30
@@ -220,11 +222,17 @@ lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-
   replays deterministically.
 * The cache key includes the caller's roles and location. Ana and Marta never share a
   cached entry.
+* Ana and Marta get the same **fingerprint** for the same 30 Sep answer: SHA-256 over the
+  RFC 8785 canonical form of `subGraph` and `manifest`. It identifies content, not the
+  caller or the time ([RFC 0004](../spec/rfcs/0004-budget-and-fingerprint.md)).
+* Devon asks with `budget: {ceiling: 1800, unit: characters}`. The envelope reports
+  `manifest.budgetUsed` (1,727 characters, exact) and lists the dataset it dropped with
+  reason `dropped_by_budget`.
 * The lineage provider keeps only current state. It reports `asOfTime` as
   `not_supported` and answers as of now, so the consumer knows the answer isn't a
   replay.
 
-**Tests.** `test_scene3_*`.
+**Tests.** `test_scene3_*` and `reference/python/tests/test_budget_fingerprint.py`.
 
 ---
 
