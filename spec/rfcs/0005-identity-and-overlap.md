@@ -130,7 +130,7 @@ consumers that produce context: anything derived can cite its inputs the same wa
   aggregate. An aggregator never widens access.
 * The response for any member id returns the same survivor, so the answer does not
   depend on which id the agent happened to hold.
-* The aggregator reports `sourceTier: Tier3_NormalizedHub`.
+* The aggregator reports `sourceTier: Tier3_Aggregator`.
 * The fingerprint `covers` list may now include `overlaps` and `sources`. An aggregator
   that reports overlaps should cover them, so two aggregates only match when they
   resolved the same disagreements the same way.
