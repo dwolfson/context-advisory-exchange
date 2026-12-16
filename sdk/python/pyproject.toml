@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cxp-sdk"
+version = "0.2.0.dev0"
+description = "Pydantic models and helpers for Context Exchange Protocol (CXP) envelopes."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2"]
+
+[tool.setuptools]
+packages = ["cxp_sdk"]

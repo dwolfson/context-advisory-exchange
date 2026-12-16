@@ -39,13 +39,13 @@ flowchart TD
 ## Try it
 
 ```bash
-pip install pydantic jsonschema pytest "mcp>=2,<3"
-python3 demo/retail/run_demo.py                     # the five demo scenes
-python3 -m pytest -q reference/python/tests         # the same scenes as tests
+# from the repository root
+uv sync                                             # one-time setup
+uv run python demo/retail/run_demo.py               # the five demo scenes
+uv run pytest reference/python/tests                # the same scenes as tests
 
 # Serve a demo provider over MCP (stdio) as Ana, a US finance analyst
-cd reference/python
-CXP_PRINCIPAL=user:ana PYTHONPATH=.:../../sdk/python python3 -m cxp_reference.mcp_server semantic
+CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp semantic
 ```
 
 To add it to an MCP host, point the host at that command, with `CXP_PRINCIPAL` set in the
