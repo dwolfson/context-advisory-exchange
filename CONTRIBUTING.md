@@ -25,6 +25,8 @@ git commit -s -m "Your message"
 
 This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that you wrote the change or otherwise have the right to submit it under the project's license.
 
+Pull requests prepared by the Claude assistant are the one exception: they are squash-merged by a maintainer on GitHub with sign-off on web-based commits enabled, so the merged commit carries that maintainer's `Signed-off-by`.
+
 ## Pull request process
 
 1. For anything beyond a small fix, open an issue first so the approach can be discussed.
