@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.2.0",
+  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "provider": {
+    "id": "clinical-context",
+    "name": "Example clinical context service",
+    "description": "Shows extensions: a provider-defined perspective, an x_ scope key and an x_ profile."
+  },
+  "endpoint": "https://context.example.org/cxp",
+  "authority": {
+    "idPrefixes": [
+      "urn:example:clinical:"
+    ]
+  },
+  "supportedPerspectives": [
+    "BusinessConsumer",
+    "GovernanceAuditor",
+    "urn:example:perspective:ClinicalReviewer"
+  ],
+  "supportedRequestHints": [
+    "perspective",
+    "question",
+    "scope.locations",
+    "scope.regulatoryRegimes",
+    "scope.x_careSetting",
+    "maxHops",
+    "asOfTime",
+    "disclosureMode"
+  ],
+  "supportedProfiles": [
+    "odrl.policy.v2",
+    "x_example.consent.v1"
+  ],
+  "supportedDomains": [
+    "SemanticMetric",
+    "GovernancePolicy",
+    "AccountabilitySteward"
+  ],
+  "supportedDisclosureModes": [
+    "count_only",
+    "opaque_filtered"
+  ],
+  "temporalCompleteness": "bi_temporal",
+  "sourceTier": "Tier3_NormalizedHub",
+  "maxHopsLimit": 5,
+  "mimeType": "application/vnd.cxp.subgraph+json"
+}

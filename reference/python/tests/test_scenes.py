@@ -120,7 +120,7 @@ def test_scene3_current_only_source_says_so(providers, who, conformant):
 
 # Scene 4: federation across two providers ---------------------------------------
 def test_scene4_federation_assembles_semantics_and_lineage(providers, who, conformant):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     result = assemble(directory, NET_REVENUE, who("user:dev"), max_hops=2)
     for env in result.envelopes:
         conformant(env)
@@ -133,7 +133,7 @@ def test_scene4_federation_assembles_semantics_and_lineage(providers, who, confo
 
 
 def test_scene4_federation_respects_each_providers_policy(providers, who):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     priya = assemble(directory, EU_CLV, who("user:priya"), max_hops=1)
     assert CUSTOMERS_EU in priya.entities
     # The semantic provider does not decide for the lineage provider: the marker is
@@ -143,7 +143,7 @@ def test_scene4_federation_respects_each_providers_policy(providers, who):
 
 # Scene 5: discovery and fallback ------------------------------------------------
 def test_scene5_discovery_routes_by_authority(providers):
-    directory = Directory(list(providers.values()), capability_document)
+    directory = Directory.in_process(list(providers.values()), capability_document)
     assert directory.for_anchor(NET_REVENUE) is providers["semantic"]
     assert directory.for_anchor(ORDERS_EU) is providers["lineage"]
     assert directory.for_anchor("urn:other:thing") is None

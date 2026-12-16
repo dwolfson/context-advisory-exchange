@@ -9,7 +9,7 @@ so the honesty manifest and requestHandling of every source stay visible."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .policy import Caller
 from .provider import Provider, SubGraphRequest
@@ -27,22 +27,39 @@ class Assembled:
 
 
 class Directory:
-    """Providers known to the consumer, keyed by their capability documents. In a real
-    deployment the documents come from an MCP registry entry or an A2A Agent Card."""
+    """Providers known to the consumer, each with the capability document it published.
 
-    def __init__(self, providers: List[Provider], capability_doc: Callable[[Provider], Dict[str, Any]]):
-        self.entries = [(capability_doc(p), p) for p in providers]
+    Routing uses only the documents: an anchor goes to the provider whose
+    authority.idPrefixes match it, and a continuation URI goes to the provider whose
+    endpoint it starts with. A handle is whatever the consumer calls the provider
+    through: an in-process Provider here, or an MCP client session (see discovery.py)."""
 
-    def for_anchor(self, entity_id: str) -> Optional[Provider]:
-        for doc, p in self.entries:
+    def __init__(self, entries: List[Tuple[Dict[str, Any], Any]]):
+        self.entries = list(entries)
+
+    @classmethod
+    def in_process(cls, providers: List[Provider],
+                   capability_doc: Callable[[Provider], Dict[str, Any]]) -> "Directory":
+        """Build a directory without a transport, for tests and the federation scene."""
+        return cls([(capability_doc(p), p) for p in providers])
+
+    def documents(self) -> List[Dict[str, Any]]:
+        return [doc for doc, _ in self.entries]
+
+    def entry_for_anchor(self, entity_id: str) -> Optional[Tuple[Dict[str, Any], Any]]:
+        for doc, handle in self.entries:
             if any(entity_id.startswith(prefix) for prefix in doc["authority"]["idPrefixes"]):
-                return p
+                return doc, handle
         return None
 
-    def for_uri(self, uri: str) -> Optional[Provider]:
-        for doc, p in self.entries:
+    def for_anchor(self, entity_id: str) -> Optional[Any]:
+        entry = self.entry_for_anchor(entity_id)
+        return entry[1] if entry else None
+
+    def for_uri(self, uri: str) -> Optional[Any]:
+        for doc, handle in self.entries:
             if uri.startswith(doc["endpoint"] + "/"):
-                return p
+                return handle
         return None
 
 

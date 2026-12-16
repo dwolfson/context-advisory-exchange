@@ -32,11 +32,12 @@ def conformant():
     import json
 
     import jsonschema
-    from cxp_conform import check_invariants, check_profiles, load_profile_validators
+    from cxp_conform import check_invariants, check_profiles, load_profile_validators, load_vocabulary
 
     schema = json.loads((REPO / "spec" / "cxp-v0.2-envelope.schema.json").read_text())
     validator = jsonschema.Draft202012Validator(schema)
     profiles = load_profile_validators(REPO)
+    load_vocabulary(REPO)
 
     def check(env):
         errors = [e.message for e in validator.iter_errors(env)] + check_invariants(env) + check_profiles(env, profiles)

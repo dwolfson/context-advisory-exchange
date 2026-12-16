@@ -109,12 +109,21 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
     return server
 
 
+VOCABULARY = "https://specs.odpi.org/cxp/v0.2/vocabulary"
+DISCLOSURE_MODES = ["verbose", "count_only", "opaque_filtered"]
+
+
 def capability_document(provider: Provider) -> Dict[str, Any]:
-    """The CXP block a provider publishes for discovery (MCP server card / A2A Agent Card extension)."""
+    """The capability document this provider publishes (spec/cxp-v0.2-capabilities.schema.json).
+
+    The provider is responsible for it. This server serves it as the MCP resource
+    cxp://capabilities; an A2A agent would carry the same object as the params of the
+    CXP extension in its Agent Card. Every name in it is defined in the CXP vocabulary."""
     p = provider.store.provider
     caps = p["sourceCapabilities"]
-    return {
+    doc: Dict[str, Any] = {
         "specVersion": "0.2.0",
+        "vocabulary": VOCABULARY,
         "provider": {"id": p["id"], "name": p["name"]},
         "endpoint": p["endpoint"],
         "authority": {"idPrefixes": [p["idPrefix"]]},
@@ -126,6 +135,13 @@ def capability_document(provider: Provider) -> Dict[str, Any]:
         "maxHopsLimit": 8,
         "mimeType": MIME,
     }
+    if "description" in p:
+        doc["provider"]["description"] = p["description"]
+    if "sourceTier" in caps:
+        doc["sourceTier"] = caps["sourceTier"]
+    if "disclosureMode" in doc["supportedRequestHints"]:
+        doc["supportedDisclosureModes"] = list(DISCLOSURE_MODES)
+    return doc
 
 
 def main(argv=None) -> None:

@@ -292,10 +292,11 @@ another. A protocol that assumes one source fails at the first real deployment.
 
 ---
 
-## Proof 5: Discovery and fallback
+## Proof 5: Discovery over MCP
 
-**What it proves.** A consumer can find the right provider for an item, and can tell
-which parts of its request a provider honoured.
+**What it proves.** A consumer that has never seen a provider can learn what it can do,
+understand every term it uses, route an item to it, and tell which parts of a request it
+honoured. Everything in this scene goes over MCP.
 
 ```mermaid
 sequenceDiagram
@@ -303,36 +304,58 @@ sequenceDiagram
     participant C as Consumer
     participant Sem as Metrics & Glossary
     participant Lin as Data Platform
+    participant V as CXP vocabulary + schema
     C->>Sem: read cxp://capabilities
-    Sem-->>C: authority urn:wolfpack:sem:, hints incl. asOfTime
+    Sem-->>C: capability document
     C->>Lin: read cxp://capabilities
-    Lin-->>C: authority urn:wolfpack:lin:, current state only
-    Note over C: route revenue_daily to Data Platform by id prefix
-    C->>Lin: revenue_daily, perspective ClinicalReviewer,<br/>question, scope {locations EU, organizations Finance}
-    Lin-->>C: envelope + requestHandling:<br/>perspective not_supported (fell back to BusinessConsumer)<br/>scope.locations applied, scope.organizations not_supported<br/>question not_supported
+    Lin-->>C: capability document
+    C->>V: check each document against the schema,<br/>look up every name in the vocabulary
+    Note over C: Data Platform is current_only,<br/>so asOfTime will not be honoured
+    Note over C: route revenue_daily to Data Platform<br/>by authority urn:wolfpack:lin:
+    C->>Lin: cxp_get_context_subgraph(revenue_daily,<br/>perspective ClinicalReviewer, question, scope, asOfTime)
+    Lin-->>C: envelope + requestHandling:<br/>asOfTime not_supported, perspective not_supported (fell back),<br/>scope.locations applied, scope.organizations not_supported
 ```
 
 **Run it.** This is scene 5.
 
 **What to look for.**
-* Each provider publishes a **capability document**. Over MCP it is the
-  `cxp://capabilities` resource. The same block can go in an MCP Registry entry or an
-  A2A Agent Card. The document lists the provider's authority (id prefixes),
-  perspectives, the request hints it supports, profiles and temporal completeness. The
-  consumer routes each anchor by authority, so no CXP-specific registry is needed.
-* A request with an unknown perspective, a question and a scope key the provider can't
-  act on gets an honest `requestHandling` report:
+* **Where the document comes from.** Each provider is responsible for publishing its own
+  capability document. Over MCP it is the `cxp://capabilities` resource; in A2A it is the
+  `params` of the CXP extension in the Agent Card. The consumer reads it over the same
+  connection it will call tools on. See [RFC 0003](../spec/rfcs/0003-capability-document.md).
+* **How to read it.** The document has a schema
+  ([cxp-v0.2-capabilities.schema.json](../spec/cxp-v0.2-capabilities.schema.json)) and
+  every name in its lists is defined in the CXP vocabulary
+  ([VOCABULARY.md](../spec/VOCABULARY.md)): request hints, perspectives, domains,
+  temporal completeness, source tiers, disclosure modes. Profile keys come from
+  [profiles/registry.json](../profiles/registry.json). A name that is not defined must
+  start with `x_`, so a consumer can always tell a standard term from an extension. The
+  scene prints each hint with its meaning from the vocabulary.
+
+```mermaid
+flowchart LR
+    D["Capability document<br/>(published by the provider)"] --> S["Schema<br/>shape and closed lists"]
+    D --> V["Vocabulary<br/>what each name means"]
+    D --> R["Profile registry<br/>which standard each facet carries"]
+    S & V & R --> C{"Consumer decides:<br/>call it? with which hints?"}
+```
+
+* **Routing.** The consumer routes each anchor by the `authority.idPrefixes` in the
+  documents, so no CXP-specific registry is needed.
+* **The document predicts the answer.** The Data Platform says `current_only`, and the
+  envelope reports `asOfTime` as `not_supported` instead of quietly answering for today:
   ```json
+  "asOfTime":            { "status": "not_supported", "requested": "2026-09-30T00:00:00Z",
+                           "note": "This source holds current state only; the answer reflects now." },
   "perspective":         { "status": "not_supported", "requested": "urn:example:perspective:ClinicalReviewer",
                            "note": "Unknown perspective; fell back to BusinessConsumer." },
   "scope.locations":     { "status": "applied" },
-  "scope.organizations": { "status": "not_supported" },
-  "question":            { "status": "not_supported", "note": "This source returns the anchor's neighbourhood regardless of the question." }
+  "scope.organizations": { "status": "not_supported" }
   ```
-* A provider can't claim to have applied a hint it doesn't declare. The conformance
-  suite checks this (CT-11).
+* A provider can't claim to have applied a hint it doesn't declare (CT-11), and can't use
+  a name outside the vocabulary unless it starts with `x_` (CT-14).
 
-**Tests.** `test_scene5_*`.
+**Tests.** `test_scene5_*` and `reference/python/tests/test_discovery.py`.
 
 ---
 
