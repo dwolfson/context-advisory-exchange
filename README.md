@@ -45,7 +45,19 @@ context-exchange-protocol/
 
 ---
 
-## Quickstart (Python SDK)
+## Quickstart
+
+The Python parts of the repository (SDK, reference provider, demo, conformance) form one
+[uv](https://docs.astral.sh/uv/) workspace:
+
+```bash
+uv sync                                          # create .venv with everything
+uv run pytest                                    # all Python tests
+uv run python conformance/cli/cxp_conform.py     # conformance suite
+uv run python demo/retail/run_demo.py            # the five proofs of concept (see demo/)
+```
+
+### Using the Python SDK
 
 ```python
 import json

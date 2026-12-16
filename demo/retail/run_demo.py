@@ -3,8 +3,8 @@
 # Copyright Contributors to the Context Exchange Protocol project.
 """Walk through the five Wolfpack demo scenes and print what each caller gets.
 
-    pip install pydantic jsonschema
-    python3 demo/retail/run_demo.py
+    uv sync
+    uv run python demo/retail/run_demo.py
 """
 import json
 import sys
