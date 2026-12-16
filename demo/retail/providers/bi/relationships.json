@@ -1,0 +1,6 @@
+{
+  "relationships": [
+    { "sourceId": "urn:wolfpack:bi:dashboard:exec_revenue", "targetId": "urn:wolfpack:bi:metric:net_rev", "predicate": "uses", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:bi:metric:net_rev", "targetId": "urn:wolfpack:bi:team:analytics", "predicate": "ownedBy", "verificationState": "declaredDependency" }
+  ]
+}

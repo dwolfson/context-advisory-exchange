@@ -75,6 +75,27 @@
       },
       "additionalProperties": false
     },
+    "aggregates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "endpoint"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Present when this service is an aggregator (RFC 0005): the providers it assembles answers from. Its authority.idPrefixes then name the ids it can answer for, not ids it owns; the providers listed here remain authoritative for them."
+    },
     "supportedPerspectives": {
       "type": "array",
       "minItems": 1,
@@ -154,6 +175,7 @@
       "enum": [
         "Tier1_File",
         "Tier2_Catalog",
+        "Tier3_Aggregator",
         "Tier3_NormalizedHub"
       ]
     },

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the Context Exchange Protocol project.
-"""Load the Wolfpack retail demo: two providers, shared principals and policies."""
+"""Load the Wolfpack retail demo: three providers, shared principals and policies."""
 from __future__ import annotations
 
 import json

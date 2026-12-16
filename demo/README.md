@@ -5,7 +5,8 @@ it. Everything here runs on the [reference provider](../reference/python/) and a
 fictional company, so you can read each step and change it.
 
 * **[`retail/`](retail/)**: Wolfpack Outfitters, an outdoor-gear retailer whose context
-  is split across two providers. Its README describes the data.
+  is split across three providers, with an aggregator that merges what they hold. Its README
+  describes the data.
 
 ## Run it in two minutes
 
@@ -13,7 +14,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Pytho
 
 ```bash
 uv sync                                      # one-time: creates .venv with everything needed
-uv run python demo/retail/run_demo.py        # all five proofs of concept, a page at a time (q to stop)
+uv run python demo/retail/run_demo.py        # all six proofs of concept, a page at a time (q to stop)
 uv run python demo/retail/run_demo.py --lines 60          # longer pages (default about 40 lines)
 uv run python demo/retail/run_demo.py --scene 2 --json    # one scene, with full request and response bodies
 uv run python demo/retail/run_demo.py --no-pause          # straight through, no paging or pauses
@@ -66,20 +67,23 @@ The proofs run from the simplest setup to the hardest:
 | Static content | Envelopes are written ahead of time and checked, with no provider running. | `examples/` and `conformance/fixtures/` |
 | Single source | One provider compiles envelopes on request for a given caller. | Proofs 1, 2, 3 and 5 |
 | Multi-source (federated) | Context is spread across providers and the consumer assembles it. | Proof 4 |
+| Multi-source (aggregated) | An aggregator correlates copies held under different ids, merges them and serves the result as a provider. | Proof 6 |
 
 ```mermaid
 flowchart LR
     ST["Static content<br/>pre-written envelopes,<br/>schema + invariants"] --> SS["Single source<br/>one provider compiles<br/>per caller, per request"] --> FD["Multi-source (federated)<br/>consumer assembles<br/>across providers"]
     ST -.- F1["examples/, conformance/fixtures/"]
     SS -.- F2["Proofs 1, 2, 3, 5"]
+    FD --> AG["Multi-source (aggregated)<br/>aggregator merges copies,<br/>reports overlaps"]
     FD -.- F3["Proof 4"]
+    AG -.- F4["Proof 6"]
 ```
 
 ### The cast
 
 | Caller | Roles | Location | Default perspective | Appears in scenes |
 | :--- | :--- | :--- | :--- | :--- |
-| Ana | FinanceAnalyst | US | BusinessConsumer | 1 (through her finance copilot), 2, 3, 4 |
+| Ana | FinanceAnalyst | US | BusinessConsumer | 1 (through her finance copilot), 2, 3, 4, 6 |
 | Marta | FinanceAnalyst, EUDataUser | EU | BusinessConsumer | 2, 3, 5 |
 | Devon | DataEngineer | US | TechnicalBuilder | 1, 3, 4 |
 | Priya | PrivacyOfficer, EUDataUser | EU | GovernanceAuditor | 4 |
@@ -91,14 +95,19 @@ holds more rights than that person; the envelope's `compiledFor` records both.
 | :--- | :--- | :--- |
 | Wolfpack Metrics & Glossary (`semantic`) | `urn:wolfpack:sem:` (metrics, stewards) | Keeps every published version |
 | Wolfpack Data Platform (`lineage`) | `urn:wolfpack:lin:` (datasets, jobs, policies) | Current state only |
+| Wolfpack Dashboards (`bi`) | `urn:wolfpack:bi:` (dashboards and the metrics they show) | Current state only |
+
+Scene 6 adds the **Wolfpack Context Aggregator** (`aggregator.json`), which is not
+authoritative for anything. It asks the providers and merges what they say.
 
 ---
 
 ## Proof 1: Grounding plus policy
 
 **What it proves.** When an agent asks about "Net Revenue", it gets the governed
-definition, the current version and why it changed, who owns it, and where the data
-comes from. It doesn't get physical details a business reader shouldn't see.
+definition: which version is current and why it changed, what it means, who owns it, and
+where the data comes from. It doesn't get physical details a business reader shouldn't
+see.
 
 ```mermaid
 sequenceDiagram
@@ -106,43 +115,51 @@ sequenceDiagram
     actor Ana
     participant Agent as Finance copilot
     participant Sem as Metrics & Glossary
-    Ana->>Agent: What is Net Revenue?
     Note over Agent,Sem: Ana is identified by the transport, not by tool arguments
-    Agent->>Sem: cxp_get_context_subgraph(net_revenue)
+    Ana->>Agent: 30 Sep: What was Q3 net revenue?
+    Agent->>Sem: cxp_get_context_subgraph(net_revenue, asOfTime 30 Sep, question)
+    Sem-->>Agent: v1 (includes gift-card breakage)
+    Note over Sem: Finance restates the metric<br/>(recorded 15 Oct, effective 1 Jul)
+    Ana->>Agent: Today: the same question
+    Agent->>Sem: cxp_get_context_subgraph(net_revenue, question)
     Sem->>Sem: pick current version (v2)<br/>check policy, walk 2 hops<br/>strip connection details for BusinessConsumer
-    Sem-->>Agent: envelope: v2 definition + restatement note,<br/>Gross Margin, Finance Controller,<br/>marker to finance.revenue_daily (lineage provider),<br/>compiledFor = Ana via copilot
-    Agent-->>Ana: Answer citing the governed definition and its owner
+    Sem-->>Agent: v2 + restatement reason and date,<br/>glossary term (hasMeaning), owner,<br/>marker to finance.revenue_daily,<br/>compiledFor = Ana via copilot
+    Agent-->>Ana: Answer on v2, noting the restatement
 ```
 
 **Why plain MCP isn't enough.** A catalog tool can return a description. It doesn't say
-which version is current, whether a definition was restated, or what the caller may see.
+which version an answer came from, whether a definition was restated, or what the caller
+may see.
 
 **Run it.** This is scene 1 in `run_demo.py`.
 
 **What to look for.**
+* Each request is shown as the MCP `tools/call` an agent sends, with the defaults the
+  provider fills in (here, perspective from Ana's role, `maxHops` 2, `asOfTime` now).
+* Each response is summarised under the envelope's own field names: `subGraph`,
+  `manifest`, `continuationMarkers`, `requestHandling`, `compiledFor`, `perspective`,
+  `asOfTime` and `fingerprint`.
+* The same question gets **v1** on 30 September and **v2** today, and each response
+  records the version used. A table puts the two side by side:
 ```text
-Net Revenue (SemanticMetric, anchor)
-├── hop 1
-│   ├── Gross Margin % (SemanticMetric)
-│   └── Finance Controller (AccountabilitySteward)
-└── ↪ continues at finance.revenue_daily (external_authority, cxp://lineage.wolfpack.example)
-compiledFor user:ana via agent:finance-copilot
-
-{ "name": "net_revenue", "expression": { "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts)" },
-  "datatype": "Decimal", "ai_context": { "instructions": "Use for reported revenue. Figures before ..." } }
+                        30 September (v1)                       Today (v2)
+  Ossie expression.sql  ... + SUM(giftcard_breakage)            SUM(gross_sales) - SUM(returns) - SUM(discounts)
+  restatement           none                                    Gift-card breakage reclassified to other income,
+                                                                effective 2026-07-01 (Ossie vendor extension WOLFPACK)
 ```
-* The definition is v2, after the restatement. The `ossie.metric.v1` facet is a real
-  [Apache Ossie](https://ossie.apache.org/) Metric object, checked against Ossie's own
-  schema (see [profiles](../profiles/)). `ai_context` tells the agent how to use it.
-* The response says *why* v2 exists. The restatement's reason ("Gift-card breakage
-  reclassified to other income") and effective date (2026-07-01) travel in the Ossie
-  metric's `nonportable_extensions`, under the `WOLFPACK` vendor extension registered in
-  [vendor-extensions.json](retail/vendor-extensions.json). The scene prints them with the
-  formula, the agent guidance, the owner and the glossary meaning.
+* The `ossie.metric.v1` facet is a real [Apache Ossie](https://ossie.apache.org/) Metric
+  object, checked against Ossie's own schema (see [profiles](../profiles/)). The
+  restatement travels in its `nonportable_extensions`, under the `WOLFPACK` vendor
+  extension registered in [vendor-extensions.json](retail/vendor-extensions.json).
+  `ai_context` tells the agent to quote v2 unless it is reproducing an old report.
+* The metric links to its glossary term with `hasMeaning`, and to its owner with `ownedBy`.
 * The physical table belongs to another provider, so the envelope points to it with a
   continuation marker rather than guessing.
 * `compiledFor` records that the envelope was compiled for Ana, through her copilot. It
   holds identity only, never a token.
+* The question comes back as `requestHandling.question: not_supported`, because this
+  provider returns the anchor's neighbourhood whatever the question. Scene 5 covers
+  request handling.
 * For a `BusinessConsumer`, connection strings and raw SQL are removed. Devon, as a
   `TechnicalBuilder`, sees them.
 
@@ -196,8 +213,8 @@ user:ana    asking for no_such_metric: not found (same answer either way)
 
 ## Proof 3: As-of replay, caching, fingerprints and budgets
 
-**What it proves.** You can reproduce what an agent was told before a definition
-changed. Caching is safe because callers with different rights never share a cached
+**What it proves.** What an agent was told can be replayed exactly, even after a
+definition changed. Caching is safe because callers with different rights never share a cached
 answer, and a fingerprint shows when two answers carry the same content. A budget names
 its unit and the envelope says how much it used. A source that can't replay says so.
 
@@ -216,8 +233,6 @@ sequenceDiagram
     Sem->>Cache: same key
     Cache-->>Agent: hit: identical envelope (replay)
     Note over Agent,Sem: Marta gets her own cache entry,<br/>but the same fingerprint: same content
-    Agent->>Sem: net_revenue, now
-    Sem-->>Agent: v2 (restated)
     Agent->>Lin: revenue_daily, asOf 2026-09-30
     Lin-->>Agent: current state, with requestHandling.asOfTime = not_supported
 ```
@@ -226,14 +241,14 @@ sequenceDiagram
 
 **What to look for.**
 ```text
-as of 2026-09-30T00:00:00Z   v1: SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)
-as of now                    v2: SUM(gross_sales) - SUM(returns) - SUM(discounts)
-semantic cache: 1 hit(s), 5 miss(es)
-lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-30T00:00:00Z', ...}
+Ana, repeated:        served from cache yes, identical response yes
+Marta, same request:  served from cache no (her rights differ, so she gets her own entry)
+Same content for both? fingerprint 58aed54362b3… vs 58aed54362b3… → yes
+manifest.budgetUsed   1593 of 1800 characters (exact)
+requestHandling       asOfTime not_supported
 ```
-* Asking as of 30 Sep returns v1, the definition in force before the Q3 restatement.
-  The manifest records the version used.
-* Repeating a request is a cache hit and returns an identical envelope, so the answer
+* Scene 1 showed that asking as of 30 Sep returns v1. Here Ana replays that answer.
+  Repeating a request is a cache hit and returns an identical envelope, so the answer
   replays deterministically.
 * The cache key includes the caller's roles and location. Ana and Marta never share a
   cached entry.
@@ -241,7 +256,7 @@ lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-
   RFC 8785 canonical form of `subGraph` and `manifest`. It identifies content, not the
   caller or the time ([RFC 0004](../spec/rfcs/0004-budget-and-fingerprint.md)).
 * Devon asks with `budget: {ceiling: 1800, unit: characters}`. The envelope reports
-  `manifest.budgetUsed` (1,727 characters, exact) and lists the dataset it dropped with
+  `manifest.budgetUsed` (1,593 characters, exact) and lists the two items it dropped with
   reason `dropped_by_budget`.
 * The lineage provider keeps only current state. It reports `asOfTime` as
   `not_supported` and answers as of now, so the consumer knows the answer isn't a
@@ -388,6 +403,75 @@ flowchart LR
 
 ---
 
+## Proof 6: Two names for one metric
+
+**What it proves.** The same thing is often held by several systems under different ids,
+and the copies drift. An aggregator can link the copies, say who decided they are the
+same, keep the governed values, and report each disagreement and how it was settled. CXP
+carries the outcome; how matching is done stays outside the protocol
+([RFC 0005](../spec/rfcs/0005-identity-and-overlap.md)).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Ana
+    participant H as Context Aggregator
+    participant Sem as Metrics & Glossary
+    participant BI as Dashboards (BI)
+    Ana->>H: cxp_get_context_subgraph(bi:metric:net_rev)
+    Note over H: identity map: net_rev sameAs net_revenue<br/>(steward decision DQ-142)
+    H->>Sem: net_revenue, as Ana
+    Sem-->>H: governed metric (v2, restated)
+    H->>BI: net_rev, as Ana
+    BI-->>H: dashboard copy (pre-restatement formula)
+    Note over H: survivorship rules: Metrics & Glossary<br/>wins description and formula
+    H-->>Ana: survivor + alternateIds, sameAs + assertion,<br/>overlaps (2 resolved, 1 conflict), sources
+```
+
+```mermaid
+flowchart LR
+    NR["Net Revenue<br/>urn:wolfpack:sem:metric:net_revenue<br/>alternateIds: bi:metric:net_rev"]
+    NB["Net Rev<br/>urn:wolfpack:bi:metric:net_rev"]
+    D["Executive revenue dashboard"] -- uses --> NB
+    NR -- "sameAs<br/>assertedBy finance_controller<br/>method steward_decision" --> NB
+    O[["overlaps<br/>description: resolved (semantic)<br/>expression.sql: resolved (semantic)<br/>display_name: conflict, left out"]] -.- NR
+```
+
+**Why it matters.** Without this, an agent that finds the dashboard's `Net Rev` quotes the
+formula from before the restatement, with nothing to say that a governed definition
+exists. With it, the agent gets the governed definition whichever id it held, sees the
+stale formula listed as the losing candidate, and is told where no rule could decide.
+
+**Run it.** This is scene 6. Ana asks the BI provider about `Net Rev` directly, then asks
+the aggregator with the same id, then with the governed id.
+
+**What to look for.**
+* **`alternateIds`** on the surviving entity list the other ids it is known by.
+* **`sameAs`** links the survivor to the dashboard's item, with an `assertion`: who
+  decided (`assertedBy`), how (`method`, from the vocabulary's `assertionMethods`), the
+  decision record and when.
+* **`overlaps`** list each attribute where the copies disagree:
+  ```text
+  /description                            resolved  survivorFrom metric:net_revenue
+  /facets/ossie.metric.v1/expression/sql  resolved  survivorFrom metric:net_revenue
+  /facets/ossie.metric.v1/display_name    conflict  (left out of the entity)
+  ```
+* The aggregator publishes its own capability document: `sourceTier: Tier3_Aggregator`,
+  an `aggregates` list naming its providers, and no more history or hints than its weakest
+  source (`current_only`, because the dashboards keep no history).
+* **`sources`** cite both provider envelopes by fingerprint, and the aggregator reports
+  `sourceTier: Tier3_Aggregator`.
+* Both ids give the same fingerprint, so the answer does not depend on which id the
+  agent held.
+* The aggregator asks each provider **as Ana**. EU Customer Lifetime Value, which the Metrics
+  provider hides from her, is not found through the aggregator either.
+* CT-17 checks all of this: `sameAs` without an assertion, a survivor whose value the
+  entity does not carry, or a conflict that still shows a value, all fail.
+
+**Tests.** `reference/python/tests/test_aggregator.py`.
+
+---
+
 ## Use the demo from an MCP host
 
 Each provider runs as an MCP server over stdio. Over stdio the caller's identity comes
@@ -405,6 +489,16 @@ from the server's environment. Over HTTP it would come from MCP authorization.
       "command": "uv",
       "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "lineage"],
       "env": { "CXP_PRINCIPAL": "user:ana" }
+    },
+    "wolfpack-bi": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "bi"],
+      "env": { "CXP_PRINCIPAL": "user:ana" }
+    },
+    "wolfpack-aggregator": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "aggregator"],
+      "env": { "CXP_PRINCIPAL": "user:ana" }
     }
   }
 }
@@ -414,6 +508,11 @@ Then ask the agent something like *"What is Net Revenue, who owns it, and which 
 feed it?"* It should call `cxp_get_context_subgraph` on the semantic server, then
 `cxp_continue_subgraph` on the lineage server with the marker's URI. To see Proof 2
 from the agent's side, switch `CXP_PRINCIPAL` to `user:marta`.
+
+To see Proof 6 from the agent's side, ask *"What is Net Rev on the executive dashboard?"*
+with `wolfpack-aggregator` connected. It answers with governed Net Revenue, the overlaps
+and both sources. The aggregator has no `cxp_continue_subgraph`: the markers it returns
+point at the providers that own the next items.
 
 ## Not shown yet
 

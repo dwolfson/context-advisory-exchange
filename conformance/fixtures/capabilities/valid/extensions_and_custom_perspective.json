@@ -41,7 +41,7 @@
     "opaque_filtered"
   ],
   "temporalCompleteness": "bi_temporal",
-  "sourceTier": "Tier3_NormalizedHub",
+  "sourceTier": "Tier3_Aggregator",
   "maxHopsLimit": 5,
   "mimeType": "application/vnd.cxp.subgraph+json"
 }

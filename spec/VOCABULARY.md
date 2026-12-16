@@ -81,6 +81,7 @@ Values of `predicate` on relationships. Read each as *source predicate target*. 
 | `reads` | The source job reads the target dataset. |
 | `mutatedBy` | The target job changes the source in place. |
 | `uses` | A general dependency that none of the other predicates describes. |
+| `sameAs` | The source and target are the same real-world thing, known by different ids in different systems. MUST carry an assertion saying who decided it and how (RFC 0005). |
 
 ## Entity types
 
@@ -104,7 +105,8 @@ Values of `sourceTier`.
 | --- | --- |
 | `Tier1_File` | Serves context from files or a simple store. Easy to run; limited history and scale. |
 | `Tier2_Catalog` | Fronts an existing data catalog or semantic layer. |
-| `Tier3_NormalizedHub` | Serves from a normalized metadata hub that federates many sources. |
+| `Tier3_Aggregator` | Assembles its answers from many sources, normalizing them and, where it correlates the same item across sources, merging them (RFC 0005). |
+| `Tier3_NormalizedHub` | Deprecated alias for Tier3_Aggregator. Consumers treat the two the same; providers should send Tier3_Aggregator. |
 
 ## Disclosure modes
 
@@ -125,6 +127,26 @@ Values of `budget.unit` and `supportedBudgetUnits`. Size is measured over the RF
 | `tokens` | Model tokens. Depends on a tokenizer; without an agreed tokenizer the provider estimates (the reference provider uses characters / 4). |
 | `characters` | Unicode code points of the canonical (JCS) form. |
 | `bytes` | UTF-8 bytes of the canonical (JCS) form. |
+
+## Assertion methods
+
+Values of `assertion.method` on relationships: how a link such as `sameAs` was decided (RFC 0005).
+
+| Name | Meaning |
+| --- | --- |
+| `exact_key` | The two records share a key both systems trust, such as a registered identifier. |
+| `matching_rule` | A deterministic matching rule linked them; the rule is named in assertion.rule. |
+| `steward_decision` | A person accountable for the data decided they are the same. |
+| `model_inference` | A statistical or machine-learned matcher proposed the link; assertion.rule names the model. Treat it as a candidate until a steward confirms it. |
+
+## Overlap statuses
+
+Values of `overlaps[].resolution.status`: what happened when correlated entities disagreed (RFC 0005).
+
+| Name | Meaning |
+| --- | --- |
+| `resolved` | A survivorship rule chose one candidate. The entity carries that value; the others are listed so the choice can be checked. |
+| `conflict` | No rule could choose. The candidates are listed and the consumer must not assume any one of them. |
 
 ## Provider vocabulary extensions
 
