@@ -59,9 +59,9 @@ jobs:
         with:
           fetch-depth: 0
       # Commits authored by the Claude assistant carry no sign-off of their own: a DCO
-      # sign-off must come from a person. Those PRs are squash-merged on GitHub with
-      # "sign off on web-based commits" enabled, so the merged commit carries the
-      # merging maintainer's Signed-off-by.
+      # sign-off must come from a person. A maintainer squash-merges those PRs and adds
+      # their own Signed-off-by line to the squash commit message (GitHub's web sign-off
+      # setting does not cover merge or squash commits).
       - name: Check every human-authored commit is signed off
         run: |
           missing=0

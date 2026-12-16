@@ -25,7 +25,7 @@ git commit -s -m "Your message"
 
 This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that you wrote the change or otherwise have the right to submit it under the project's license.
 
-Pull requests prepared by the Claude assistant are the one exception: they are squash-merged by a maintainer on GitHub with sign-off on web-based commits enabled, so the merged commit carries that maintainer's `Signed-off-by`.
+Pull requests prepared by the Claude assistant are the one exception: their commits carry no sign-off, because a DCO sign-off must come from a person. A maintainer squash-merges them and adds their own `Signed-off-by` line to the squash commit message before confirming the merge. (GitHub's "require sign off on web-based commits" setting does not cover merge or squash commits.)
 
 ## Pull request process
 
