@@ -486,6 +486,11 @@ from the server's environment. Over HTTP it would come from MCP authorization.
       "command": "uv",
       "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "lineage"],
       "env": { "CXP_PRINCIPAL": "user:ana" }
+    },
+    "wolfpack-bi": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "bi"],
+      "env": { "CXP_PRINCIPAL": "user:ana" }
     }
   }
 }
@@ -496,6 +501,8 @@ feed it?"* It should call `cxp_get_context_subgraph` on the semantic server, the
 `cxp_continue_subgraph` on the lineage server with the marker's URI. To see Proof 2
 from the agent's side, switch `CXP_PRINCIPAL` to `user:marta`.
 
+The aggregator from Proof 6 is not served over MCP yet; it runs in process only.
+
 ## Not shown yet
 
 The following would make good contributions (see the reference README):
@@ -505,3 +512,4 @@ The following would make good contributions (see the reference README):
 * An A2A binding.
 * Adapters for real metadata sources.
 * Question-aware ranking.
+* The aggregator from Proof 6 served over MCP, with its own capability document.

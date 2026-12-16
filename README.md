@@ -40,7 +40,7 @@ context-exchange-protocol/
 │   ├── python/cxp_sdk/                 # Pydantic v2 models, validator & perspective filter
 │   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
 ├── reference/python/                   # Reference provider, MCP server and federating consumer
-├── demo/                               # Retail demo and guide to the five proofs of concept
+├── demo/                               # Retail demo and guide to the six proofs of concept
 ├── conformance/                        # CT-01..CT-17 fixtures and the conformance harness
 ├── examples/                           # Worked envelopes and a Go client example
 ├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
@@ -58,7 +58,7 @@ The Python parts of the repository (SDK, reference provider, demo, conformance) 
 uv sync                                          # create .venv with everything
 uv run pytest                                    # all Python tests
 uv run python conformance/cli/cxp_conform.py     # conformance suite
-uv run python demo/retail/run_demo.py            # the five proofs of concept (see demo/)
+uv run python demo/retail/run_demo.py            # the six proofs of concept (see demo/)
 ```
 
 ### Using the Python SDK
@@ -90,7 +90,7 @@ CXP itself is dependency-free: any catalog, semantic layer, data contract engine
 
 | Implementation | Role | Status |
 |---|---|---|
-| [Reference provider](reference/python/) (this repo) | File-backed Python provider, MCP server and federating consumer used by the [demo](demo/) | Working, v0.2 |
+| [Reference provider](reference/python/) (this repo) | File-backed Python provider, MCP server, federating consumer and aggregator used by the [demo](demo/) | Working, v0.2 |
 | [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CXP sub-graphs | Reference implementation, in progress |
 
 Building a CXP provider or consumer? Open a pull request to add it here.
