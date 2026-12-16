@@ -6,13 +6,19 @@ build-backend = "setuptools.build_meta"
 name = "cxp-reference"
 version = "0.2.0.dev0"
 description = "Reference Context Exchange Protocol (CXP) provider: file-backed, with an MCP binding."
+readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2"]
+dependencies = ["cxp-sdk", "pydantic>=2"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2,<3"]
-test = ["pytest", "jsonschema", "mcp>=2,<3"]
+
+[project.scripts]
+cxp-reference-mcp = "cxp_reference.mcp_server:main"
+
+[tool.uv.sources]
+cxp-sdk = { workspace = true }
 
 [tool.setuptools]
 packages = ["cxp_reference"]
