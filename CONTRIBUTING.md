@@ -32,9 +32,10 @@ This adds a `Signed-off-by: Your Name <you@example.com>` line, certifying that y
 3. Keep each pull request focused on one change. Include tests or conformance fixtures where they apply.
 4. Run the checks locally before opening the pull request:
    ```bash
-   pip install jsonschema pydantic
+   pip install jsonschema pydantic pytest
    python3 conformance/cli/cxp_conform.py --level 2
-   (cd sdk/go && go vet ./... && go build ./...)
+   (cd sdk/python && python3 -m pytest -q tests)
+   (cd sdk/go && go vet ./... && go test ./...)
    ```
 5. Open the pull request against `main` and fill in the template. CI must pass.
 6. Approval rules are set out in [GOVERNANCE.md](GOVERNANCE.md#3-roles--decision-making): documentation, example and SDK bug fixes need one maintainer approval; specification changes follow the RFC process below.
