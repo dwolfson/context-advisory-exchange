@@ -42,6 +42,26 @@ not Ossie. Nothing checked them.
 }
 ```
 
+## Vendor extensions
+
+Standards leave room for vendor data (Ossie: `nonportable_extensions`, each entry a
+`vendor_name` and a free-form `data` object). A metadata platform acting as a CXP provider
+will want to put its own identifiers, glossary links and classifications there, and
+consumers that know the vendor will want to trust the shape.
+
+1. A bound profile entry may declare its **extension point**
+   (`{"array": "nonportable_extensions", "vendorKey": "vendor_name", "dataKey": "data"}`).
+2. A vendor registers a schema for its `data` under `vendorExtensions`, in
+   `profiles/registry.json` or in a registry file of its own (`--vendor-registry`). The
+   schema lives with the vendor, not in this repository, so CXP stays neutral.
+3. **CT-13** validates registered vendors' data. Unregistered vendors' data is carried and
+   not checked, as the standard intends.
+4. Generic data (a steward, a link to a glossary term) belongs upstream in the standard,
+   or in a CXP relationship (see RFC 0003's `hasMeaning`), not in vendor data.
+
+The demo registers `WOLFPACK` (`demo/retail/vendor-extensions.json`) and a test shows
+that a bad `grain` is rejected while another vendor's data passes through.
+
 ## Why keep the key `ossie.metric.v1`
 
 The `v1` is the version of the CXP profile, not of Ossie. The registry records which Ossie
