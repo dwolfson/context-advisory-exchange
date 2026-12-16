@@ -97,13 +97,21 @@
         "description": "Snowflake physical column storing calculated ARR amounts in USD.",
         "hopDistance": 1,
         "facets": {
-          "odcs.contract.v3": {
-            "dataType": "NUMERIC(18, 2)",
-            "nullability": "NOT NULL",
-            "sla": {
-              "freshnessThresholdHours": 12,
-              "lastUpdated": "2026-12-06T06:00:00Z"
-            }
+          "odcs.property.v3": {
+            "name": "arr_usd",
+            "logicalType": "number",
+            "physicalType": "NUMERIC(18, 2)",
+            "required": true,
+            "customProperties": [
+              {
+                "property": "freshnessThresholdHours",
+                "value": 12
+              },
+              {
+                "property": "lastUpdated",
+                "value": "2026-12-06T06:00:00Z"
+              }
+            ]
           }
         }
       },
@@ -117,9 +125,20 @@
         "facets": {
           "openlineage.job.v2": {
             "namespace": "airflow.prod.us-east-1",
-            "name": "dag_finance_mrr_daily.run_dbt_mrr",
-            "latestRunState": "COMPLETE",
-            "completedAt": "2026-12-06T05:45:10Z"
+            "name": "dag_finance_mrr_daily.run_dbt_mrr"
+          },
+          "openlineage.run.v2": {
+            "eventType": "COMPLETE",
+            "eventTime": "2026-12-06T05:45:10Z",
+            "run": {
+              "runId": "0193d1f2-6a40-7c3e-9b1a-5e2f4c8d7a11"
+            },
+            "job": {
+              "namespace": "airflow.prod.us-east-1",
+              "name": "dag_finance_mrr_daily.run_dbt_mrr"
+            },
+            "producer": "https://example.com/scheduler",
+            "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
           }
         }
       },

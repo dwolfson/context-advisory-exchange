@@ -8,10 +8,12 @@ standard and which version. `registry.json` binds every key to its upstream sche
 flowchart LR
     E["Entity in a CXP sub-graph"] --> F["facets"]
     F --> O["ossie.metric.v1<br/>= one Apache Ossie Metric"]
-    F --> C["odcs.contract.v3<br/>= ODCS contract fragment"]
-    F --> L["openlineage.job.v2<br/>= OpenLineage job facet"]
-    F --> P["odrl.policy.v2<br/>= ODRL policy"]
-    O -. "validated by CT-13 against" .-> OS[("schemas/ossie/<br/>ossie-schema-0.3.0.dev0.json")]
+    F --> C["odcs.contract.v3 / odcs.property.v3<br/>= ODCS data contract / column"]
+    F --> L["openlineage.job.v2 / openlineage.run.v2<br/>= OpenLineage Job / latest RunEvent"]
+    F --> P["odrl.policy.v2<br/>= ODRL policy (named only)"]
+    O -. "CT-13" .-> OS[("schemas/ossie/<br/>Ossie 0.3.0.dev0")]
+    C -. "CT-13" .-> CS[("schemas/odcs/<br/>ODCS v3.2.0 snapshot")]
+    L -. "CT-13" .-> LS[("schemas/openlineage/<br/>OpenLineage 2-0-2")]
 ```
 
 ## Profiles
@@ -19,14 +21,17 @@ flowchart LR
 | Facet key | Upstream standard | Carries | Status |
 | :--- | :--- | :--- | :--- |
 | `ossie.metric.v1` | [Apache Ossie (Incubating)](https://ossie.apache.org/) 0.3.0.dev0 | One Ossie `Metric` object: `name`, `expression` (`sql` or `nonportable_dialects`), optional `display_name`, `description`, `datatype`, `ai_context`, `extended_metadata`, `nonportable_extensions` | **Bound**: validated by CT-13 |
-| `odcs.contract.v3` | [Bitol ODCS](https://github.com/bitol-io/open-data-contract-standard) v3 | Schema, quality and SLA fragment of a data contract | Named; not yet validated |
-| `openlineage.job.v2` | [OpenLineage](https://openlineage.io/) | Job identity and latest run state | Named; not yet validated |
+| `odcs.contract.v3` | [Bitol ODCS](https://github.com/bitol-io/open-data-contract-standard) v3.2.0 (dated snapshot 2026-10-29) | One whole ODCS data contract: `apiVersion`, `kind: DataContract`, `id`, `version`, plus `schema`, `slaProperties`, `quality` and so on. Use on a dataset. | **Bound**: validated by CT-13 |
+| `odcs.property.v3` | Bitol ODCS v3.2.0 | One ODCS `SchemaProperty` (a column or field): `name`, `logicalType`, `physicalType`, `required`, `classification`, `customProperties`... Use on a column entity. | **Bound**: validated by CT-13 |
+| `openlineage.job.v2` | [OpenLineage](https://openlineage.io/) 2-0-2 | One OpenLineage `Job`: `namespace`, `name`, optional job facets | **Bound**: validated by CT-13 |
+| `openlineage.run.v2` | OpenLineage 2-0-2 | The job's latest OpenLineage `RunEvent`: `eventType`, `eventTime`, `run.runId`, `job`, `producer`, `schemaURL` | **Bound**: validated by CT-13 |
 | `odrl.policy.v2` | [W3C ODRL 2.2](https://www.w3.org/TR/odrl-model/) | Permissions, prohibitions and constraints | Named; not yet validated |
 
 **Bound** means the facet must validate against the pinned upstream schema, and the
 conformance suite rejects an envelope whose facet does not. **Named** means the key is
-reserved for that standard, but the contents are not yet checked. Binding the remaining
-three is a good first contribution.
+reserved for that standard, but the contents are not yet checked. ODRL is the one left:
+it is JSON-LD, so binding it probably needs a SHACL shape rather than a JSON Schema. That
+is a good first contribution.
 
 ## Data the standard has no field for
 

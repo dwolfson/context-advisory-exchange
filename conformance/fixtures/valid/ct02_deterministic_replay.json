@@ -15,8 +15,10 @@
       "type": "TableColumn",
       "domain": "TechnicalAsset",
       "facets": {
-        "odcs.contract.v3": {
-          "dataType": "NUMERIC(18,2)"
+        "odcs.property.v3": {
+          "name": "arr_usd",
+          "logicalType": "number",
+          "physicalType": "NUMERIC(18,2)"
         }
       }
     },
