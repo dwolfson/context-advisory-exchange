@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - name: "Contributors to the ODPi Egeria project"
+title: "Egeria Workspaces"
+url: "https://github.com/odpi/context-exchange-protocol"
+abstract: "A Context Exchange Protocol for AI and Analytics"
+keywords:
+  - context
+  - governance
+  - ai
+license: Apache-2.0
