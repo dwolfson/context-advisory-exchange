@@ -13,10 +13,17 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Pytho
 
 ```bash
 uv sync                                      # one-time: creates .venv with everything needed
-uv run python demo/retail/run_demo.py        # walk through all five proofs of concept
-uv run python demo/retail/run_demo.py --scene 2 --pause   # one scene; --json prints full envelopes
+uv run python demo/retail/run_demo.py        # all five proofs of concept, a page at a time (q to stop)
+uv run python demo/retail/run_demo.py --lines 60          # longer pages (default about 40 lines)
+uv run python demo/retail/run_demo.py --scene 2 --json    # one scene, with full request and response bodies
+uv run python demo/retail/run_demo.py --no-pause          # straight through, no paging or pauses
 uv run pytest reference/python/tests         # the same proofs as tests
 ```
+
+The walkthrough shows each request's arguments (identity is not one of them: it comes from
+the transport) and a short summary of each response: what came back, what was left out,
+where the graph continues, which request hints were not fully honoured, and who it was
+built for. Add `--json` to see every body in full.
 
 Every envelope the demo produces is checked against the JSON Schema and the conformance
 invariants (`conformance/cli/cxp_conform.py`), so the proofs also show that the
@@ -70,12 +77,15 @@ flowchart LR
 
 ### The cast
 
-| Caller | Roles | Location | Default perspective |
-| :--- | :--- | :--- | :--- |
-| Ana | FinanceAnalyst | US | BusinessConsumer |
-| Marta | FinanceAnalyst, EUDataUser | EU | BusinessConsumer |
-| Devon | DataEngineer | US | TechnicalBuilder |
-| Priya | PrivacyOfficer, EUDataUser | EU | GovernanceAuditor |
+| Caller | Roles | Location | Default perspective | Appears in scenes |
+| :--- | :--- | :--- | :--- | :--- |
+| Ana | FinanceAnalyst | US | BusinessConsumer | 1 (through her finance copilot), 2, 3, 4 |
+| Marta | FinanceAnalyst, EUDataUser | EU | BusinessConsumer | 2, 3, 5 |
+| Devon | DataEngineer | US | TechnicalBuilder | 1, 3, 4 |
+| Priya | PrivacyOfficer, EUDataUser | EU | GovernanceAuditor | 4 |
+
+In scene 1 Ana asks through `agent:finance-copilot`. An agent acts for a person and never
+holds more rights than that person; the envelope's `compiledFor` records both.
 
 | Provider | Authoritative for | History |
 | :--- | :--- | :--- |
@@ -124,6 +134,11 @@ compiledFor user:ana via agent:finance-copilot
 * The definition is v2, after the restatement. The `ossie.metric.v1` facet is a real
   [Apache Ossie](https://ossie.apache.org/) Metric object, checked against Ossie's own
   schema (see [profiles](../profiles/)). `ai_context` tells the agent how to use it.
+* The response says *why* v2 exists. The restatement's reason ("Gift-card breakage
+  reclassified to other income") and effective date (2026-07-01) travel in the Ossie
+  metric's `nonportable_extensions`, under the `WOLFPACK` vendor extension registered in
+  [vendor-extensions.json](retail/vendor-extensions.json). The scene prints them with the
+  formula, the agent guidance, the owner and the glossary meaning.
 * The physical table belongs to another provider, so the envelope points to it with a
   continuation marker rather than guessing.
 * `compiledFor` records that the envelope was compiled for Ana, through her copilot. It
@@ -179,11 +194,12 @@ user:ana    asking for no_such_metric: not found (same answer either way)
 
 ---
 
-## Proof 3: As-of replay and caching
+## Proof 3: As-of replay, caching, fingerprints and budgets
 
 **What it proves.** You can reproduce what an agent was told before a definition
 changed. Caching is safe because callers with different rights never share a cached
-answer. A source that can't replay says so.
+answer, and a fingerprint shows when two answers carry the same content. A budget names
+its unit and the envelope says how much it used. A source that can't replay says so.
 
 ```mermaid
 sequenceDiagram
@@ -199,6 +215,7 @@ sequenceDiagram
     Agent->>Sem: same request again
     Sem->>Cache: same key
     Cache-->>Agent: hit: identical envelope (replay)
+    Note over Agent,Sem: Marta gets her own cache entry,<br/>but the same fingerprint: same content
     Agent->>Sem: net_revenue, now
     Sem-->>Agent: v2 (restated)
     Agent->>Lin: revenue_daily, asOf 2026-09-30
@@ -220,11 +237,17 @@ lineage provider on asOfTime: {'status': 'not_supported', 'requested': '2026-09-
   replays deterministically.
 * The cache key includes the caller's roles and location. Ana and Marta never share a
   cached entry.
+* Ana and Marta get the same **fingerprint** for the same 30 Sep answer: SHA-256 over the
+  RFC 8785 canonical form of `subGraph` and `manifest`. It identifies content, not the
+  caller or the time ([RFC 0004](../spec/rfcs/0004-budget-and-fingerprint.md)).
+* Devon asks with `budget: {ceiling: 1800, unit: characters}`. The envelope reports
+  `manifest.budgetUsed` (1,727 characters, exact) and lists the dataset it dropped with
+  reason `dropped_by_budget`.
 * The lineage provider keeps only current state. It reports `asOfTime` as
   `not_supported` and answers as of now, so the consumer knows the answer isn't a
   replay.
 
-**Tests.** `test_scene3_*`.
+**Tests.** `test_scene3_*` and `reference/python/tests/test_budget_fingerprint.py`.
 
 ---
 
@@ -266,11 +289,13 @@ flowchart LR
 **Why it matters.** Most organisations hold definitions in one place and lineage in
 another. A protocol that assumes one source fails at the first real deployment.
 
-**Run it.** This is scene 4.
+**Run it.** This is scene 4. Devon traces Net Revenue to its source tables. Priya, the
+privacy officer, then audits EU Customer Lifetime Value, which is built from EU personal
+data; the same request from Ana finds nothing.
 
 **What to look for.**
 ```text
-2 envelopes from ['Tier1_File', 'Tier2_Catalog']
+2 envelopes, one from each provider
   net_revenue -computedFrom-> finance.revenue_daily [declaredDependency]
   finance.revenue_daily -producedBy-> build_revenue_daily [verifiedByLineage]
   build_revenue_daily -reads-> sales.orders_us [verifiedByLineage]
@@ -284,9 +309,10 @@ another. A protocol that assumes one source fails at the first real deployment.
   handling stay visible.
 * Edge verification shows how far to trust each link: the metric-to-table link is
   *declared*, while the pipeline links are *verified by lineage*.
-* Policy is applied by the provider that owns the item. Priya following EU Customer
-  Lifetime Value into `crm.customers_eu` is allowed by the lineage provider. Ana would
-  be refused there.
+* Policy is applied by the provider that owns the item. Priya's EU clearance opens both
+  halves of EU Customer Lifetime Value's graph, down to `crm.customers_eu` and the policy
+  that governs it. Ana is refused at the metric itself, with the same answer as a metric
+  that does not exist.
 
 **Tests.** `test_scene4_*`.
 
@@ -310,10 +336,9 @@ sequenceDiagram
     C->>Lin: read cxp://capabilities
     Lin-->>C: capability document
     C->>V: check each document against the schema,<br/>look up every name in the vocabulary
-    Note over C: Data Platform is current_only,<br/>so asOfTime will not be honoured
     Note over C: route revenue_daily to Data Platform<br/>by authority urn:wolfpack:lin:
-    C->>Lin: cxp_get_context_subgraph(revenue_daily,<br/>perspective ClinicalReviewer, question, scope, asOfTime)
-    Lin-->>C: envelope + requestHandling:<br/>asOfTime not_supported, perspective not_supported (fell back),<br/>scope.locations applied, scope.organizations not_supported
+    C->>Lin: cxp_get_context_subgraph(revenue_daily,<br/>perspective ClinicalReviewer, question, scope)
+    Lin-->>C: envelope + requestHandling:<br/>perspective not_supported (fell back),<br/>scope.locations applied, scope.organizations not_supported,<br/>question not_supported
 ```
 
 **Run it.** This is scene 5.
@@ -346,15 +371,15 @@ flowchart LR
   `hasMeaning` predicate (scene 1 shows Net Revenue's).
 * **Routing.** The consumer routes each anchor by the `authority.idPrefixes` in the
   documents, so no CXP-specific registry is needed.
-* **The document predicts the answer.** The Data Platform says `current_only`, and the
-  envelope reports `asOfTime` as `not_supported` instead of quietly answering for today:
+* **Which parts of the request were honoured.** Each hint comes back with a status, so
+  the agent knows what it actually got (scene 3 shows the same for `asOfTime`):
   ```json
-  "asOfTime":            { "status": "not_supported", "requested": "2026-09-30T00:00:00Z",
-                           "note": "This source holds current state only; the answer reflects now." },
   "perspective":         { "status": "not_supported", "requested": "urn:example:perspective:ClinicalReviewer",
                            "note": "Unknown perspective; fell back to BusinessConsumer." },
   "scope.locations":     { "status": "applied" },
-  "scope.organizations": { "status": "not_supported" }
+  "scope.organizations": { "status": "not_supported" },
+  "question":            { "status": "not_supported",
+                           "note": "This source returns the anchor's neighbourhood regardless of the question." }
   ```
 * A provider can't claim to have applied a hint it doesn't declare (CT-11), and can't use
   a name outside the vocabulary unless it starts with `x_` (CT-14).

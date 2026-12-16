@@ -63,6 +63,9 @@
     "manifest": {
       "$ref": "#/$defs/HonestyManifest"
     },
+    "fingerprint": {
+      "$ref": "#/$defs/Fingerprint"
+    },
     "attestation": {
       "$ref": "#/$defs/GovernanceAttestation"
     },
@@ -296,7 +299,8 @@
         },
         "budgetCeilingTokens": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "Deprecated alias for budget {ceiling, unit: tokens}. Kept for 0.2.0 compatibility."
         },
         "disclosureMode": {
           "type": "string",
@@ -305,6 +309,9 @@
             "count_only",
             "opaque_filtered"
           ]
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget"
         }
       },
       "additionalProperties": true
@@ -379,6 +386,9 @@
               }
             }
           }
+        },
+        "budgetUsed": {
+          "$ref": "#/$defs/BudgetUsage"
         }
       },
       "additionalProperties": false
@@ -625,6 +635,120 @@
             "external_authority",
             "source_scope_boundary"
           ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Budget": {
+      "description": "How much content the caller can take, in a stated unit. Size is measured over the RFC 8785 (JCS) canonical form of subGraph. See RFC 0004.",
+      "type": "object",
+      "required": [
+        "ceiling",
+        "unit"
+      ],
+      "properties": {
+        "ceiling": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "tokens",
+            "characters",
+            "bytes"
+          ],
+          "description": "characters are Unicode code points; bytes are UTF-8 bytes; tokens depend on a tokenizer."
+        },
+        "tokenizer": {
+          "type": "string",
+          "description": "For unit tokens: the tokenizer the caller counts with, for example o200k_base. A provider that cannot use it estimates and reports the budget hint as partially_applied."
+        }
+      },
+      "additionalProperties": false
+    },
+    "BudgetUsage": {
+      "description": "How much of the budget the returned subGraph uses, measured as Budget describes.",
+      "type": "object",
+      "required": [
+        "amount",
+        "unit",
+        "method"
+      ],
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "tokens",
+            "characters",
+            "bytes"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "estimated"
+          ]
+        },
+        "tokenizer": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Fingerprint": {
+      "description": "SHA-256 over the RFC 8785 (JCS) canonical form of the envelope members listed in covers (default subGraph and manifest). Identifies content, independent of who it was compiled for or when. Not a signature; attestation may sign it. See RFC 0004.",
+      "type": "object",
+      "required": [
+        "algorithm",
+        "canonicalization",
+        "covers",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "sha-256"
+        },
+        "canonicalization": {
+          "type": "string",
+          "const": "jcs",
+          "description": "RFC 8785 JSON Canonicalization Scheme."
+        },
+        "covers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "subGraph",
+              "manifest",
+              "perspective",
+              "asOfTime",
+              "question",
+              "scope",
+              "constraints",
+              "requestHandling",
+              "sourceCapabilities",
+              "version",
+              "supersedes",
+              "hubAsOf"
+            ]
+          },
+          "default": [
+            "subGraph",
+            "manifest"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "additionalProperties": false

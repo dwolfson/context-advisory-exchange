@@ -125,6 +125,22 @@
         ]
       }
     },
+    "supportedBudgetUnits": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "tokens",
+          "characters",
+          "bytes"
+        ]
+      }
+    },
+    "fingerprints": {
+      "type": "boolean",
+      "description": "True if every envelope this provider returns carries a fingerprint."
+    },
     "temporalCompleteness": {
       "type": "string",
       "enum": [
@@ -173,6 +189,7 @@
             "scope.qualityFloor",
             "maxHops",
             "asOfTime",
+            "budget",
             "budgetCeilingTokens",
             "disclosureMode"
           ]

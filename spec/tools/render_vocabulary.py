@@ -62,6 +62,7 @@ def render(v: dict) -> str:
     out += table("Temporal completeness", "Values of `temporalCompleteness`: how far back a provider can answer.", v["temporalCompleteness"])
     out += table("Source tiers", "Values of `sourceTier`.", v["sourceTiers"])
     out += table("Disclosure modes", "Values of `disclosureMode` and `supportedDisclosureModes`.", v["disclosureModes"])
+    out += table("Budget units", "Values of `budget.unit` and `supportedBudgetUnits`. Size is measured over the RFC 8785 (JCS) canonical form of `subGraph`.", v["budgetUnits"])
     out += ["## Provider vocabulary extensions", "",
             "A provider links its own dictionaries from `vocabularyExtensions` in its capability document. "
             "Each one matches [cxp-v0.2-vocabulary-extension.schema.json](cxp-v0.2-vocabulary-extension.schema.json) "

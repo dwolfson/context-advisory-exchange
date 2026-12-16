@@ -93,10 +93,12 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
         scope: Optional[Dict[str, Any]] = None,
         budgetCeilingTokens: Optional[int] = None,
         disclosureMode: Optional[str] = None,
+        budget: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Retrieve a bounded, perspective-filtered context sub-graph around an anchor entity,
         optionally shaped by a question and a scope. Returns a CXP 0.2 envelope."""
-        req = SubGraphRequest(anchorId, perspective, maxHops, asOfTime, question, scope, budgetCeilingTokens, disclosureMode)
+        req = SubGraphRequest(anchorId, perspective, maxHops, asOfTime, question, scope, budgetCeilingTokens,
+                              disclosureMode, budget)
         try:
             return provider.get_subgraph(req, identify())
         except NotFound:
@@ -161,6 +163,9 @@ def capability_document(provider: Provider) -> Dict[str, Any]:
         doc["sourceTier"] = caps["sourceTier"]
     if "disclosureMode" in doc["supportedRequestHints"]:
         doc["supportedDisclosureModes"] = list(DISCLOSURE_MODES)
+    if "budget" in doc["supportedRequestHints"]:
+        doc["supportedBudgetUnits"] = ["tokens", "characters", "bytes"]
+    doc["fingerprints"] = True
     return doc
 
 

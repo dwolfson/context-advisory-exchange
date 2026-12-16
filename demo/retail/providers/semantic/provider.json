@@ -26,6 +26,7 @@
       "question.focusEntities",
       "scope.organizations",
       "disclosureMode",
+      "budget",
       "budgetCeilingTokens"
     ]
   }
