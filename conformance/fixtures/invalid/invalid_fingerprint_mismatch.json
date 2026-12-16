@@ -1,9 +1,10 @@
 {
   "cxpVersion": "0.2.0",
-  "envelopeId": "urn:uuid:105c45ec-4c8e-5714-946e-770e528d83cf",
+  "envelopeId": "urn:uuid:e50b0f08-1ff2-5d4d-9a1c-186f8338cd07",
   "timestamp": "2026-12-16T12:00:00Z",
   "asOfTime": "2026-12-16T12:00:00Z",
   "perspective": "TechnicalBuilder",
+  "hubAsOf": "2026-10-15T14:30:00Z",
   "compiledFor": {
     "principal": "user:dev",
     "roles": [
@@ -20,17 +21,14 @@
     }
   },
   "sourceCapabilities": {
-    "sourceTier": "Tier2_Catalog",
-    "temporalCompleteness": "current_only",
+    "sourceTier": "Tier1_File",
+    "temporalCompleteness": "as_of_content_only",
     "supportedDomains": [
-      "TechnicalAsset",
-      "ProvenanceLineage",
-      "GovernancePolicy"
+      "SemanticMetric",
+      "AccountabilitySteward"
     ],
     "supportedProfiles": [
-      "odcs.contract.v3",
-      "openlineage.job.v2",
-      "odrl.policy.v2"
+      "ossie.metric.v1"
     ],
     "supportedPerspectives": [
       "BusinessConsumer",
@@ -40,8 +38,9 @@
     "supportedRequestHints": [
       "perspective",
       "maxHops",
-      "scope.locations",
-      "scope.regulatoryRegimes",
+      "asOfTime",
+      "question.focusEntities",
+      "scope.organizations",
       "disclosureMode",
       "budget",
       "budgetCeilingTokens"
@@ -51,126 +50,157 @@
     "maxHops": 2,
     "disclosureMode": "verbose",
     "budget": {
-      "ceiling": 1800,
+      "ceiling": 2856,
       "unit": "characters"
     }
   },
   "manifest": {
     "included": [
       {
-        "id": "urn:wolfpack:lin:dataset:finance.revenue_daily",
-        "state": "confirmed_fact"
+        "id": "urn:wolfpack:sem:metric:net_revenue",
+        "state": "confirmed_fact",
+        "version": 2
       },
       {
-        "id": "urn:wolfpack:lin:job:build_revenue_daily",
-        "state": "confirmed_fact"
+        "id": "urn:wolfpack:sem:metric:gross_margin",
+        "state": "confirmed_fact",
+        "version": 1
       },
       {
-        "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
+        "id": "urn:wolfpack:sem:steward:finance_controller",
         "state": "confirmed_fact"
       }
     ],
     "excluded": [
       {
-        "id": "urn:wolfpack:lin:dataset:sales.orders_us",
+        "id": "urn:wolfpack:sem:term:net_revenue",
         "reason": "dropped_by_budget",
         "disclosure": "verbose"
       }
     ],
     "budgetUsed": {
-      "amount": 1727,
+      "amount": 2723,
       "unit": "characters",
       "method": "exact"
     }
   },
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:wolfpack:lin:dataset:finance.revenue_daily",
-      "type": "Table",
-      "domain": "TechnicalAsset",
-      "name": "finance.revenue_daily",
+      "id": "urn:wolfpack:sem:metric:net_revenue",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Net Revenue",
       "description": "Edited after the fingerprint was computed.",
       "facets": {
-        "odcs.contract.v3": {
-          "schema": [
+        "ossie.metric.v1": {
+          "name": "net_revenue",
+          "display_name": "Net Revenue",
+          "expression": {
+            "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts)"
+          },
+          "datatype": "Decimal",
+          "description": "Gross sales less returns and discounts. Gift-card breakage is excluded after the Q3 restatement.",
+          "ai_context": {
+            "instructions": "Use for reported revenue. Figures before 2026-10-15 were restated; quote v2 unless reproducing an old report."
+          },
+          "nonportable_extensions": [
             {
-              "name": "day",
-              "physicalType": "date"
-            },
-            {
-              "name": "region",
-              "physicalType": "varchar(2)"
-            },
-            {
-              "name": "gross_sales",
-              "physicalType": "decimal(18,2)"
-            },
-            {
-              "name": "returns",
-              "physicalType": "decimal(18,2)"
-            },
-            {
-              "name": "discounts",
-              "physicalType": "decimal(18,2)"
+              "vendor_name": "WOLFPACK",
+              "data": {
+                "grain": "day",
+                "dimensions": [
+                  "region",
+                  "channel",
+                  "category"
+                ],
+                "restatement": {
+                  "reason": "Gift-card breakage reclassified to other income",
+                  "effective": "2026-07-01"
+                }
+              }
             }
-          ],
-          "sla": {
-            "freshness": "PT6H"
-          }
-        },
-        "connectionString": "snowflake://wolfpack-prod/FINANCE/REVENUE_DAILY"
+          ]
+        }
       }
     },
     "entities": [
       {
-        "id": "urn:wolfpack:lin:job:build_revenue_daily",
-        "type": "Job",
-        "domain": "ProvenanceLineage",
-        "name": "build_revenue_daily",
+        "id": "urn:wolfpack:sem:metric:gross_margin",
+        "type": "MetricTerm",
+        "domain": "SemanticMetric",
+        "name": "Gross Margin %",
+        "description": "Net Revenue less cost of goods sold, as a share of Net Revenue.",
         "hopDistance": 1,
         "facets": {
-          "openlineage.job.v2": {
-            "namespace": "airflow://wolfpack",
-            "lastRun": {
-              "state": "COMPLETE",
-              "endedAt": "2026-12-16T05:12:00Z"
-            }
-          },
-          "rawSql": "INSERT INTO finance.revenue_daily SELECT ... FROM sales.orders_us UNION ALL SELECT ... FROM sales.orders_eu"
+          "ossie.metric.v1": {
+            "name": "gross_margin",
+            "display_name": "Gross Margin %",
+            "expression": {
+              "sql": "(net_revenue - cogs) / net_revenue"
+            },
+            "datatype": "Decimal",
+            "description": "Net Revenue less cost of goods sold, as a share of Net Revenue.",
+            "nonportable_extensions": [
+              {
+                "vendor_name": "WOLFPACK",
+                "data": {
+                  "grain": "month",
+                  "dimensions": [
+                    "region",
+                    "category"
+                  ]
+                }
+              }
+            ]
+          }
         }
       },
       {
-        "id": "urn:wolfpack:lin:dataset:sales.orders_eu",
-        "type": "Table",
-        "domain": "TechnicalAsset",
-        "name": "sales.orders_eu",
-        "description": "EU order lines, stored in the Frankfurt region.",
-        "hopDistance": 2,
+        "id": "urn:wolfpack:sem:steward:finance_controller",
+        "type": "Steward",
+        "domain": "AccountabilitySteward",
+        "name": "Finance Controller",
+        "hopDistance": 1,
         "facets": {
-          "odcs.contract.v3": {
-            "sla": {
-              "freshness": "PT1H"
-            }
-          },
-          "connectionString": "snowflake://wolfpack-eu/SALES/ORDERS_EU"
+          "contact": "finance-controller@wolfpack.example"
         }
       }
     ],
     "relationships": [
       {
-        "sourceId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
-        "targetId": "urn:wolfpack:lin:job:build_revenue_daily",
-        "predicate": "producedBy",
-        "verificationState": "verifiedByLineage"
+        "sourceId": "urn:wolfpack:sem:metric:gross_margin",
+        "targetId": "urn:wolfpack:sem:metric:net_revenue",
+        "predicate": "derivedFromMetric",
+        "verificationState": "declaredDependency"
       },
       {
-        "sourceId": "urn:wolfpack:lin:job:build_revenue_daily",
-        "targetId": "urn:wolfpack:lin:dataset:sales.orders_eu",
-        "predicate": "reads",
-        "verificationState": "verifiedByLineage"
+        "sourceId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetId": "urn:wolfpack:sem:steward:finance_controller",
+        "predicate": "ownedBy",
+        "verificationState": "declaredDependency"
+      },
+      {
+        "sourceId": "urn:wolfpack:sem:metric:gross_margin",
+        "targetId": "urn:wolfpack:sem:steward:finance_controller",
+        "predicate": "ownedBy",
+        "verificationState": "declaredDependency"
+      },
+      {
+        "sourceId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "predicate": "computedFrom",
+        "verificationState": "declaredDependency"
       }
     ],
-    "continuationMarkers": []
+    "continuationMarkers": [
+      {
+        "edgePredicate": "computedFrom",
+        "boundaryEntityId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetStubId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "resolutionUri": "cxp://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
+        "reasonTruncated": "external_authority"
+      }
+    ]
   },
   "fingerprint": {
     "algorithm": "sha-256",
@@ -179,6 +209,6 @@
       "subGraph",
       "manifest"
     ],
-    "value": "8cc6939aacc71c32040c9e5b7567555f278b211b6f630e81faf94f465cbeca86"
+    "value": "0c760a4497ed481a20ee8d77792ff070c12940cfffc62f61e16c95e92d55a4d1"
   }
 }
