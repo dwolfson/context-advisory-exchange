@@ -27,13 +27,20 @@ def _strip_none(obj):
 def test_valid_envelopes_parse_and_round_trip(path):
     raw = json.loads(path.read_text())
     env = CxpEnvelope.model_validate(raw)
-    dumped = json.loads(env.model_dump_json(exclude_none=True))
+    dumped = json.loads(env.model_dump_json(exclude_none=True, by_alias=True))
     # Timestamps may be re-serialized (e.g. Z vs +00:00); compare parsed values instead.
     for key in ("timestamp", "asOfTime", "hubAsOf"):
         if key in raw:
             assert datetime.fromisoformat(dumped.pop(key)) == datetime.fromisoformat(
                 raw.pop(key).replace("Z", "+00:00")
             )
+    window_raw = raw.get("scope", {}).pop("timeWindow", None)
+    window_out = dumped.get("scope", {}).pop("timeWindow", None)
+    assert (window_raw is None) == (window_out is None)
+    for key in (window_raw or {}):
+        assert datetime.fromisoformat(window_out[key]) == datetime.fromisoformat(
+            window_raw[key].replace("Z", "+00:00")
+        )
     assert dumped == _strip_none(raw)
 
 
@@ -41,7 +48,11 @@ def test_fixtures_found():
     assert len(VALID) >= 7
 
 
-SCHEMA_INVALID = ["invalid_hop_overflow.json", "invalid_verification_state.json"]
+SCHEMA_INVALID = [
+    "invalid_hop_overflow.json",
+    "invalid_verification_state.json",
+    "invalid_credential_in_compiled_for.json",
+]
 
 
 @pytest.mark.parametrize("name", SCHEMA_INVALID)
@@ -51,3 +62,19 @@ def test_schema_invalid_fixtures_are_rejected(name):
     raw = json.loads((REPO / "conformance" / "fixtures" / "invalid" / name).read_text())
     with pytest.raises(ValidationError):
         CxpEnvelope.model_validate(raw)
+
+
+def test_custom_perspective_is_accepted():
+    raw = json.loads((REPO / "examples" / "metric_trust_arr_audit.json").read_text())
+    raw["perspective"] = "urn:example:perspective:ClinicalReviewer"
+    assert CxpEnvelope.model_validate(raw).perspective == raw["perspective"]
+
+
+def test_scope_extensions_must_be_prefixed():
+    from pydantic import ValidationError
+
+    from cxp_sdk import Scope
+
+    assert Scope.model_validate({"x_site": "plant-7"}).model_extra == {"x_site": "plant-7"}
+    with pytest.raises(ValidationError):
+        Scope.model_validate({"site": "plant-7"})

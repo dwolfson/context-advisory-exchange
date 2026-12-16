@@ -1,0 +1,119 @@
+{
+  "entities": [
+    {
+      "id": "urn:wolfpack:sem:metric:net_revenue",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Net Revenue",
+      "organization": "Finance",
+      "classification": "internal",
+      "history": [
+        {
+          "version": 1,
+          "recordedAt": "2026-01-05T09:00:00Z",
+          "description": "Gross sales less returns and discounts, including gift-card breakage.",
+          "facets": {
+            "ossie.metric.v1": {
+              "formula": "SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)",
+              "grain": "day",
+              "dimensions": ["region", "channel", "category"],
+              "ai_context": "Use for reported revenue. Not comparable with Bookings."
+            }
+          }
+        },
+        {
+          "version": 2,
+          "recordedAt": "2026-10-15T14:30:00Z",
+          "description": "Gross sales less returns and discounts. Gift-card breakage is excluded after the Q3 restatement.",
+          "facets": {
+            "ossie.metric.v1": {
+              "formula": "SUM(gross_sales) - SUM(returns) - SUM(discounts)",
+              "grain": "day",
+              "dimensions": ["region", "channel", "category"],
+              "ai_context": "Use for reported revenue. Figures before 2026-10-15 were restated; quote v2 unless reproducing an old report.",
+              "restatement": { "reason": "Gift-card breakage reclassified to other income", "effective": "2026-07-01" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "urn:wolfpack:sem:metric:gross_margin",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Gross Margin %",
+      "organization": "Finance",
+      "classification": "internal",
+      "history": [
+        {
+          "version": 1,
+          "recordedAt": "2026-01-05T09:00:00Z",
+          "description": "Net Revenue less cost of goods sold, as a share of Net Revenue.",
+          "facets": {
+            "ossie.metric.v1": {
+              "formula": "(net_revenue - cogs) / net_revenue",
+              "grain": "month",
+              "dimensions": ["region", "category"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "urn:wolfpack:sem:metric:return_rate",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Return Rate",
+      "organization": "Merchandising",
+      "classification": "internal",
+      "history": [
+        {
+          "version": 1,
+          "recordedAt": "2026-02-01T09:00:00Z",
+          "description": "Units returned within 30 days as a share of units sold.",
+          "facets": {
+            "ossie.metric.v1": { "formula": "SUM(units_returned_30d) / SUM(units_sold)", "grain": "week", "dimensions": ["region", "category"] }
+          }
+        }
+      ]
+    },
+    {
+      "id": "urn:wolfpack:sem:metric:eu_customer_lifetime_value",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "EU Customer Lifetime Value",
+      "organization": "Marketing",
+      "location": "EU",
+      "classification": "personal",
+      "policies": ["urn:wolfpack:lin:policy:eu_personal_data"],
+      "history": [
+        {
+          "version": 1,
+          "recordedAt": "2026-03-10T09:00:00Z",
+          "description": "Predicted 24-month margin per EU customer, computed from customer-level order history.",
+          "facets": {
+            "ossie.metric.v1": { "formula": "model:clv_v3(customer_id)", "grain": "customer", "dimensions": ["segment", "country"] }
+          }
+        }
+      ]
+    },
+    {
+      "id": "urn:wolfpack:sem:steward:finance_controller",
+      "type": "Steward",
+      "domain": "AccountabilitySteward",
+      "name": "Finance Controller",
+      "organization": "Finance",
+      "classification": "internal",
+      "facets": { "contact": "finance-controller@wolfpack.example" }
+    },
+    {
+      "id": "urn:wolfpack:sem:steward:privacy_office",
+      "type": "Steward",
+      "domain": "AccountabilitySteward",
+      "name": "Privacy Office",
+      "organization": "Legal",
+      "classification": "internal",
+      "facets": { "contact": "privacy@wolfpack.example" }
+    }
+  ]
+}

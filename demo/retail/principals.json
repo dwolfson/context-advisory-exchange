@@ -1,0 +1,12 @@
+{
+  "description": "Callers in the Wolfpack demo. In a real deployment these come from the transport's authentication (OAuth 2.1 for MCP, Agent Card security schemes for A2A); the demo provider looks them up by principal id.",
+  "principals": [
+    { "principal": "user:ana", "name": "Ana Ruiz", "roles": ["FinanceAnalyst"], "location": "US", "defaultPerspective": "BusinessConsumer" },
+    { "principal": "user:marta", "name": "Marta Keane", "roles": ["FinanceAnalyst", "EUDataUser"], "location": "EU", "defaultPerspective": "BusinessConsumer" },
+    { "principal": "user:dev", "name": "Devon Ito", "roles": ["DataEngineer"], "location": "US", "defaultPerspective": "TechnicalBuilder" },
+    { "principal": "user:priya", "name": "Priya Nair", "roles": ["PrivacyOfficer", "EUDataUser"], "location": "EU", "defaultPerspective": "GovernanceAuditor" }
+  ],
+  "actors": [
+    { "actor": "agent:finance-copilot", "description": "An assistant acting for a signed-in user. It never holds more rights than the principal it acts for." }
+  ]
+}

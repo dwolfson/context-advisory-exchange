@@ -87,7 +87,11 @@ func TestValidEnvelopesRoundTrip(t *testing.T) {
 }
 
 func TestSchemaInvalidFixturesRejected(t *testing.T) {
-	for _, name := range []string{"invalid_hop_overflow.json", "invalid_verification_state.json"} {
+	for _, name := range []string{
+		"invalid_hop_overflow.json",
+		"invalid_verification_state.json",
+		"invalid_credential_in_compiled_for.json",
+	} {
 		raw, err := os.ReadFile(filepath.Join("../../../conformance/fixtures/invalid", name))
 		if err != nil {
 			t.Fatal(err)
@@ -95,5 +99,32 @@ func TestSchemaInvalidFixturesRejected(t *testing.T) {
 		if _, err := UnmarshalAndValidate(raw); err == nil {
 			t.Errorf("%s: expected validation error", name)
 		}
+	}
+}
+
+func TestOpenPerspectiveAndScopeExtensions(t *testing.T) {
+	raw, err := os.ReadFile("../../../examples/metric_trust_arr_audit.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["perspective"] = "urn:example:perspective:ClinicalReviewer"
+	doc["scope"].(map[string]interface{})["x_site"] = "plant-7"
+	ok, _ := json.Marshal(doc)
+	env, err := UnmarshalAndValidate(ok)
+	if err != nil {
+		t.Fatalf("custom perspective and x_ scope key should be accepted: %v", err)
+	}
+	if string(env.Scope.Extensions["x_site"]) != `"plant-7"` {
+		t.Errorf("scope extension not kept: %v", env.Scope.Extensions)
+	}
+
+	doc["scope"].(map[string]interface{})["site"] = "plant-7"
+	bad, _ := json.Marshal(doc)
+	if _, err := UnmarshalAndValidate(bad); err == nil {
+		t.Error("unprefixed scope extension key should be rejected")
 	}
 }

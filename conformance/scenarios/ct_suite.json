@@ -1,5 +1,5 @@
 {
-  "suiteVersion": "0.1.0",
+  "suiteVersion": "0.2.0",
   "levels": {
     "Level1_Core": [
       "CT-01",
@@ -10,7 +10,9 @@
       "CT-06",
       "CT-07",
       "CT-08",
-      "CT-10"
+      "CT-10",
+      "CT-11",
+      "CT-12"
     ],
     "Level2_TemporalAndSovereign": [
       "CT-01",
@@ -22,7 +24,9 @@
       "CT-07",
       "CT-08",
       "CT-09",
-      "CT-10"
+      "CT-10",
+      "CT-11",
+      "CT-12"
     ]
   },
   "scenarios": [
@@ -75,6 +79,23 @@
       "id": "CT-10",
       "name": "Transport & Return-Path Parity",
       "fixture": "valid/ct07_ct08_ct10_anomaly_hop_and_wire_parity.json"
+    },
+    {
+      "id": "CT-11",
+      "name": "Honest Request Handling",
+      "fixture": "valid/ct11_honest_request_handling.json",
+      "negativeFixtures": [
+        "invalid/invalid_silent_hint_drop.json",
+        "invalid/invalid_hint_overclaim.json"
+      ]
+    },
+    {
+      "id": "CT-12",
+      "name": "Identity Without Credentials (compiledFor)",
+      "fixture": "valid/ct11_honest_request_handling.json",
+      "negativeFixtures": [
+        "invalid/invalid_credential_in_compiled_for.json"
+      ]
     }
   ]
 }

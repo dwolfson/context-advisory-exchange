@@ -1,16 +1,51 @@
 {
-  "cxpVersion": "0.1.0",
+  "cxpVersion": "0.2.0",
   "envelopeId": "urn:uuid:8a6237c1-3098-4c12-b2a6-df95123d90f1",
   "timestamp": "2026-12-06T10:15:30Z",
   "asOfTime": "2026-12-06T10:00:00Z",
   "perspective": "BusinessConsumer",
-  "questionLens": {
-    "rawPrompt": "Why does Finance Q3 ARR differ from Sales Bookings?",
-    "intentCategory": "DiscrepancyReconciliation",
+  "question": {
+    "text": "Why does Finance Q3 ARR differ from Sales Bookings?",
+    "intent": "DiscrepancyReconciliation",
     "focusEntities": [
       "urn:cxp:metric:fin:arr",
       "urn:cxp:metric:sales:net_bookings"
     ]
+  },
+  "scope": {
+    "timeWindow": {
+      "from": "2026-07-01T00:00:00Z",
+      "to": "2026-09-30T23:59:59Z"
+    },
+    "organizations": [
+      "Finance",
+      "Sales"
+    ]
+  },
+  "compiledFor": {
+    "principal": "user:analyst-417",
+    "actor": "agent:finance-copilot",
+    "roles": [
+      "FinanceAnalyst"
+    ],
+    "scopes": [
+      "cxp.read"
+    ],
+    "authMethod": "oauth2.1"
+  },
+  "requestHandling": {
+    "perspective": {
+      "status": "applied"
+    },
+    "question": {
+      "status": "applied"
+    },
+    "scope.timeWindow": {
+      "status": "applied"
+    },
+    "scope.organizations": {
+      "status": "applied"
+    }
   },
   "attestation": {
     "algorithm": "Ed25519",
@@ -34,7 +69,10 @@
         },
         "odrl.policy.v2": {
           "classification": "Confidential",
-          "permittedRoles": ["FinanceAnalyst", "ExecutiveLeadership"]
+          "permittedRoles": [
+            "FinanceAnalyst",
+            "ExecutiveLeadership"
+          ]
         }
       }
     },

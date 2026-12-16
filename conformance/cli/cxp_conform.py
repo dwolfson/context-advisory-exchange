@@ -11,10 +11,41 @@ except ImportError:
     HAS_JSONSCHEMA = False
 
 
+SPEC_VERSION = "0.2.0"
+
+
+def _covered(key: str, handling: dict) -> bool:
+    """A hint is reported if it, or its parent hint (scope for scope.locations), has an entry."""
+    return key in handling or (("." in key) and key.split(".", 1)[0] in handling)
+
+
+def check_request_handling(envelope: dict) -> list[str]:
+    """CT-11: honest request handling. Hints echoed in the envelope must each be reported,
+    and a provider must not claim to have applied a hint it does not declare support for."""
+    errors = []
+    handling = envelope.get("requestHandling", {})
+
+    hints = []
+    if "question" in envelope:
+        hints.append("question")
+    for key in envelope.get("scope", {}):
+        hints.append(f"scope.{key}")
+    for key in hints:
+        if not _covered(key, handling):
+            errors.append(f"CT-11: Request hint '{key}' is echoed but missing from requestHandling (silent drop)")
+
+    supported = envelope.get("sourceCapabilities", {}).get("supportedRequestHints")
+    if supported is not None:
+        for key, outcome in handling.items():
+            if outcome.get("status") in ("applied", "partially_applied") and not _covered(key, dict.fromkeys(supported)):
+                errors.append(f"CT-11: requestHandling claims '{key}' was {outcome['status']} but sourceCapabilities.supportedRequestHints does not list it")
+    return errors
+
+
 def check_invariants(envelope: dict) -> list[str]:
     errors = []
-    if envelope.get("cxpVersion") != "0.1.0":
-        errors.append(f"CT-02: Invalid cxpVersion '{envelope.get('cxpVersion')}', expected '0.1.0'")
+    if envelope.get("cxpVersion") != SPEC_VERSION:
+        errors.append(f"CT-02: Invalid cxpVersion '{envelope.get('cxpVersion')}', expected '{SPEC_VERSION}'")
 
     sub = envelope.get("subGraph", {})
     constraints = envelope.get("constraints", {})
@@ -45,6 +76,7 @@ def check_invariants(envelope: dict) -> list[str]:
         if caps.get("sourceTier") == "Tier1_File" and caps.get("temporalCompleteness") == "bi_temporal":
             errors.append("CT-03: Tier1_File source should not claim bi_temporal completeness without history store")
 
+    errors.extend(check_request_handling(envelope))
     return errors
 
 
@@ -76,13 +108,13 @@ def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bo
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CXP v0.1 Conformance Test Runner")
+    parser = argparse.ArgumentParser(description="CXP v0.2 Conformance Test Runner")
     parser.add_argument("--level", choices=["1", "2"], default="2", help="Target conformance level (1 or 2)")
     parser.add_argument("--file", type=Path, help="Validate a single custom CXP envelope JSON file")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[2]
-    schema_path = repo_root / "spec" / "cxp-v0.1-envelope.schema.json"
+    schema_path = repo_root / "spec" / "cxp-v0.2-envelope.schema.json"
     schema = json.loads(schema_path.read_text())
 
     if not HAS_JSONSCHEMA:
@@ -96,7 +128,7 @@ def main():
     invalid_dir = repo_root / "conformance" / "fixtures" / "invalid"
 
     all_passed = True
-    print(f"=== Running CXP v0.1 Conformance Suite (Level {args.level}) ===")
+    print(f"=== Running CXP v0.2 Conformance Suite (Level {args.level}) ===")
     for f in sorted(valid_dir.glob("*.json")):
         if args.level == "1" and f.name.startswith("ct09_"):
             print(f"[SKIP] {f.name} (Level 2 temporal test)")

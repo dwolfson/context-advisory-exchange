@@ -1,7 +1,7 @@
 # Context Exchange Protocol (CXP)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Spec Version](https://img.shields.io/badge/Spec-v0.1.0--mvp-emerald.svg)](spec/cxp-v0.1-envelope.schema.json)
+[![Spec Version](https://img.shields.io/badge/Spec-v0.2.0--draft-emerald.svg)](spec/cxp-v0.2-envelope.schema.json)
 
 **An open, vendor-neutral specification and SDK suite for exchanging bounded, policy-governed semantic context sub-graphs between context providers (catalogs, semantic layers, data contract and lineage systems) and AI agents (MCP, A2A).**
 
@@ -14,7 +14,7 @@ Modern agent protocols such as the **Model Context Protocol (MCP)** and **Google
 1. **Semantic Grounding:** Canonical metric definitions and business rules (e.g., Apache Ossie models) that prevent metric drift.
 2. **Multi-Layered Provenance:** Column-level execution lineage (OpenLineage) and whether declared dependencies match runtime reality (`verifiedByLineage` vs. `unverifiedException`).
 3. **Policy & Sovereignty Bounds:** Usage restrictions (W3C ODRL, Bitol ODCS/ODPS) and PII redaction enforced *before* context enters an LLM prompt window.
-4. **Graph Bounds & Perspective Lenses:** Extracting a minimum sufficient sub-graph tailored to the caller's role (`BusinessConsumer`, `TechnicalBuilder`, `GovernanceAuditor`) with hop budgets and lazy `ProxyContinuationMarker` pointers instead of dumping entire enterprise graphs.
+4. **Graph Bounds & Perspective Lenses:** Extracting a minimum sufficient sub-graph tailored to the caller's perspective (well-known: `BusinessConsumer`, `TechnicalBuilder`, `GovernanceAuditor`; providers may add their own), question and scope, with hop budgets and lazy `ProxyContinuationMarker` pointers instead of dumping entire enterprise graphs.
 
 CXP sits as the **semantic & governance payload layer** carried inside MCP Resources/Tools, A2A Task Artifacts, and Dataspace transfers.
 
@@ -25,7 +25,8 @@ CXP sits as the **semantic & governance payload layer** carried inside MCP Resou
 ```text
 context-exchange-protocol/
 ├── spec/
-│   └── cxp-v0.1-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
+│   ├── cxp-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
+│   └── rfcs/                           # Accepted and proposed spec changes
 ├── profiles/
 │   └── profiles.md                     # Domain facet mappings (Ossie, ODCS, OpenLineage, ODRL)
 ├── bindings/
@@ -34,7 +35,9 @@ context-exchange-protocol/
 ├── sdk/
 │   ├── python/cxp_sdk/                 # Pydantic v2 models, validator & perspective filter
 │   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
-├── conformance/                        # CT-01..CT-10 fixtures and the conformance harness
+├── reference/python/                   # Reference provider, MCP server and federating consumer
+├── demo/                               # Retail demo and guide to the five proofs of concept
+├── conformance/                        # CT-01..CT-12 fixtures and the conformance harness
 ├── examples/                           # Worked envelopes and a Go client example
 ├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
 └── LICENSE · NOTICE
@@ -71,6 +74,7 @@ CXP itself is dependency-free: any catalog, semantic layer, data contract engine
 
 | Implementation | Role | Status |
 |---|---|---|
+| [Reference provider](reference/python/) (this repo) | File-backed Python provider, MCP server and federating consumer used by the [demo](demo/) | Working, v0.2 |
 | [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CXP sub-graphs | Reference implementation, in progress |
 
 Building a CXP provider or consumer? Open a pull request to add it here.

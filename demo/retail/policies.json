@@ -1,0 +1,11 @@
+{
+  "description": "Machine-checkable form of Wolfpack's usage policies, shared by both providers (as an enterprise policy decision point would be). The ODRL form of each policy is also a GovernancePolicy entity in the lineage provider, so it can appear in a sub-graph.",
+  "policies": [
+    {
+      "id": "urn:wolfpack:lin:policy:eu_personal_data",
+      "permitRoles": ["EUDataUser"],
+      "permitLocations": ["EU"],
+      "prohibitedPurposes": ["ai:train"]
+    }
+  ]
+}

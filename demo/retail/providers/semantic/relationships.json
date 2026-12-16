@@ -1,0 +1,11 @@
+{
+  "relationships": [
+    { "sourceId": "urn:wolfpack:sem:metric:gross_margin", "targetId": "urn:wolfpack:sem:metric:net_revenue", "predicate": "derivedFromMetric", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:net_revenue", "targetId": "urn:wolfpack:sem:steward:finance_controller", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:gross_margin", "targetId": "urn:wolfpack:sem:steward:finance_controller", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:sem:steward:privacy_office", "predicate": "ownedBy", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:net_revenue", "targetId": "urn:wolfpack:lin:dataset:finance.revenue_daily", "predicate": "computedFrom", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:return_rate", "targetId": "urn:wolfpack:lin:dataset:returns.returns", "predicate": "computedFrom", "verificationState": "declaredDependency" },
+    { "sourceId": "urn:wolfpack:sem:metric:eu_customer_lifetime_value", "targetId": "urn:wolfpack:lin:dataset:crm.customers_eu", "predicate": "computedFrom", "verificationState": "declaredDependency" }
+  ]
+}
