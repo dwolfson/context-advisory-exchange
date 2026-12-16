@@ -105,7 +105,8 @@ Values of `sourceTier`.
 | --- | --- |
 | `Tier1_File` | Serves context from files or a simple store. Easy to run; limited history and scale. |
 | `Tier2_Catalog` | Fronts an existing data catalog or semantic layer. |
-| `Tier3_NormalizedHub` | Serves from a normalized metadata hub that federates many sources. |
+| `Tier3_Aggregator` | Assembles its answers from many sources, normalizing them and, where it correlates the same item across sources, merging them (RFC 0005). |
+| `Tier3_NormalizedHub` | Deprecated alias for Tier3_Aggregator. Consumers treat the two the same; providers should send Tier3_Aggregator. |
 
 ## Disclosure modes
 

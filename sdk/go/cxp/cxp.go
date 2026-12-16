@@ -160,8 +160,10 @@ type SourceCapabilities struct {
 
 // Source tiers.
 const (
-	SourceTier1File          = "Tier1_File"
-	SourceTier2Catalog       = "Tier2_Catalog"
+	SourceTier1File       = "Tier1_File"
+	SourceTier2Catalog    = "Tier2_Catalog"
+	SourceTier3Aggregator = "Tier3_Aggregator"
+	// Deprecated: use SourceTier3Aggregator.
 	SourceTier3NormalizedHub = "Tier3_NormalizedHub"
 )
 
