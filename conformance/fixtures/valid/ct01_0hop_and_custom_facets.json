@@ -5,7 +5,7 @@
   "asOfTime": "2026-12-08T14:00:00Z",
   "perspective": "BusinessConsumer",
   "sourceCapabilities": {
-    "sourceTier": "Tier3_NormalizedHub",
+    "sourceTier": "Tier3_Aggregator",
     "temporalCompleteness": "bi_temporal",
     "supportedDomains": [
       "D1",

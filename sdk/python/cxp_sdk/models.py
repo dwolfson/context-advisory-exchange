@@ -100,7 +100,8 @@ class HintOutcome(BaseModel):
 class SourceTier(str, Enum):
     TIER1_FILE = "Tier1_File"
     TIER2_CATALOG = "Tier2_Catalog"
-    TIER3_NORMALIZED_HUB = "Tier3_NormalizedHub"
+    TIER3_AGGREGATOR = "Tier3_Aggregator"
+    TIER3_NORMALIZED_HUB = "Tier3_NormalizedHub"  # deprecated alias for TIER3_AGGREGATOR
 
 
 class TemporalCompleteness(str, Enum):

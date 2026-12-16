@@ -154,6 +154,7 @@
       "enum": [
         "Tier1_File",
         "Tier2_Catalog",
+        "Tier3_Aggregator",
         "Tier3_NormalizedHub"
       ]
     },
