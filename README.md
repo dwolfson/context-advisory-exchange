@@ -41,7 +41,7 @@ context-exchange-protocol/
 │   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
 ├── reference/python/                   # Reference provider, MCP server and federating consumer
 ├── demo/                               # Retail demo and guide to the five proofs of concept
-├── conformance/                        # CT-01..CT-14 fixtures and the conformance harness
+├── conformance/                        # CT-01..CT-17 fixtures and the conformance harness
 ├── examples/                           # Worked envelopes and a Go client example
 ├── GOVERNANCE.md · MAINTAINERS.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
 └── LICENSE · NOTICE

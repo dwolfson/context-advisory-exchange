@@ -192,6 +192,55 @@ class GovernanceAttestation(BaseModel):
     keyId: Optional[str] = None
 
 
+class AlternateId(BaseModel):
+    """RFC 0005: an id the same thing has in another system."""
+    model_config = ConfigDict(extra="forbid")
+    system: str
+    id: str
+    name: Optional[str] = None
+
+
+class Assertion(BaseModel):
+    """RFC 0005: who asserted a relationship (required on sameAs) and how."""
+    model_config = ConfigDict(extra="forbid")
+    assertedBy: str
+    method: str
+    rule: Optional[str] = None
+    assertedAt: Optional[datetime] = None
+
+
+class SourceEnvelope(BaseModel):
+    """RFC 0005: an envelope a derived or aggregated envelope was built from."""
+    model_config = ConfigDict(extra="forbid")
+    provider: str
+    envelopeId: str
+    fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    compiledFor: Optional[str] = None
+
+
+class OverlapCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    from_: str = Field(alias="from")
+    provider: Optional[str] = None
+    value: Any = None
+
+
+class OverlapResolution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["resolved", "conflict"]
+    survivorFrom: Optional[str] = None
+    rule: Optional[str] = None
+
+
+class Overlap(BaseModel):
+    """RFC 0005: correlated entities disagree about one attribute, and how that was resolved."""
+    model_config = ConfigDict(extra="forbid")
+    entityId: str
+    attribute: str
+    candidates: List[OverlapCandidate] = Field(min_length=2)
+    resolution: OverlapResolution
+
+
 class AnchorNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
@@ -199,6 +248,7 @@ class AnchorNode(BaseModel):
     domain: DomainType
     name: Optional[str] = None
     description: Optional[str] = None
+    alternateIds: Optional[List[AlternateId]] = None
     facets: Dict[str, Any]
 
 
@@ -210,6 +260,7 @@ class GraphEntity(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     hopDistance: int = Field(ge=1, le=8)
+    alternateIds: Optional[List[AlternateId]] = None
     facets: Dict[str, Any]
 
 
@@ -221,6 +272,7 @@ class GraphRelationship(BaseModel):
     verificationState: VerificationState
     confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     annotations: Optional[Dict[str, str]] = None
+    assertion: Optional[Assertion] = None
 
 
 class ProxyContinuationMarker(BaseModel):
@@ -268,6 +320,8 @@ class CxpEnvelope(BaseModel):
     manifest: Optional[HonestyManifest] = None
     fingerprint: Optional[Fingerprint] = None
     attestation: Optional[GovernanceAttestation] = None
+    sources: Optional[List[SourceEnvelope]] = None
+    overlaps: Optional[List[Overlap]] = None
     subGraph: SubGraph
 
 

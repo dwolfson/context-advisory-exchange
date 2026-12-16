@@ -16,7 +16,7 @@ ENV_SCHEMA = json.loads((SPEC / "cxp-v0.2-envelope.schema.json").read_text())
 VOCAB = json.loads((SPEC / "cxp-v0.2-vocabulary.json").read_text())
 
 
-@pytest.mark.parametrize("name", ["semantic", "lineage"])
+@pytest.mark.parametrize("name", ["semantic", "lineage", "bi"])
 def test_reference_capability_documents_conform(providers, name):
     from cxp_conform import check_capability_document, load_vocabulary
     from cxp_reference.mcp_server import capability_document
@@ -102,7 +102,7 @@ def test_a2a_agent_card_carries_a_valid_capability_document():
 EXT_SCHEMA = json.loads((SPEC / "cxp-v0.2-vocabulary-extension.schema.json").read_text())
 
 
-@pytest.mark.parametrize("name", ["semantic", "lineage"])
+@pytest.mark.parametrize("name", ["semantic", "lineage", "bi"])
 def test_demo_vocabulary_extensions_conform(providers, name):
     import jsonschema
 

@@ -1,0 +1,19 @@
+{
+  "id": "https://wolfpack.example/cxp/vocabulary/dashboards",
+  "extends": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "provider": "bi",
+  "entityTypes": {
+    "DashboardMetric": {
+      "domain": "SemanticMetric",
+      "meaning": "A metric as a dashboard computes and labels it. Its ossie.metric.v1 facet holds the dashboard's own formula."
+    },
+    "Dashboard": {
+      "domain": "TechnicalAsset",
+      "meaning": "A published dashboard and the metrics it shows."
+    },
+    "Team": {
+      "domain": "AccountabilitySteward",
+      "meaning": "The team that maintains a dashboard or dashboard metric."
+    }
+  }
+}
