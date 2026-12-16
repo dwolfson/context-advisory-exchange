@@ -1,0 +1,43 @@
+{
+  "entities": [
+    {
+      "id": "urn:wolfpack:bi:metric:net_rev",
+      "type": "DashboardMetric",
+      "domain": "SemanticMetric",
+      "name": "Net Rev",
+      "organization": "Analytics",
+      "classification": "internal",
+      "description": "Revenue net of returns and discounts, as shown on the executive dashboard.",
+      "facets": {
+        "ossie.metric.v1": {
+          "name": "net_rev",
+          "display_name": "Net Rev",
+          "expression": {
+            "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)"
+          },
+          "datatype": "Decimal",
+          "description": "Revenue net of returns and discounts, as shown on the executive dashboard."
+        }
+      }
+    },
+    {
+      "id": "urn:wolfpack:bi:dashboard:exec_revenue",
+      "type": "Dashboard",
+      "domain": "TechnicalAsset",
+      "name": "Executive revenue dashboard",
+      "organization": "Analytics",
+      "classification": "internal",
+      "description": "Weekly revenue for the leadership team.",
+      "facets": {}
+    },
+    {
+      "id": "urn:wolfpack:bi:team:analytics",
+      "type": "Team",
+      "domain": "AccountabilitySteward",
+      "name": "Analytics team",
+      "organization": "Analytics",
+      "classification": "internal",
+      "facets": {}
+    }
+  ]
+}

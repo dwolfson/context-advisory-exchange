@@ -5,7 +5,8 @@ it. Everything here runs on the [reference provider](../reference/python/) and a
 fictional company, so you can read each step and change it.
 
 * **[`retail/`](retail/)**: Wolfpack Outfitters, an outdoor-gear retailer whose context
-  is split across two providers. Its README describes the data.
+  is split across three providers, with a hub that merges what they hold. Its README
+  describes the data.
 
 ## Run it in two minutes
 
@@ -13,7 +14,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Pytho
 
 ```bash
 uv sync                                      # one-time: creates .venv with everything needed
-uv run python demo/retail/run_demo.py        # all five proofs of concept, a page at a time (q to stop)
+uv run python demo/retail/run_demo.py        # all six proofs of concept, a page at a time (q to stop)
 uv run python demo/retail/run_demo.py --lines 60          # longer pages (default about 40 lines)
 uv run python demo/retail/run_demo.py --scene 2 --json    # one scene, with full request and response bodies
 uv run python demo/retail/run_demo.py --no-pause          # straight through, no paging or pauses
@@ -66,20 +67,23 @@ The proofs run from the simplest setup to the hardest:
 | Static content | Envelopes are written ahead of time and checked, with no provider running. | `examples/` and `conformance/fixtures/` |
 | Single source | One provider compiles envelopes on request for a given caller. | Proofs 1, 2, 3 and 5 |
 | Multi-source (federated) | Context is spread across providers and the consumer assembles it. | Proof 4 |
+| Multi-source (aggregated) | A hub correlates copies held under different ids, merges them and serves the result as a provider. | Proof 6 |
 
 ```mermaid
 flowchart LR
     ST["Static content<br/>pre-written envelopes,<br/>schema + invariants"] --> SS["Single source<br/>one provider compiles<br/>per caller, per request"] --> FD["Multi-source (federated)<br/>consumer assembles<br/>across providers"]
     ST -.- F1["examples/, conformance/fixtures/"]
     SS -.- F2["Proofs 1, 2, 3, 5"]
+    FD --> AG["Multi-source (aggregated)<br/>hub merges copies,<br/>reports overlaps"]
     FD -.- F3["Proof 4"]
+    AG -.- F4["Proof 6"]
 ```
 
 ### The cast
 
 | Caller | Roles | Location | Default perspective | Appears in scenes |
 | :--- | :--- | :--- | :--- | :--- |
-| Ana | FinanceAnalyst | US | BusinessConsumer | 1 (through her finance copilot), 2, 3, 4 |
+| Ana | FinanceAnalyst | US | BusinessConsumer | 1 (through her finance copilot), 2, 3, 4, 6 |
 | Marta | FinanceAnalyst, EUDataUser | EU | BusinessConsumer | 2, 3, 5 |
 | Devon | DataEngineer | US | TechnicalBuilder | 1, 3, 4 |
 | Priya | PrivacyOfficer, EUDataUser | EU | GovernanceAuditor | 4 |
@@ -91,6 +95,10 @@ holds more rights than that person; the envelope's `compiledFor` records both.
 | :--- | :--- | :--- |
 | Wolfpack Metrics & Glossary (`semantic`) | `urn:wolfpack:sem:` (metrics, stewards) | Keeps every published version |
 | Wolfpack Data Platform (`lineage`) | `urn:wolfpack:lin:` (datasets, jobs, policies) | Current state only |
+| Wolfpack Dashboards (`bi`) | `urn:wolfpack:bi:` (dashboards and the metrics they show) | Current state only |
+
+Scene 6 adds the **Wolfpack Context Hub** (`aggregator.json`), an aggregator that is not
+authoritative for anything. It asks the providers and merges what they say.
 
 ---
 
@@ -392,6 +400,72 @@ flowchart LR
   a name outside the vocabulary unless it starts with `x_` (CT-14).
 
 **Tests.** `test_scene5_*` and `reference/python/tests/test_discovery.py`.
+
+---
+
+## Proof 6: Two names for one metric
+
+**What it proves.** The same thing is often held by several systems under different ids,
+and the copies drift. An aggregator can link the copies, say who decided they are the
+same, keep the governed values, and report each disagreement and how it was settled. CXP
+carries the outcome; how matching is done stays outside the protocol
+([RFC 0005](../spec/rfcs/0005-identity-and-overlap.md)).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Ana
+    participant H as Context Hub (aggregator)
+    participant Sem as Metrics & Glossary
+    participant BI as Dashboards (BI)
+    Ana->>H: cxp_get_context_subgraph(bi:metric:net_rev)
+    Note over H: identity map: net_rev sameAs net_revenue<br/>(steward decision DQ-142)
+    H->>Sem: net_revenue, as Ana
+    Sem-->>H: governed metric (v2, restated)
+    H->>BI: net_rev, as Ana
+    BI-->>H: dashboard copy (pre-restatement formula)
+    Note over H: survivorship rules: Metrics & Glossary<br/>wins description and formula
+    H-->>Ana: survivor + alternateIds, sameAs + assertion,<br/>overlaps (2 resolved, 1 conflict), sources
+```
+
+```mermaid
+flowchart LR
+    NR["Net Revenue<br/>urn:wolfpack:sem:metric:net_revenue<br/>alternateIds: bi:metric:net_rev"]
+    NB["Net Rev<br/>urn:wolfpack:bi:metric:net_rev"]
+    D["Executive revenue dashboard"] -- uses --> NB
+    NR -- "sameAs<br/>assertedBy finance_controller<br/>method steward_decision" --> NB
+    O[["overlaps<br/>description: resolved (semantic)<br/>expression.sql: resolved (semantic)<br/>display_name: conflict, left out"]] -.- NR
+```
+
+**Why it matters.** Without this, an agent that finds the dashboard's `Net Rev` quotes the
+formula from before the restatement, with nothing to say that a governed definition
+exists. With it, the agent gets the governed definition whichever id it held, sees the
+stale formula listed as the losing candidate, and is told where no rule could decide.
+
+**Run it.** This is scene 6. Ana asks the BI provider about `Net Rev` directly, then asks
+the hub with the same id, then with the governed id.
+
+**What to look for.**
+* **`alternateIds`** on the surviving entity list the other ids it is known by.
+* **`sameAs`** links the survivor to the dashboard's item, with an `assertion`: who
+  decided (`assertedBy`), how (`method`, from the vocabulary's `assertionMethods`), the
+  decision record and when.
+* **`overlaps`** list each attribute where the copies disagree:
+  ```text
+  /description                            resolved  survivorFrom metric:net_revenue
+  /facets/ossie.metric.v1/expression/sql  resolved  survivorFrom metric:net_revenue
+  /facets/ossie.metric.v1/display_name    conflict  (left out of the entity)
+  ```
+* **`sources`** cite both provider envelopes by fingerprint, and the hub reports
+  `sourceTier: Tier3_NormalizedHub`.
+* Both ids give the same fingerprint, so the answer does not depend on which id the
+  agent held.
+* The hub asks each provider **as Ana**. EU Customer Lifetime Value, which the Metrics
+  provider hides from her, is not found through the hub either.
+* CT-17 checks all of this: `sameAs` without an assertion, a survivor whose value the
+  entity does not carry, or a conflict that still shows a value, all fail.
+
+**Tests.** `reference/python/tests/test_aggregator.py`.
 
 ---
 

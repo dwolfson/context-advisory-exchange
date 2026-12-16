@@ -1,0 +1,27 @@
+{
+  "description": "The Wolfpack Context Hub: an aggregator that correlates items held under different ids by different providers, applies survivorship rules, and serves the merged result as a CXP provider. CXP carries the outcome of matching; the matching itself (here a steward's decision) happens outside the protocol.",
+  "id": "hub",
+  "name": "Wolfpack Context Hub (aggregator)",
+  "endpoint": "cxp://hub.wolfpack.example",
+  "correlations": [
+    {
+      "survivor": "urn:wolfpack:sem:metric:net_revenue",
+      "members": ["urn:wolfpack:sem:metric:net_revenue", "urn:wolfpack:bi:metric:net_rev"],
+      "assertion": {
+        "assertedBy": "urn:wolfpack:sem:steward:finance_controller",
+        "method": "steward_decision",
+        "rule": "Data-quality decision DQ-142: the dashboard's Net Rev reports the governed Net Revenue",
+        "assertedAt": "2026-11-02T10:00:00Z"
+      }
+    }
+  ],
+  "compare": [
+    "/description",
+    "/facets/ossie.metric.v1/expression/sql",
+    "/facets/ossie.metric.v1/display_name"
+  ],
+  "survivorship": [
+    { "attribute": "/description", "authority": "urn:wolfpack:sem:", "rule": "Definitions come from Metrics & Glossary, the system of record for metrics" },
+    { "attribute": "/facets/ossie.metric.v1/expression/sql", "authority": "urn:wolfpack:sem:", "rule": "Formulas come from Metrics & Glossary, the system of record for metrics" }
+  ]
+}

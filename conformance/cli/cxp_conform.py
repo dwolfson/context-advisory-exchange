@@ -219,6 +219,73 @@ def check_capability_document(doc: dict, schema: dict) -> list[str]:
     return errors
 
 
+def _pointer(obj, pointer: str):
+    """Resolve a JSON Pointer (RFC 6901); raise KeyError if it does not resolve."""
+    cur = obj
+    for part in pointer.lstrip("/").split("/") if pointer not in ("", "/") else []:
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, list):
+            cur = cur[int(part)]
+        elif isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            raise KeyError(pointer)
+    return cur
+
+
+def check_identity(envelope: dict) -> list[str]:
+    """CT-17: identity correlation and overlaps are auditable (RFC 0005).
+
+    * every sameAs link names who asserted it and how, with a method from the vocabulary or an x_ extension;
+    * an overlap names an entity in the sub-graph and offers at least two different values;
+    * a resolved overlap names a survivor among its candidates, and the entity carries the survivor's value;
+    * a conflict names no survivor, and the entity leaves the attribute out."""
+    errors = []
+    sub = envelope.get("subGraph", {})
+    nodes = {n.get("id"): n for n in [sub.get("rootAnchor", {}), *sub.get("entities", [])]}
+    methods = set(VOCABULARY.get("assertionMethods", {}))
+    for rel in sub.get("relationships", []):
+        if rel.get("predicate") != "sameAs":
+            continue
+        a = rel.get("assertion")
+        if not a or not a.get("assertedBy") or not a.get("method"):
+            errors.append(f"CT-17: sameAs {rel.get('sourceId')} -> {rel.get('targetId')} does not say who asserted it and how")
+        elif methods and a["method"] not in methods and not _is_extension(a["method"]):
+            errors.append(f"CT-17: sameAs assertion method '{a['method']}' is not in the CXP vocabulary and is not an x_ extension")
+    for ov in envelope.get("overlaps", []):
+        where = f"overlap on {ov.get('entityId')}{ov.get('attribute')}"
+        node = nodes.get(ov.get("entityId"))
+        if node is None:
+            errors.append(f"CT-17: {where} names an entity that is not in the sub-graph")
+            continue
+        cands = ov.get("candidates", [])
+        values = [json.dumps(c.get("value"), sort_keys=True) for c in cands]
+        if len(set(values)) < 2:
+            errors.append(f"CT-17: {where} lists no disagreement: every candidate has the same value")
+        res = ov.get("resolution", {})
+        if res.get("status") == "resolved":
+            survivor = next((c for c in cands if c.get("from") == res.get("survivorFrom")), None)
+            if survivor is None:
+                errors.append(f"CT-17: {where} is resolved but survivorFrom is not one of its candidates")
+                continue
+            try:
+                carried = _pointer(node, ov.get("attribute", ""))
+            except (KeyError, IndexError, ValueError):
+                errors.append(f"CT-17: {where} is resolved but the entity has no value at that attribute")
+                continue
+            if carried != survivor.get("value"):
+                errors.append(f"CT-17: {where} is resolved in favour of {survivor.get('from')} but the entity carries a different value")
+        elif res.get("status") == "conflict":
+            if res.get("survivorFrom"):
+                errors.append(f"CT-17: {where} is a conflict but names a survivor")
+            try:
+                _pointer(node, ov.get("attribute", ""))
+                errors.append(f"CT-17: {where} is a conflict but the entity still carries a value for it")
+            except (KeyError, IndexError, ValueError):
+                pass
+    return errors
+
+
 def check_invariants(envelope: dict) -> list[str]:
     errors = []
     if envelope.get("cxpVersion") != SPEC_VERSION:
@@ -258,6 +325,7 @@ def check_invariants(envelope: dict) -> list[str]:
     errors.extend(check_predicates(envelope))
     errors.extend(check_fingerprint(envelope))
     errors.extend(check_budget(envelope))
+    errors.extend(check_identity(envelope))
     errors.extend(check_hint_names((caps or {}).get("supportedRequestHints", []), "sourceCapabilities.supportedRequestHints"))
     return errors
 

@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the Context Exchange Protocol project.
+"""RFC 0005: identity correlation, deduplication and survivorship through the reference aggregator."""
+from pathlib import Path
+
+import pytest
+
+from cxp_reference import NotFound, SubGraphRequest
+from cxp_reference.aggregator import Aggregator
+from cxp_reference.consumer import Directory
+from cxp_reference.mcp_server import capability_document
+
+REPO = Path(__file__).resolve().parents[3]
+
+GOVERNED = "urn:wolfpack:sem:metric:net_revenue"
+DASHBOARD = "urn:wolfpack:bi:metric:net_rev"
+EU_CLV = "urn:wolfpack:sem:metric:eu_customer_lifetime_value"
+SQL = "/facets/ossie.metric.v1/expression/sql"
+DISPLAY = "/facets/ossie.metric.v1/display_name"
+
+
+@pytest.fixture
+def hub(providers):
+    directory = Directory.in_process(list(providers.values()), capability_document)
+    return Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
+
+
+def overlap(env, attribute):
+    return next(o for o in env["overlaps"] if o["attribute"] == attribute)
+
+
+@pytest.mark.parametrize("anchor", [GOVERNED, DASHBOARD])
+def test_either_id_returns_the_governed_survivor(hub, who, conformant, anchor):
+    env = conformant(hub.get_subgraph(SubGraphRequest(anchor), who("user:ana")))
+    root = env["subGraph"]["rootAnchor"]
+    assert root["id"] == GOVERNED
+    assert root["alternateIds"] == [{"system": "cxp://bi.wolfpack.example", "id": DASHBOARD, "name": "Net Rev"}]
+    same = [r for r in env["subGraph"]["relationships"] if r["predicate"] == "sameAs"]
+    assert len(same) == 1 and same[0]["targetId"] == DASHBOARD
+    assert same[0]["assertion"]["method"] == "steward_decision"
+
+
+def test_survivorship_keeps_the_governed_formula(hub, who, conformant):
+    env = conformant(hub.get_subgraph(SubGraphRequest(DASHBOARD), who("user:ana")))
+    sql = overlap(env, SQL)
+    assert sql["resolution"] == {"status": "resolved", "survivorFrom": GOVERNED,
+                                 "rule": "Formulas come from Metrics & Glossary, the system of record for metrics"}
+    assert "giftcard_breakage" in next(c["value"] for c in sql["candidates"] if c["from"] == DASHBOARD)
+    facet = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]
+    assert "giftcard_breakage" not in facet["expression"]["sql"]
+
+
+def test_unresolved_conflict_is_reported_not_guessed(hub, who, conformant):
+    env = conformant(hub.get_subgraph(SubGraphRequest(GOVERNED), who("user:ana")))
+    display = overlap(env, DISPLAY)
+    assert display["resolution"]["status"] == "conflict"
+    assert {c["value"] for c in display["candidates"]} == {"Net Revenue", "Net Rev"}
+    assert "display_name" not in env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]
+
+
+def test_sources_cite_each_provider_envelope(hub, providers, who, conformant):
+    env = conformant(hub.get_subgraph(SubGraphRequest(GOVERNED), who("user:ana")))
+    direct = providers["bi"].get_subgraph(SubGraphRequest(DASHBOARD), who("user:ana"))
+    assert {s["provider"] for s in env["sources"]} == {"cxp://semantic.wolfpack.example", "cxp://bi.wolfpack.example"}
+    bi = next(s for s in env["sources"] if s["provider"] == "cxp://bi.wolfpack.example")
+    assert bi["fingerprint"] == direct["fingerprint"]["value"]
+    assert env["sourceCapabilities"]["sourceTier"] == "Tier3_NormalizedHub"
+    assert "overlaps" in env["fingerprint"]["covers"]
+
+
+def test_aggregate_is_deterministic(hub, who):
+    a = hub.get_subgraph(SubGraphRequest(DASHBOARD), who("user:ana"))
+    b = hub.get_subgraph(SubGraphRequest(GOVERNED), who("user:ana"))
+    assert a["fingerprint"] == b["fingerprint"] and a["envelopeId"] == b["envelopeId"]
+
+
+def test_aggregator_never_widens_access(hub, who):
+    # Ana may not see EU Customer Lifetime Value at its own provider, so not through the hub either.
+    with pytest.raises(NotFound):
+        hub.get_subgraph(SubGraphRequest(EU_CLV), who("user:ana"))
+
+
+def test_uncorrelated_items_pass_through(hub, providers, who, conformant):
+    env = conformant(hub.get_subgraph(SubGraphRequest(EU_CLV), who("user:priya")))
+    assert "overlaps" not in env and "alternateIds" not in env["subGraph"]["rootAnchor"]
+    assert len(env["sources"]) == 1

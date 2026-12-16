@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the Context Exchange Protocol project.
-"""Walk through the five Wolfpack demo scenes, explaining what each one proves.
+"""Walk through the six Wolfpack demo scenes, explaining what each one proves.
 
     uv sync
-    uv run python demo/retail/run_demo.py              # all five scenes, pausing after each
+    uv run python demo/retail/run_demo.py              # all six scenes, pausing after each
     uv run python demo/retail/run_demo.py --scene 3    # one scene
     uv run python demo/retail/run_demo.py --lines 60   # about 60 lines per page (default 40)
     uv run python demo/retail/run_demo.py --no-pause   # run straight through, no paging
@@ -41,15 +41,17 @@ from cxp_reference.provider import DEFAULT_MAX_HOPS  # noqa: E402
 from cxp_reference.consumer import Directory, assemble  # noqa: E402
 from cxp_reference.demo import caller, load_callers, load_providers  # noqa: E402
 from cxp_reference.mcp_server import capability_document  # noqa: E402
+from cxp_reference.aggregator import Aggregator  # noqa: E402
 
 NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
 ORDERS_EU = "urn:wolfpack:lin:dataset:sales.orders_eu"
 REVENUE_DAILY = "urn:wolfpack:lin:dataset:finance.revenue_daily"
 EU_CLV = "urn:wolfpack:sem:metric:eu_customer_lifetime_value"
+NET_REV_BI = "urn:wolfpack:bi:metric:net_rev"
 
 console = Console(record=True)
 P = load_providers()
-SEM, LIN = P["semantic"], P["lineage"]
+SEM, LIN, BI = P["semantic"], P["lineage"], P["bi"]
 SHOW_JSON = False
 
 STATUS_STYLE = {
@@ -104,6 +106,10 @@ def request_args(req: SubGraphRequest) -> dict:
     return {k: v for k, v in asdict(req).items() if v is not None}
 
 
+def provider_name(provider) -> str:
+    return provider.store.provider["name"] if hasattr(provider, "store") else provider.name
+
+
 def show_request(who, provider, req: SubGraphRequest, *, actor=None,
                  transport="called in process here; the same call goes over MCP in scene 5"):
     """The request exactly as an agent sends it (an MCP tools/call), plus the defaults the provider fills in."""
@@ -123,7 +129,7 @@ def show_request(who, provider, req: SubGraphRequest, *, actor=None,
     if actor:
         ident += f", acting through {actor}"
     parts = [
-        Text.from_markup(f"[dim]to[/] {provider.store.provider['name']} [dim]({transport})[/]\n"
+        Text.from_markup(f"[dim]to[/] {provider_name(provider)} [dim]({transport})[/]\n"
                          "[bold]tools/call[/] cxp_get_context_subgraph [dim]with arguments:[/]"),
         Syntax(json.dumps(request_args(req), indent=2), "json", theme="ansi_dark", word_wrap=True),
         Text.from_markup("[dim]not sent, so the provider applies:[/] " + ("; ".join(defaults) if defaults else "nothing")),
@@ -142,6 +148,8 @@ def summarize(env) -> Table:
     version = next((i.get("version") for i in man["included"] if i["id"] == root["id"]), None)
     t.add_row("subGraph.rootAnchor", f"[bold]{root.get('name', short(root['id']))}[/] ({root['type']}"
               + (f", version {version}" if version else "") + ")")
+    for alt in root.get("alternateIds", []):
+        t.add_row("rootAnchor.alternateIds", f"[cyan]{alt.get('name', '')}[/] {short(alt['id'])} [dim]in {alt['system']}[/]")
     if sg["entities"]:
         hops = max(e["hopDistance"] for e in sg["entities"])
         t.add_row("subGraph.entities", f"{len(sg['entities'])} within {hops} hop{'s' if hops > 1 else ''}: "
@@ -165,6 +173,13 @@ def summarize(env) -> Table:
         ceiling = env["constraints"].get("budget", {}).get("ceiling")
         t.add_row("manifest.budgetUsed", f"{used['amount']}" + (f" of {ceiling}" if ceiling else "")
                   + f" {used['unit']} ({used['method']})")
+    if env.get("overlaps"):
+        counts = {}
+        for o in env["overlaps"]:
+            counts[o["resolution"]["status"]] = counts.get(o["resolution"]["status"], 0) + 1
+        t.add_row("overlaps", ", ".join(f"[{'green' if k == 'resolved' else 'red'}]{n} {k}[/]" for k, n in counts.items()))
+    if env.get("sources"):
+        t.add_row("sources", "; ".join(f"{s['provider']} {s['fingerprint'][:8]}…" for s in env["sources"]))
     off = [f"{h} {o['status']}" for h, o in env.get("requestHandling", {}).items() if o["status"] != "applied"]
     if off:
         t.add_row("requestHandling", "[magenta]" + ", ".join(off) + "[/]")
@@ -251,7 +266,7 @@ def restatement_of(env):
 
 
 CAST = [
-    ("user:ana", "1 (through her finance copilot), 2, 3, 4"),
+    ("user:ana", "1 (through her finance copilot), 2, 3, 4, 6"),
     ("user:marta", "2, 3, 5"),
     ("user:dev", "1, 3, 4"),
     ("user:priya", "4"),
@@ -262,14 +277,15 @@ SCENE_POINTS = [
     ("3", "Replay, caching, fingerprints, budgets", "A past answer replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
     ("4", "Federation", "Two providers, one picture; each applies its own policy."),
     ("5", "Discovery over MCP", "A new consumer learns each provider's capabilities and vocabulary, and sees which hints were honoured."),
+    ("6", "Two names for one metric", "A hub links copies held under different ids, says who decided they match, and shows where they disagree and which value won."),
 ]
 
 
 def intro():
     console.print(Panel(Markdown(
-        "# Wolfpack Outfitters: CXP in five scenes\n\n"
+        "# Wolfpack Outfitters: CXP in six scenes\n\n"
         "Wolfpack is a fictional outdoor-gear retailer selling in the US and the EU. Its context lives "
-        "with **two providers that share no database**. Four people ask for context, one of them through an "
+        "with **three providers that share no database**, and scene 6 adds a hub that merges what they hold. Four people ask for context, one of them through an "
         "agent. Each scene makes one point about what CXP adds on top of a plain tool call.\n\n"
         "Each request is shown as the MCP call an agent sends, with the defaults the provider fills in. Each "
         "response is summarised under the envelope's own field names. Run with `--json` to see every response "
@@ -290,13 +306,14 @@ def intro():
     provs = Table(title="Who holds the context", box=box.ROUNDED, title_justify="left")
     for col in ("Provider", "Authoritative for", "History", "Holds"):
         provs.add_column(col)
-    holds = {"semantic": "metrics, glossary terms, stewards", "lineage": "datasets, jobs, usage policies"}
+    holds = {"semantic": "metrics, glossary terms, stewards", "lineage": "datasets, jobs, usage policies",
+             "bi": "dashboards and the metrics they show"}
     for pid, p in P.items():
         doc = capability_document(p)
         provs.add_row(doc["provider"]["name"], ", ".join(doc["authority"]["idPrefixes"]),
                       doc["temporalCompleteness"], holds[pid])
     console.print(provs)
-    plan = Table(title="The five scenes", box=box.ROUNDED, title_justify="left")
+    plan = Table(title="The six scenes", box=box.ROUNDED, title_justify="left")
     for col in ("#", "Scene", "The point it makes"):
         plan.add_column(col)
     for row in SCENE_POINTS:
@@ -556,7 +573,7 @@ async def _scene5():
         console.print(Panel(Syntax(json.dumps(lin_doc, indent=2), "json", theme="ansi_dark", word_wrap=True),
                             title="cxp://capabilities from the Data Platform (read over MCP)",
                             title_align="left", border_style="white", box=box.ROUNDED))
-        console.print("  [green]✓[/] both documents match [bold]spec/cxp-v0.2-capabilities.schema.json[/]")
+        console.print("  [green]✓[/] every document matches [bold]spec/cxp-v0.2-capabilities.schema.json[/]")
 
         step("The lists are not free text. Every name comes from the CXP vocabulary "
              "(spec/VOCABULARY.md), so the consumer knows what each one means.")
@@ -625,7 +642,82 @@ async def _scene5():
     ])
 
 
-SCENES = [scene1, scene2, scene3, scene4, scene5]
+def scene6():
+    scene_header(6, "Two names for one metric", (
+        "The same thing often lives in several systems under different ids, and the copies drift. Here the BI "
+        "team's dashboard shows **Net Rev**, a copy of Net Revenue that still uses the formula from *before* the "
+        "Q3 restatement. A **context hub** (an aggregator) links the two, says who decided they are the same, "
+        "keeps the governed values, and reports every disagreement instead of hiding it. CXP carries the outcome "
+        "of matching; the matching itself is done outside the protocol (RFC 0005)."))
+    directory = Directory.in_process(list(P.values()), capability_document)
+    hub = Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
+
+    step("Ana's agent finds Net Rev on the executive dashboard and asks the BI provider about it directly.")
+    req = SubGraphRequest(NET_REV_BI)
+    show_request("user:ana", BI, req)
+    direct = BI.get_subgraph(req, caller("user:ana"))
+    show_response(direct, title="Response to Ana from Wolfpack Dashboards", detail=False)
+    sql = direct["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
+    console.print(f"  The dashboard's formula: [yellow]{sql}[/]")
+    console.print("  [dim]Nothing in this answer says it is a stale copy of a governed metric.[/]")
+
+    step("She asks the hub instead, with the same id. The hub asks each provider for its own view, as Ana, "
+         "then merges them.")
+    show_request("user:ana", hub, req, transport="called in process; the hub is a CXP provider like any other")
+    env = hub.get_subgraph(req, caller("user:ana"))
+    show_response(env, title="Response to Ana from the Wolfpack Context Hub", detail=False)
+
+    same = next(r for r in env["subGraph"]["relationships"] if r["predicate"] == "sameAs")
+    a = same["assertion"]
+    console.print(Panel(Text.from_markup(
+        f"{short(same['sourceId'])} [cyan]─sameAs→[/] {short(same['targetId'])}\n"
+        f"[dim]assertion.assertedBy[/] {a['assertedBy']}\n[dim]assertion.method[/]     {a['method']}\n"
+        f"[dim]assertion.rule[/]       {a['rule']}\n[dim]assertion.assertedAt[/] {a['assertedAt']}"),
+        title="Who decided these are the same, and how", title_align="left", border_style="cyan", box=box.ROUNDED))
+
+    t = Table(title="overlaps: where the two copies disagree", title_justify="left", box=box.ROUNDED)
+    t.add_column("attribute", overflow="fold", max_width=24)
+    t.add_column("candidates (✓ = survivor)")
+    t.add_column("resolution")
+    for o in env["overlaps"]:
+        res = o["resolution"]
+        cands = "\n".join(
+            f"{'[green]✓[/] ' if c['from'] == res.get('survivorFrom') else '  '}{short(c['from'])}: {c['value']}"
+            for c in o["candidates"])
+        if res["status"] == "resolved":
+            how = f"[green]resolved[/]\n[dim]{res['rule']}[/]"
+        else:
+            how = f"[red]conflict[/]\n[dim]{res['rule']}; the attribute is left out[/]"
+        t.add_row(o["attribute"], cands, how)
+    console.print(t)
+
+    step("Asking the hub with the governed id gives the same answer, whichever id the agent happened to hold.")
+    by_governed = hub.get_subgraph(SubGraphRequest(NET_REVENUE), caller("user:ana"))
+    match = by_governed["fingerprint"]["value"] == env["fingerprint"]["value"]
+    console.print(f"  fingerprint by {short(NET_REV_BI)}: {env['fingerprint']['value'][:16]}…\n"
+                  f"  fingerprint by {short(NET_REVENUE)}: {by_governed['fingerprint']['value'][:16]}…  "
+                  + ("[green]same content[/]" if match else "[red]different[/]"))
+
+    step("Ana asks the hub about EU Customer Lifetime Value, which the Metrics provider hides from her.")
+    try:
+        hub.get_subgraph(SubGraphRequest(EU_CLV), caller("user:ana"))
+        outcome = "[yellow]returned[/]"
+    except NotFound:
+        outcome = "[red]not found[/] [dim](the hub asks as Ana, so the provider's policy still holds)[/]"
+    console.print(f"  The hub → {outcome}")
+    notice([
+        "**One survivor, every name:** the governed metric comes back with `alternateIds`, so an agent holding "
+        "the dashboard's id knows what it is looking at. The dashboard's item stays in the graph, linked by `sameAs`.",
+        "**Who said so:** `sameAs` must carry an assertion (CT-17). A steward's decision and a model's guess look "
+        "different, so a consumer can weigh them, and a wrong link can be traced and challenged.",
+        "**Survivorship, shown:** the governed formula wins by a named rule, and the stale one is still listed. The "
+        "display name has no rule, so it is reported as a **conflict** and left out rather than guessed.",
+        "**Provenance:** `sources` cites both provider envelopes by fingerprint, so the merged answer can be "
+        "audited against what each provider said. The hub never sees more than the caller may see.",
+    ])
+
+
+SCENES = [scene1, scene2, scene3, scene4, scene5, scene6]
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -677,7 +769,7 @@ def pages(lines, size):
 def main():
     global SHOW_JSON
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scene", type=int, choices=range(1, 6), help="run one scene only")
+    ap.add_argument("--scene", type=int, choices=range(1, 7), help="run one scene only")
     ap.add_argument("--no-pause", action="store_true",
                     help="run straight through; by default the demo shows a page at a time and waits after each scene")
     ap.add_argument("--lines", type=int, default=40, metavar="N",
