@@ -178,7 +178,7 @@ class Aggregator:
         env = {k: copy.deepcopy(v) for k, v in base.items() if k not in ("subGraph", "manifest", "fingerprint")}
         env["envelopeId"] = "urn:uuid:" + str(uuid.uuid5(
             uuid.NAMESPACE_URL, self.endpoint + "#" + "|".join(s["fingerprint"] for s in sources)))
-        env["sourceCapabilities"] = {**base["sourceCapabilities"], "sourceTier": "Tier3_NormalizedHub"}
+        env["sourceCapabilities"] = {**base["sourceCapabilities"], "sourceTier": "Tier3_Aggregator"}
         env["sources"] = sources
         if overlaps:
             env["overlaps"] = overlaps
