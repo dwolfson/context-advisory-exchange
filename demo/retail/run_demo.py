@@ -11,7 +11,9 @@
     uv run python demo/retail/run_demo.py --save-svg out.svg   # keep a coloured copy
 """
 import argparse
+import asyncio
 import json
+from contextlib import AsyncExitStack
 import sys
 from pathlib import Path
 
@@ -205,7 +207,14 @@ def scene1():
     env = SEM.get_subgraph(req, caller("user:ana", "agent:finance-copilot"))
     show_envelope(env, title="Envelope for Ana")
     m = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]
-    console.print(f"  [dim]formula[/]     {m['formula']}\n  [dim]ai_context[/]  {m['ai_context']}")
+    console.print("  [dim]The anchor's ossie.metric.v1 facet is an Apache Ossie Metric object:[/]")
+    console.print(Syntax(json.dumps({k: m[k] for k in ("name", "expression", "datatype", "ai_context") if k in m}, indent=2),
+                         "json", theme="ansi_dark", word_wrap=True))
+    for r in env["subGraph"]["relationships"]:
+        if r["predicate"] == "hasMeaning":
+            term = next(e for e in env["subGraph"]["entities"] if e["id"] == r["targetId"])
+            console.print(f"  [dim]Context about the context:[/] net_revenue [cyan]hasMeaning[/] → glossary term "
+                          f"[bold]{term.get('name')}[/]: {term.get('description', '')}")
 
     step("The same table, asked for by a business reader and by a data engineer.")
     biz = LIN.get_subgraph(SubGraphRequest(REVENUE_DAILY, perspective="BusinessConsumer"), caller("user:ana"))
@@ -219,7 +228,8 @@ def scene1():
         t.add_row(who, e["perspective"], "[yellow]yes[/]" if has else "[green]removed[/]")
     console.print(t)
     notice([
-        "The definition is **v2**, after the Q3 restatement, and `ai_context` tells the agent how to use it.",
+        "The definition is **v2**, after the Q3 restatement. It travels as a real **Apache Ossie Metric** (`expression.sql`, `ai_context`), not a CXP-specific format.",
+        "The metric links to the **glossary term** behind it with the standard `hasMeaning` predicate, so the agent gets the business meaning as well as the formula.",
         "The physical table belongs to the other provider, so the envelope **points to it** with a continuation marker instead of guessing.",
         "`compiledFor` records who the envelope was built for (Ana, through her copilot). It carries identity, never a token.",
         "The `BusinessConsumer` perspective strips connection strings and raw SQL; `TechnicalBuilder` keeps them.",
@@ -271,11 +281,11 @@ def scene3():
     t = Table(box=box.SIMPLE_HEAD)
     t.add_column("As of")
     t.add_column("Version")
-    t.add_column("Formula")
+    t.add_column("Ossie expression.sql")
     for as_of in ("2026-09-30T00:00:00Z", None):
         env = SEM.get_subgraph(SubGraphRequest(NET_REVENUE, asOfTime=as_of), caller("user:ana"))
         v = next(i for i in env["manifest"]["included"] if i["id"] == NET_REVENUE)["version"]
-        f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["formula"]
+        f = env["subGraph"]["rootAnchor"]["facets"]["ossie.metric.v1"]["expression"]["sql"]
         t.add_row(as_of or "now", f"v{v}", f.replace("+ SUM(giftcard_breakage)", "[yellow]+ SUM(giftcard_breakage)[/]"))
     console.print(t)
 
@@ -313,7 +323,7 @@ def scene4():
         "for its own items and applies its own policy. Most organisations keep definitions in one place and "
         "lineage in another, so a protocol that assumes a single source fails at the first real deployment."))
     step("Devon asks where Net Revenue comes from. The consumer starts at the provider that owns it.")
-    directory = Directory(list(P.values()), capability_document)
+    directory = Directory.in_process(list(P.values()), capability_document)
     result = assemble(directory, NET_REVENUE, caller("user:dev"))
     for env in result.envelopes:
         console.print(f"  [dim]envelope from[/] {env['sourceCapabilities']['sourceTier']:14} "
@@ -333,37 +343,105 @@ def scene4():
 
 
 def scene5():
-    scene_header(5, "Discovery and fallback", (
-        "A consumer finds the right provider for an item from each provider's **capability document**, and "
-        "can tell exactly which parts of its request a provider honoured."))
-    step("The consumer reads each provider's capability document (served at cxp://capabilities over MCP).")
-    t = Table(box=box.ROUNDED)
-    t.add_column("Provider")
-    t.add_column("Authority")
-    t.add_column("History")
-    t.add_column("Request hints it honours")
-    for p in P.values():
-        doc = capability_document(p)
-        t.add_row(doc["provider"]["name"], ", ".join(doc["authority"]["idPrefixes"]), doc["temporalCompleteness"],
-                  ", ".join(doc["supportedRequestHints"]))
-    console.print(t)
-    directory = Directory(list(P.values()), capability_document)
-    console.print(f"  revenue_daily is routed to → [bold]{directory.for_anchor(REVENUE_DAILY).store.provider['name']}[/]")
+    scene_header(5, "Discovery over MCP", (
+        "A consumer that has never seen these providers learns what each one can do from the "
+        "**capability document** the provider publishes, reads every name in it through the shared "
+        "**CXP vocabulary**, routes the request, and can tell exactly which parts of it were honoured."))
+    asyncio.run(_scene5())
 
-    step("Marta asks with an unknown perspective, a question, and a scope the provider only partly supports.")
-    req = SubGraphRequest(
-        REVENUE_DAILY,
-        perspective="urn:example:perspective:ClinicalReviewer",
-        question={"text": "Is EU revenue complete for Q3?"},
-        scope={"locations": ["EU"], "organizations": ["Finance"]},
-    )
-    console.print(request_line("Marta", LIN, req))
-    show_envelope(LIN.get_subgraph(req, caller("user:marta")), title="Envelope for Marta", handling=True, manifest=False)
+
+async def _scene5():
+    from mcp.client.client import Client
+
+    from cxp_reference.discovery import call_subgraph, discover, explain_hints, fetch_vocabulary_extensions, load_json
+    from cxp_reference.mcp_server import build_server
+
+    caps_schema = load_json(REPO / "spec" / "cxp-v0.2-capabilities.schema.json")
+    vocabulary = load_json(REPO / "spec" / "cxp-v0.2-vocabulary.json")
+    callers = load_callers()
+    # In process, the server cannot see a real token, so the demo tells it who the
+    # transport authenticated. Over HTTP this comes from MCP authorization.
+    servers = {pid: build_server(p, callers, identify=lambda: caller("user:marta")) for pid, p in P.items()}
+
+    async with AsyncExitStack() as stack:
+        sessions = {pid: await stack.enter_async_context(Client(srv)) for pid, srv in servers.items()}
+
+        step("Each provider is responsible for its own capability document. It serves it as the MCP "
+             "resource cxp://capabilities. The consumer connects and reads it from every provider.")
+        directory = await discover(sessions, schema=caps_schema)
+        lin_doc = directory.documents()[1]
+        console.print(Panel(Syntax(json.dumps(lin_doc, indent=2), "json", theme="ansi_dark", word_wrap=True),
+                            title="cxp://capabilities from the Data Platform (read over MCP)",
+                            title_align="left", border_style="white", box=box.ROUNDED))
+        console.print("  [green]✓[/] both documents match [bold]spec/cxp-v0.2-capabilities.schema.json[/]")
+
+        step("The lists are not free text. Every name comes from the CXP vocabulary "
+             "(spec/VOCABULARY.md), so the consumer knows what each one means.")
+        t = Table(box=box.ROUNDED, title="Request hints the Data Platform honours, read through the vocabulary",
+                  title_justify="left")
+        t.add_column("Hint", style="bold")
+        t.add_column("Meaning")
+        for term in explain_hints(lin_doc, vocabulary):
+            t.add_row(term.name, term.meaning if term.known else f"[red]{term.meaning}[/]")
+        console.print(t)
+        tc = lin_doc["temporalCompleteness"]
+        console.print(f"  temporalCompleteness [bold]{tc}[/]: {vocabulary['temporalCompleteness'][tc]}")
+
+        step("A provider can also publish its own dictionary. The Metrics provider's document links to one "
+             "(vocabularyExtensions → cxp://vocabulary): its entity types, and where its business glossary is.")
+        sem_doc = directory.documents()[0]
+        ext = (await fetch_vocabulary_extensions(sessions["semantic"], sem_doc,
+                                                 load_json(REPO / "spec" / "cxp-v0.2-vocabulary-extension.schema.json")))[0]
+        et = Table(box=box.ROUNDED, title="cxp://vocabulary from Metrics & Glossary", title_justify="left")
+        for col in ("Entity type", "Domain", "Meaning"):
+            et.add_column(col)
+        for name, d in ext["entityTypes"].items():
+            et.add_row(name, d["domain"], d["meaning"])
+        console.print(et)
+        console.print(f"  Glossary terms live under [bold]{ext['glossary']['idPrefix']}[/]; metrics point to them "
+                      f"with [cyan]hasMeaning[/]: {vocabulary['predicates']['hasMeaning']}")
+
+        step("Routing uses only the documents: an item goes to the provider whose authority covers its id.")
+        r = Table(box=box.ROUNDED)
+        for col in ("Item", "Routed to", "Because its id starts with"):
+            r.add_column(col)
+        for item in (NET_REVENUE, REVENUE_DAILY, "urn:other:thing"):
+            entry = directory.entry_for_anchor(item)
+            if entry is None:
+                r.add_row(short(item), "[red]nobody[/]", "no provider claims it")
+            else:
+                doc = entry[0]
+                r.add_row(short(item), doc["provider"]["name"],
+                          next(px for px in doc["authority"]["idPrefixes"] if item.startswith(px)))
+        console.print(r)
+
+        step("Marta's agent calls the tool over MCP with an unknown perspective, a question, a scope the "
+             "provider only partly supports, and a past date the document already said it cannot answer.")
+        req = SubGraphRequest(
+            REVENUE_DAILY,
+            perspective="urn:example:perspective:ClinicalReviewer",
+            question={"text": "Is EU revenue complete for Q3?"},
+            scope={"locations": ["EU"], "organizations": ["Finance"]},
+            asOfTime="2026-09-30T00:00:00Z",
+        )
+        console.print(request_line("Marta", LIN, req))
+        _, session = directory.entry_for_anchor(REVENUE_DAILY)
+        env = await call_subgraph(session, REVENUE_DAILY, perspective=req.perspective, question=req.question,
+                                  scope=req.scope, asOfTime=req.asOfTime)
+        show_envelope(env, title="Envelope for Marta (over MCP)", handling=True, manifest=False)
+
     notice([
-        "No CXP-specific registry is needed: the consumer routes by the **authority** each provider declares.",
-        "The provider never silently ignores part of a request. Each hint is reported as applied, partially applied or not supported.",
-        "An unknown perspective falls back to a known one, and the envelope records what was asked for.",
-        "A provider cannot claim to have applied a hint it does not declare; the conformance suite checks this (CT-11).",
+        "**Where documents come from:** each provider publishes its own, at cxp://capabilities over MCP or as "
+        "the CXP extension in an A2A Agent Card. No CXP-specific registry is needed.",
+        "**How to read them:** every list is drawn from the CXP vocabulary. A name that is not in it must start "
+        "with x_, so a consumer can always tell a standard term from an extension. The conformance suite checks "
+        "this (CT-14).",
+        "**Context about the context:** a provider can link its own dictionary and glossary, so a consumer can look up "
+        "any provider-specific type or x_ name, and follow hasMeaning to the business definition of an item.",
+        "The document predicted the answer: the Data Platform said current_only, and the envelope reports "
+        "asOfTime as not_supported rather than quietly answering for today.",
+        "An unknown perspective falls back to a known one, and each hint is reported as applied, partially "
+        "applied or not supported (CT-11).",
     ])
 
 

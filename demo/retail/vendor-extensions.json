@@ -1,0 +1,11 @@
+{
+  "description": "The demo company's registration of its vendor extension schema, in the same shape as vendorExtensions in profiles/registry.json. Pass it to the conformance runner with --vendor-registry.",
+  "vendorExtensions": [
+    {
+      "profile": "ossie.metric.v1",
+      "vendor_name": "WOLFPACK",
+      "schema": "extensions/wolfpack-ossie-metric.schema.json",
+      "owner": "Wolfpack Outfitters data platform team (fictional)"
+    }
+  ]
+}

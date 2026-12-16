@@ -12,7 +12,8 @@
       "CT-08",
       "CT-10",
       "CT-11",
-      "CT-12"
+      "CT-12",
+      "CT-13"
     ],
     "Level2_TemporalAndSovereign": [
       "CT-01",
@@ -26,7 +27,8 @@
       "CT-09",
       "CT-10",
       "CT-11",
-      "CT-12"
+      "CT-12",
+      "CT-13"
     ]
   },
   "scenarios": [
@@ -95,6 +97,29 @@
       "fixture": "valid/ct11_honest_request_handling.json",
       "negativeFixtures": [
         "invalid/invalid_credential_in_compiled_for.json"
+      ]
+    },
+    {
+      "id": "CT-13",
+      "name": "Profile Facets Match Their Upstream Schema",
+      "fixture": "valid/ct01_0hop_and_custom_facets.json",
+      "negativeFixtures": [
+        "invalid/invalid_profile_facet_ossie.json"
+      ]
+    },
+    {
+      "id": "CT-14",
+      "name": "Capability Document, Vocabulary and Predicates",
+      "fixture": "capabilities/valid/wolfpack_data_platform.json",
+      "fixtures": [
+        "capabilities/valid/extensions_and_custom_perspective.json"
+      ],
+      "negativeFixtures": [
+        "capabilities/invalid/invalid_unknown_hint_name.json",
+        "capabilities/invalid/invalid_unregistered_profile.json",
+        "capabilities/invalid/invalid_missing_authority.json",
+        "capabilities/invalid/invalid_temporal_term.json",
+        "invalid/invalid_unknown_predicate.json"
       ]
     }
   ]

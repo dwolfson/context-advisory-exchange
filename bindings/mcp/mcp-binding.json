@@ -1,4 +1,12 @@
 {
+  "resources": [
+    {
+      "uri": "cxp://capabilities",
+      "name": "CXP capability document",
+      "mimeType": "application/json",
+      "description": "The provider's capability document. Consumers read it before calling tools. Its shape is https://specs.odpi.org/cxp/v0.2/cxp-capabilities.schema.json and its names are defined in the CXP vocabulary."
+    }
+  ],
   "resourceTemplate": {
     "uriTemplate": "cxp://subgraph/{anchorId}?perspective={perspective}&maxHops={maxHops}&asOf={asOfTime}",
     "name": "CXP Context Sub-Graph",

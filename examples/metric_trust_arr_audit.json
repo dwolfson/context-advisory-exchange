@@ -62,10 +62,22 @@
       "description": "Normalized annualized run-rate of active subscription contracts excluding one-time services.",
       "facets": {
         "ossie.metric.v1": {
-          "metricType": "CumulativeRunRate",
-          "calculationFormula": "SUM(active_contracts.mrr) * 12",
-          "status": "ProductionCertified",
-          "businessOwner": "Finance Analytics"
+          "name": "arr",
+          "display_name": "Annual Recurring Revenue (ARR)",
+          "expression": {
+            "sql": "SUM(active_contracts.mrr) * 12"
+          },
+          "description": "Normalized annualized run-rate of active subscription contracts excluding one-time services.",
+          "nonportable_extensions": [
+            {
+              "vendor_name": "EXAMPLE_SEMANTIC_LAYER",
+              "data": {
+                "metricType": "CumulativeRunRate",
+                "status": "ProductionCertified",
+                "businessOwner": "Finance Analytics"
+              }
+            }
+          ]
         },
         "odrl.policy.v2": {
           "classification": "Confidential",

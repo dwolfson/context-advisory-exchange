@@ -6,3 +6,8 @@ contributors to the Context Exchange Protocol project
 (https://github.com/odpi/context-exchange-protocol).
 
 Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This product includes a copy of the Apache Ossie (incubating) core metadata
+schema (profiles/schemas/ossie/), developed at The Apache Software Foundation
+(http://www.apache.org/). Copyright 2026 The Apache Software Foundation.
+Licensed under the Apache License, Version 2.0.

@@ -2,33 +2,60 @@
   "agentCardExtensionExample": {
     "name": "enterprise-context-agent",
     "description": "Resolves perspective-filtered, policy-bound context sub-graphs.",
-    "extensions": {
-      "cxp": {
-        "specVersion": "0.2.0",
-        "supportedPerspectives": [
-          "BusinessConsumer",
-          "TechnicalBuilder",
-          "GovernanceAuditor",
-          "urn:example:perspective:ClinicalReviewer"
-        ],
-        "supportedProfiles": [
-          "ossie.metric.v1",
-          "odcs.contract.v3",
-          "openlineage.job.v2",
-          "odrl.policy.v2"
-        ],
-        "maxHopsLimit": 8,
-        "endpoint": "https://context.corp.internal/v1/cxp",
-        "supportedRequestHints": [
-          "perspective",
-          "question",
-          "scope.locations",
-          "scope.timeWindow",
-          "scope.regulatoryRegimes",
-          "maxHops",
-          "asOfTime"
-        ]
-      }
+    "capabilities": {
+      "extensions": [
+        {
+          "uri": "https://specs.odpi.org/cxp/v0.2/a2a-extension",
+          "description": "Context Exchange Protocol provider. params is the CXP capability document.",
+          "required": false,
+          "params": {
+            "specVersion": "0.2.0",
+            "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+            "provider": {
+              "id": "enterprise-context-agent",
+              "name": "Enterprise context agent"
+            },
+            "endpoint": "https://context.corp.internal/v1/cxp",
+            "authority": {
+              "idPrefixes": [
+                "urn:corp:"
+              ]
+            },
+            "supportedPerspectives": [
+              "BusinessConsumer",
+              "TechnicalBuilder",
+              "GovernanceAuditor",
+              "urn:example:perspective:ClinicalReviewer"
+            ],
+            "supportedRequestHints": [
+              "perspective",
+              "question",
+              "scope.locations",
+              "scope.timeWindow",
+              "scope.regulatoryRegimes",
+              "maxHops",
+              "asOfTime"
+            ],
+            "supportedProfiles": [
+              "ossie.metric.v1",
+              "odcs.contract.v3",
+              "openlineage.job.v2",
+              "odrl.policy.v2"
+            ],
+            "supportedDomains": [
+              "TechnicalAsset",
+              "SemanticMetric",
+              "ProvenanceLineage",
+              "GovernancePolicy",
+              "AccountabilitySteward"
+            ],
+            "temporalCompleteness": "bi_temporal",
+            "sourceTier": "Tier3_NormalizedHub",
+            "maxHopsLimit": 8,
+            "mimeType": "application/vnd.cxp.subgraph+json"
+          }
+        }
+      ]
     },
     "securitySchemes": {
       "oauth2": {

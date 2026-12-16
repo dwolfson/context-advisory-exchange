@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wolfpack.example/schemas/ossie-metric-extension.json",
+  "title": "Wolfpack extension to an Ossie Metric",
+  "description": "What Wolfpack keeps in an Ossie Metric's nonportable_extensions entry with vendor_name WOLFPACK. In a real deployment this file lives with the vendor, not in the CXP repository.",
+  "type": "object",
+  "required": ["grain"],
+  "properties": {
+    "grain": { "type": "string", "enum": ["day", "week", "month", "customer"] },
+    "dimensions": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "restatement": {
+      "type": "object",
+      "required": ["effective"],
+      "properties": {
+        "reason": { "type": "string" },
+        "effective": { "type": "string", "format": "date" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
