@@ -113,6 +113,40 @@
               "^x_": {}
             },
             "additionalProperties": false
+          },
+          "budget": {
+            "type": "object",
+            "required": [
+              "ceiling",
+              "unit"
+            ],
+            "properties": {
+              "ceiling": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "tokens",
+                  "characters",
+                  "bytes"
+                ]
+              },
+              "tokenizer": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "description": "How much content the caller can take. Size is measured over the RFC 8785 canonical form of subGraph; the amount used is reported in manifest.budgetUsed."
+          },
+          "disclosureMode": {
+            "type": "string",
+            "enum": [
+              "verbose",
+              "count_only",
+              "opaque_filtered"
+            ]
           }
         }
       }

@@ -69,9 +69,15 @@
       "applied": "Content and relationships are as they were at asOfTime.",
       "partially_applied": "Content is historical but relationships are current (as_of_content_only)."
     },
+    "budget": {
+      "echoedAt": "constraints.budget",
+      "meaning": "The most content the caller can take, as a ceiling in tokens, characters or bytes, measured over the canonical (JCS) form of subGraph. The size used is reported in manifest.budgetUsed.",
+      "applied": "The returned subGraph fits the ceiling in the requested unit; dropped items are listed with reason dropped_by_budget.",
+      "partially_applied": "The provider fitted the budget but had to estimate (for example tokens without the requested tokenizer), or the anchor alone is larger than the ceiling and was returned whole; the note says which."
+    },
     "budgetCeilingTokens": {
       "echoedAt": "constraints.budgetCeilingTokens",
-      "meaning": "The most tokens the caller can spend on the payload. The unit is tokens as estimated by the provider.",
+      "meaning": "Deprecated alias for budget with unit tokens.",
       "applied": "The payload was trimmed to fit and dropped items are listed with reason dropped_by_budget."
     },
     "disclosureMode": {
@@ -134,5 +140,10 @@
   "profiles": {
     "registry": "../profiles/registry.json",
     "meaning": "Facet keys (such as ossie.metric.v1) and the upstream standard each one carries. A profile in supportedProfiles MUST be in the registry or start with x_."
+  },
+  "budgetUnits": {
+    "tokens": "Model tokens. Depends on a tokenizer; without an agreed tokenizer the provider estimates (the reference provider uses characters / 4).",
+    "characters": "Unicode code points of the canonical (JCS) form.",
+    "bytes": "UTF-8 bytes of the canonical (JCS) form."
   }
 }

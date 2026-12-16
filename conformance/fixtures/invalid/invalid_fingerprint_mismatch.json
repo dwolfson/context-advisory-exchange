@@ -1,0 +1,214 @@
+{
+  "cxpVersion": "0.2.0",
+  "envelopeId": "urn:uuid:e50b0f08-1ff2-5d4d-9a1c-186f8338cd07",
+  "timestamp": "2026-12-16T12:00:00Z",
+  "asOfTime": "2026-12-16T12:00:00Z",
+  "perspective": "TechnicalBuilder",
+  "hubAsOf": "2026-10-15T14:30:00Z",
+  "compiledFor": {
+    "principal": "user:dev",
+    "roles": [
+      "DataEngineer"
+    ],
+    "authMethod": "demo"
+  },
+  "requestHandling": {
+    "maxHops": {
+      "status": "applied"
+    },
+    "budget": {
+      "status": "applied"
+    }
+  },
+  "sourceCapabilities": {
+    "sourceTier": "Tier1_File",
+    "temporalCompleteness": "as_of_content_only",
+    "supportedDomains": [
+      "SemanticMetric",
+      "AccountabilitySteward"
+    ],
+    "supportedProfiles": [
+      "ossie.metric.v1"
+    ],
+    "supportedPerspectives": [
+      "BusinessConsumer",
+      "TechnicalBuilder",
+      "GovernanceAuditor"
+    ],
+    "supportedRequestHints": [
+      "perspective",
+      "maxHops",
+      "asOfTime",
+      "question.focusEntities",
+      "scope.organizations",
+      "disclosureMode",
+      "budget",
+      "budgetCeilingTokens"
+    ]
+  },
+  "constraints": {
+    "maxHops": 2,
+    "disclosureMode": "verbose",
+    "budget": {
+      "ceiling": 2856,
+      "unit": "characters"
+    }
+  },
+  "manifest": {
+    "included": [
+      {
+        "id": "urn:wolfpack:sem:metric:net_revenue",
+        "state": "confirmed_fact",
+        "version": 2
+      },
+      {
+        "id": "urn:wolfpack:sem:metric:gross_margin",
+        "state": "confirmed_fact",
+        "version": 1
+      },
+      {
+        "id": "urn:wolfpack:sem:steward:finance_controller",
+        "state": "confirmed_fact"
+      }
+    ],
+    "excluded": [
+      {
+        "id": "urn:wolfpack:sem:term:net_revenue",
+        "reason": "dropped_by_budget",
+        "disclosure": "verbose"
+      }
+    ],
+    "budgetUsed": {
+      "amount": 2723,
+      "unit": "characters",
+      "method": "exact"
+    }
+  },
+  "subGraph": {
+    "rootAnchor": {
+      "id": "urn:wolfpack:sem:metric:net_revenue",
+      "type": "MetricTerm",
+      "domain": "SemanticMetric",
+      "name": "Net Revenue",
+      "description": "Edited after the fingerprint was computed.",
+      "facets": {
+        "ossie.metric.v1": {
+          "name": "net_revenue",
+          "display_name": "Net Revenue",
+          "expression": {
+            "sql": "SUM(gross_sales) - SUM(returns) - SUM(discounts)"
+          },
+          "datatype": "Decimal",
+          "description": "Gross sales less returns and discounts. Gift-card breakage is excluded after the Q3 restatement.",
+          "ai_context": {
+            "instructions": "Use for reported revenue. Figures before 2026-10-15 were restated; quote v2 unless reproducing an old report."
+          },
+          "nonportable_extensions": [
+            {
+              "vendor_name": "WOLFPACK",
+              "data": {
+                "grain": "day",
+                "dimensions": [
+                  "region",
+                  "channel",
+                  "category"
+                ],
+                "restatement": {
+                  "reason": "Gift-card breakage reclassified to other income",
+                  "effective": "2026-07-01"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "urn:wolfpack:sem:metric:gross_margin",
+        "type": "MetricTerm",
+        "domain": "SemanticMetric",
+        "name": "Gross Margin %",
+        "description": "Net Revenue less cost of goods sold, as a share of Net Revenue.",
+        "hopDistance": 1,
+        "facets": {
+          "ossie.metric.v1": {
+            "name": "gross_margin",
+            "display_name": "Gross Margin %",
+            "expression": {
+              "sql": "(net_revenue - cogs) / net_revenue"
+            },
+            "datatype": "Decimal",
+            "description": "Net Revenue less cost of goods sold, as a share of Net Revenue.",
+            "nonportable_extensions": [
+              {
+                "vendor_name": "WOLFPACK",
+                "data": {
+                  "grain": "month",
+                  "dimensions": [
+                    "region",
+                    "category"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "urn:wolfpack:sem:steward:finance_controller",
+        "type": "Steward",
+        "domain": "AccountabilitySteward",
+        "name": "Finance Controller",
+        "hopDistance": 1,
+        "facets": {
+          "contact": "finance-controller@wolfpack.example"
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceId": "urn:wolfpack:sem:metric:gross_margin",
+        "targetId": "urn:wolfpack:sem:metric:net_revenue",
+        "predicate": "derivedFromMetric",
+        "verificationState": "declaredDependency"
+      },
+      {
+        "sourceId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetId": "urn:wolfpack:sem:steward:finance_controller",
+        "predicate": "ownedBy",
+        "verificationState": "declaredDependency"
+      },
+      {
+        "sourceId": "urn:wolfpack:sem:metric:gross_margin",
+        "targetId": "urn:wolfpack:sem:steward:finance_controller",
+        "predicate": "ownedBy",
+        "verificationState": "declaredDependency"
+      },
+      {
+        "sourceId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "predicate": "computedFrom",
+        "verificationState": "declaredDependency"
+      }
+    ],
+    "continuationMarkers": [
+      {
+        "edgePredicate": "computedFrom",
+        "boundaryEntityId": "urn:wolfpack:sem:metric:net_revenue",
+        "targetStubId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
+        "resolutionUri": "cxp://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
+        "reasonTruncated": "external_authority"
+      }
+    ]
+  },
+  "fingerprint": {
+    "algorithm": "sha-256",
+    "canonicalization": "jcs",
+    "covers": [
+      "subGraph",
+      "manifest"
+    ],
+    "value": "0c760a4497ed481a20ee8d77792ff070c12940cfffc62f61e16c95e92d55a4d1"
+  }
+}

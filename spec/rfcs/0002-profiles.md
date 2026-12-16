@@ -70,7 +70,19 @@ version profile v1 carries. If Ossie makes a breaking change, CXP publishes
 
 ## Not in this RFC
 
-* Binding ODCS, OpenLineage and ODRL. ODCS and OpenLineage publish JSON Schemas and can be
-  bound the same way; ODRL is JSON-LD and may need a SHACL check instead.
+* Binding ODRL. It is JSON-LD and may need a SHACL check instead of a JSON Schema.
+
+## Addendum: ODCS and OpenLineage bound
+
+Bound the same way, after this RFC was accepted:
+
+* `odcs.contract.v3`: a whole ODCS v3.2.0 data contract (dated snapshot 2026-10-29), used
+  on datasets. `odcs.property.v3`: one ODCS `SchemaProperty`, used on column entities.
+* `openlineage.job.v2`: an OpenLineage 2-0-2 `Job`. `openlineage.run.v2`: the job's
+  latest `RunEvent`. Run state was split out because OpenLineage keeps it on the event,
+  not on the job.
+* Validators follow each schema's own `$schema` draft (ODCS uses 2019-09) and check
+  formats. The fixtures, example and demo data were migrated, and there is a new negative
+  fixture `invalid/invalid_profile_facet_odcs.json`.
 * Whether a facet may carry a whole Ossie semantic model rather than one metric.
 * Advertising profile versions in the capability document (RFC 0003).

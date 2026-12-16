@@ -221,3 +221,25 @@ def test_vendor_extension_data_is_checked_against_the_vendors_schema():
     other = copy.deepcopy(bad)
     other["nonportable_extensions"][0]["vendor_name"] = "SOME_OTHER_TOOL"
     assert cxp_conform.check_vendor_data("ossie.metric.v1", other, "x", vendors) == []
+
+
+def test_every_bound_facet_in_the_demo_data_is_valid():
+    """Every facet whose profile is bound (Ossie, ODCS, OpenLineage) validates against
+    the pinned upstream schema, in every provider and every version."""
+    import json
+    from pathlib import Path
+
+    from cxp_conform import load_profile_validators
+
+    REPO = Path(__file__).resolve().parents[3]
+    validators = load_profile_validators(REPO)
+    assert {"ossie.metric.v1", "odcs.contract.v3", "odcs.property.v3", "openlineage.job.v2", "openlineage.run.v2"} <= set(validators)
+    seen = set()
+    for provider in ("semantic", "lineage"):
+        for ent in json.loads((REPO / f"demo/retail/providers/{provider}/entities.json").read_text())["entities"]:
+            for facets in [ent.get("facets", {})] + [v["facets"] for v in ent.get("history", [])]:
+                for key, facet in facets.items():
+                    if key in validators:
+                        assert not list(validators[key].iter_errors(facet)), (ent["id"], key)
+                        seen.add(key)
+    assert {"ossie.metric.v1", "odcs.contract.v3", "openlineage.job.v2", "openlineage.run.v2"} <= seen

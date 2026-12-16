@@ -134,23 +134,29 @@ def summarize(env) -> list:
         lines.append("No related items.")
     excluded = man["excluded"]
     if excluded:
-        named = [short(x["id"]) for x in excluded if "id" in x]
-        counted = sum(x.get("count", 1) for x in excluded if "id" not in x)
-        what = ", ".join(named) if named else f"{counted} item(s), unnamed"
-        lines.append(f"[red]Left out:[/] {what} ({excluded[0]['reason']}).")
+        by_reason = {}
+        for x in excluded:
+            by_reason.setdefault(x["reason"], []).append(short(x["id"]) if "id" in x else f"{x.get('count', 1)} unnamed")
+        lines.append("[red]Left out:[/] " + "; ".join(f"{', '.join(v)} ({r})" for r, v in by_reason.items()) + ".")
     elif env["constraints"]["disclosureMode"] == "opaque_filtered":
         lines.append("Left out: [dim]not reported (opaque_filtered)[/].")
     else:
         lines.append("Left out: nothing.")
     for m in sg.get("continuationMarkers", []):
         lines.append(f"[yellow]Continues at[/] {short(m['targetStubId'])} ({m['reasonTruncated']}).")
+    used = man.get("budgetUsed")
+    if used:
+        ceiling = env["constraints"].get("budget", {}).get("ceiling")
+        lines.append(f"Budget: used {used['amount']}" + (f" of {ceiling}" if ceiling else "")
+                     + f" {used['unit']} ({used['method']}).")
     off = [f"{h} {o['status']}" for h, o in env.get("requestHandling", {}).items() if o["status"] != "applied"]
     if off:
         lines.append("[magenta]Not fully honoured:[/] " + ", ".join(off) + ".")
     cf = env["compiledFor"]
     lines.append(f"Built for {NAMES.get(cf['principal'], cf['principal'])}"
                  + (f" through {cf['actor']}" if "actor" in cf else "")
-                 + f", perspective {env['perspective']}, as of {env['asOfTime']}.")
+                 + f", perspective {env['perspective']}, as of {env['asOfTime']}"
+                 + (f"; fingerprint {env['fingerprint']['value'][:12]}…" if "fingerprint" in env else "") + ".")
     return lines
 
 
@@ -229,13 +235,13 @@ def restatement_of(env):
 CAST = [
     ("user:ana", "1 (through her finance copilot), 2, 3, 4"),
     ("user:marta", "2, 3, 5"),
-    ("user:dev", "1, 4"),
+    ("user:dev", "1, 3, 4"),
     ("user:priya", "4"),
 ]
 SCENE_POINTS = [
     ("1", "Grounding plus policy", "The governed definition, its restatement and its meaning, shaped for the caller's perspective."),
     ("2", "Honest exclusions", "Same request, different rights: each caller is told what was left out."),
-    ("3", "As-of replay and caching", "What an agent was told before the restatement, replayed exactly; history a source lacks is reported."),
+    ("3", "Replay, caching, fingerprints, budgets", "What an agent was told before the restatement, replayed exactly; a fingerprint shows when two answers match; budgets name their unit; missing history is reported."),
     ("4", "Federation", "Two providers, one picture; each applies its own policy."),
     ("5", "Discovery over MCP", "A new consumer learns each provider's capabilities and vocabulary, and sees which hints were honoured."),
 ]
@@ -382,9 +388,10 @@ def scene2():
 
 
 def scene3():
-    scene_header(3, "As-of replay and caching", (
+    scene_header(3, "As-of replay, caching, fingerprints and budgets", (
         "You can reproduce what an agent was told **before** a definition changed. Caching is safe because "
-        "callers with different rights never share a cached answer. A source that cannot replay says so."))
+        "callers with different rights never share a cached answer, and a fingerprint shows when two answers "
+        "carry the same content. Budgets state their unit. A source that cannot replay says so."))
     step("Ana asks for Net Revenue as of 30 September (before the restatement was recorded), then as of now.")
     sept = SubGraphRequest(NET_REVENUE, asOfTime="2026-09-30T00:00:00Z")
     show_request("user:ana", SEM, sept)
@@ -415,8 +422,17 @@ def scene3():
     yes, no = "[green]yes[/]", "[yellow]no[/]"
     console.print(f"  Ana, repeated:        served from cache {yes if hit else no}, identical response "
                   f"{yes if first == again else no}")
+    marta_env, _ = cached("user:marta")
     console.print(f"  Marta, same request:  served from cache {yes if marta_hit else no} "
                   "[dim](her rights differ, so she gets her own entry)[/]")
+    same = marta_env["fingerprint"]["value"] == first["fingerprint"]["value"]
+    console.print(f"  Same content for both? fingerprint {first['fingerprint']['value'][:12]}… vs "
+                  f"{marta_env['fingerprint']['value'][:12]}… → {yes if same else no}")
+
+    step("A budget in a stated unit: Devon's agent can take 1,800 characters of the Data Platform's graph.")
+    breq = SubGraphRequest(REVENUE_DAILY, maxHops=2, budget={"ceiling": 1800, "unit": "characters"})
+    show_request("user:dev", LIN, breq)
+    show_response(LIN.get_subgraph(breq, caller("user:dev")), title="Response to Devon, within budget", detail=False)
 
     step("Ana asks the Data Platform, which keeps no history, for a table as of 30 September.")
     lreq = SubGraphRequest(REVENUE_DAILY, asOfTime="2026-09-30T00:00:00Z")
@@ -428,6 +444,11 @@ def scene3():
         "manifest records the version used.",
         "A repeated request is a cache hit and returns an **identical** response: replay is deterministic. The "
         "cache key includes the caller's rights, so Ana and Marta never share an entry.",
+        "The **fingerprint** (SHA-256 over the canonical JSON of the content) is the same for Ana and Marta because "
+        "they were told the same thing. It identifies content, not the caller or the time, so agents and caches can "
+        "tell whether two answers really differ.",
+        "A **budget** names its unit (tokens, characters or bytes). The response reports how much it used and what "
+        "it dropped; characters and bytes are exact and can be re-checked.",
         "The Data Platform **says** it cannot replay (`asOfTime: not_supported`) and answers as of now, so the "
         "agent knows this is not a replay.",
     ])

@@ -10,7 +10,7 @@ CXP is strictly a **vendor-neutral, runtime-agnostic wire and graph specificatio
 
 ## 2. Multi-Ecosystem Interoperability Principles
 1. **Transport Agnosticism:** CXP does not compete with MCP, Google A2A, or Dataspace Protocol (DSP); it defines structured sub-graph payloads carried within them.
-2. **Domain Profile Reuse:** CXP embeds existing open standards (`ossie.metric.v1`, `odcs.contract.v3`, `openlineage.job.v2`, `odrl.policy.v2`) rather than reinventing domain schemas.
+2. **Domain Profile Reuse:** CXP embeds existing open standards (`ossie.metric.v1`, `odcs.contract.v3`, `openlineage.job.v2`, `odrl.policy.v2` and others in `profiles/registry.json`) rather than reinventing domain schemas.
 3. **Zero Runtime Lock-In:** Core schemas and SDKs must never require a specific backend catalog or database engine.
 
 ## 3. Roles & Decision Making

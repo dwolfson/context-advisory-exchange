@@ -11,3 +11,11 @@ This product includes a copy of the Apache Ossie (incubating) core metadata
 schema (profiles/schemas/ossie/), developed at The Apache Software Foundation
 (http://www.apache.org/). Copyright 2026 The Apache Software Foundation.
 Licensed under the Apache License, Version 2.0.
+
+This product includes a copy of the Bitol Open Data Contract Standard (ODCS)
+JSON Schema v3.2.0 (profiles/schemas/odcs/), developed by The Bitol
+Contributors. Licensed under the Apache License, Version 2.0.
+
+This product includes a copy of the OpenLineage core specification schema
+2-0-2 (profiles/schemas/openlineage/), developed by the OpenLineage project,
+a LF AI & Data Foundation project. Licensed under the Apache License, Version 2.0.

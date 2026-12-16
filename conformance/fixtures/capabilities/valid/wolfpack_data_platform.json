@@ -23,11 +23,13 @@
     "scope.locations",
     "scope.regulatoryRegimes",
     "disclosureMode",
+    "budget",
     "budgetCeilingTokens"
   ],
   "supportedProfiles": [
     "odcs.contract.v3",
     "openlineage.job.v2",
+    "openlineage.run.v2",
     "odrl.policy.v2"
   ],
   "supportedDomains": [
@@ -49,5 +51,11 @@
     "verbose",
     "count_only",
     "opaque_filtered"
-  ]
+  ],
+  "supportedBudgetUnits": [
+    "tokens",
+    "characters",
+    "bytes"
+  ],
+  "fingerprints": true
 }

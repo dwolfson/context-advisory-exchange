@@ -125,11 +125,37 @@ class SourceCapabilities(BaseModel):
     supportedPerspectives: Optional[List[str]] = None
 
 
+class Budget(BaseModel):
+    """RFC 0004: a ceiling in a stated unit, measured over the JCS form of subGraph."""
+    model_config = ConfigDict(extra="forbid")
+    ceiling: int = Field(ge=1)
+    unit: Literal["tokens", "characters", "bytes"]
+    tokenizer: Optional[str] = None
+
+
+class BudgetUsage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: int = Field(ge=0)
+    unit: Literal["tokens", "characters", "bytes"]
+    method: Literal["exact", "estimated"]
+    tokenizer: Optional[str] = None
+
+
+class Fingerprint(BaseModel):
+    """RFC 0004: SHA-256 over the RFC 8785 canonical form of the covered members."""
+    model_config = ConfigDict(extra="forbid")
+    algorithm: Literal["sha-256"]
+    canonicalization: Literal["jcs"]
+    covers: List[str] = Field(min_length=1)
+    value: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class Constraints(BaseModel):
     # The schema allows additional, implementation-specific constraint keys.
     model_config = ConfigDict(extra="allow")
     maxHops: Optional[int] = Field(default=None, ge=1, le=8)
-    budgetCeilingTokens: Optional[int] = Field(default=None, ge=1)
+    budgetCeilingTokens: Optional[int] = Field(default=None, ge=1)  # deprecated: use budget
+    budget: Optional[Budget] = None
     disclosureMode: Optional[DisclosureMode] = None
 
 
@@ -155,6 +181,7 @@ class HonestyManifest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     included: Optional[List[IncludedItem]] = None
     excluded: Optional[List[ExcludedItem]] = None
+    budgetUsed: Optional[BudgetUsage] = None
 
 
 class GovernanceAttestation(BaseModel):
@@ -239,6 +266,7 @@ class CxpEnvelope(BaseModel):
     sourceCapabilities: Optional[SourceCapabilities] = None
     constraints: Optional[Constraints] = None
     manifest: Optional[HonestyManifest] = None
+    fingerprint: Optional[Fingerprint] = None
     attestation: Optional[GovernanceAttestation] = None
     subGraph: SubGraph
 

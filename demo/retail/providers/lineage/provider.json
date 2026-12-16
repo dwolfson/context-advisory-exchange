@@ -15,6 +15,7 @@
     "supportedProfiles": [
       "odcs.contract.v3",
       "openlineage.job.v2",
+      "openlineage.run.v2",
       "odrl.policy.v2"
     ],
     "supportedPerspectives": [
@@ -28,6 +29,7 @@
       "scope.locations",
       "scope.regulatoryRegimes",
       "disclosureMode",
+      "budget",
       "budgetCeilingTokens"
     ]
   }

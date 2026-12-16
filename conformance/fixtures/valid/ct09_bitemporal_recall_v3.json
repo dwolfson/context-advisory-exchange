@@ -26,6 +26,10 @@
       "domain": "TechnicalAsset",
       "facets": {
         "odcs.contract.v3": {
+          "apiVersion": "v3.2.0",
+          "kind": "DataContract",
+          "id": "bucharest_qbd_v1",
+          "version": "3.0.0",
           "status": "quarantined_remediated"
         }
       }

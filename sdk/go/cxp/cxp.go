@@ -185,12 +185,38 @@ const (
 // which are preserved in Extensions and written back on marshal.
 type Constraints struct {
 	MaxHops             int                        `json:"maxHops,omitempty"`
-	BudgetCeilingTokens int                        `json:"budgetCeilingTokens,omitempty"`
+	BudgetCeilingTokens int                        `json:"budgetCeilingTokens,omitempty"` // Deprecated: use Budget.
+	Budget              *Budget                    `json:"budget,omitempty"`
 	DisclosureMode      DisclosureMode             `json:"disclosureMode,omitempty"`
 	Extensions          map[string]json.RawMessage `json:"-"`
 }
 
-var constraintKnownKeys = map[string]bool{"maxHops": true, "budgetCeilingTokens": true, "disclosureMode": true}
+var constraintKnownKeys = map[string]bool{"maxHops": true, "budgetCeilingTokens": true, "budget": true, "disclosureMode": true}
+
+// Budget is a ceiling in a stated unit, measured over the RFC 8785 (JCS) form of the
+// sub-graph (RFC 0004).
+type Budget struct {
+	Ceiling   int    `json:"ceiling"`
+	Unit      string `json:"unit"`
+	Tokenizer string `json:"tokenizer,omitempty"`
+}
+
+// BudgetUsage reports how much of the budget the returned sub-graph uses.
+type BudgetUsage struct {
+	Amount    int    `json:"amount"`
+	Unit      string `json:"unit"`
+	Method    string `json:"method"`
+	Tokenizer string `json:"tokenizer,omitempty"`
+}
+
+// Fingerprint is SHA-256 over the RFC 8785 (JCS) canonical form of the covered
+// envelope members (RFC 0004).
+type Fingerprint struct {
+	Algorithm        string   `json:"algorithm"`
+	Canonicalization string   `json:"canonicalization"`
+	Covers           []string `json:"covers"`
+	Value            string   `json:"value"`
+}
 
 // UnmarshalJSON decodes known constraint fields and keeps any others in Extensions.
 func (c *Constraints) UnmarshalJSON(data []byte) error {
@@ -268,8 +294,9 @@ type ExcludedItem struct {
 
 // HonestyManifest states what was included and what was excluded from the sub-graph.
 type HonestyManifest struct {
-	Included []IncludedItem `json:"included,omitempty"`
-	Excluded []ExcludedItem `json:"excluded,omitempty"`
+	Included   []IncludedItem `json:"included,omitempty"`
+	Excluded   []ExcludedItem `json:"excluded,omitempty"`
+	BudgetUsed *BudgetUsage   `json:"budgetUsed,omitempty"`
 }
 
 // MarshalJSON keeps the difference between an absent list (nil) and an explicitly
@@ -281,6 +308,9 @@ func (m HonestyManifest) MarshalJSON() ([]byte, error) {
 	}
 	if m.Excluded != nil {
 		out["excluded"] = m.Excluded
+	}
+	if m.BudgetUsed != nil {
+		out["budgetUsed"] = m.BudgetUsed
 	}
 	return json.Marshal(out)
 }
@@ -389,6 +419,7 @@ type Envelope struct {
 	SourceCapabilities *SourceCapabilities    `json:"sourceCapabilities,omitempty"`
 	Constraints        *Constraints           `json:"constraints,omitempty"`
 	Manifest           *HonestyManifest       `json:"manifest,omitempty"`
+	Fingerprint        *Fingerprint           `json:"fingerprint,omitempty"`
 	Attestation        *GovernanceAttestation `json:"attestation,omitempty"`
 	SubGraph           SubGraph               `json:"subGraph"`
 }

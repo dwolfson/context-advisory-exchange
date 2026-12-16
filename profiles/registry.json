@@ -20,16 +20,46 @@
     {
       "key": "odcs.contract.v3",
       "standard": "Bitol Open Data Contract Standard (ODCS) v3",
-      "upstream": "https://github.com/bitol-io/open-data-contract-standard",
-      "status": "named",
-      "note": "Not yet bound to a schema version: facet contents are not validated. Contribution welcome."
+      "upstream": "https://github.com/bitol-io/open-data-contract-standard/tree/main/schema",
+      "upstreamVersion": "3.2.0 (snapshot 2026-10-29)",
+      "upstreamCommit": "7a2b11aca94c13631d2ba5b511389dbf1fd756cb",
+      "schema": "schemas/odcs/odcs-json-schema-v3.2.0-20261029.json",
+      "definition": "#",
+      "status": "bound",
+      "note": "The facet is one whole ODCS data contract (apiVersion, kind DataContract, id, version, plus schema, slaProperties, quality...). Use it on a dataset."
+    },
+    {
+      "key": "odcs.property.v3",
+      "standard": "Bitol Open Data Contract Standard (ODCS) v3",
+      "upstream": "https://github.com/bitol-io/open-data-contract-standard/tree/main/schema",
+      "upstreamVersion": "3.2.0 (snapshot 2026-10-29)",
+      "upstreamCommit": "7a2b11aca94c13631d2ba5b511389dbf1fd756cb",
+      "schema": "schemas/odcs/odcs-json-schema-v3.2.0-20261029.json",
+      "definition": "#/$defs/SchemaProperty",
+      "status": "bound",
+      "note": "The facet is one ODCS SchemaProperty (a column or field). Use it on a column entity when the whole contract is carried by its dataset."
     },
     {
       "key": "openlineage.job.v2",
       "standard": "OpenLineage",
-      "upstream": "https://github.com/OpenLineage/OpenLineage/tree/main/spec",
-      "status": "named",
-      "note": "Not yet bound to a schema version: facet contents are not validated. Contribution welcome."
+      "upstream": "https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.json",
+      "upstreamVersion": "2-0-2",
+      "upstreamCommit": "7f7e914d4ccf16d2c77e6c45e6a0191791f4f146",
+      "schema": "schemas/openlineage/OpenLineage-2-0-2.json",
+      "definition": "#/$defs/Job",
+      "status": "bound",
+      "note": "The facet is one OpenLineage Job (namespace, name, optional job facets). Run state goes in openlineage.run.v2."
+    },
+    {
+      "key": "openlineage.run.v2",
+      "standard": "OpenLineage",
+      "upstream": "https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.json",
+      "upstreamVersion": "2-0-2",
+      "upstreamCommit": "7f7e914d4ccf16d2c77e6c45e6a0191791f4f146",
+      "schema": "schemas/openlineage/OpenLineage-2-0-2.json",
+      "definition": "#/$defs/RunEvent",
+      "status": "bound",
+      "note": "The facet is the job's latest OpenLineage RunEvent (eventType COMPLETE, FAIL..., eventTime, run.runId, job, producer, schemaURL)."
     },
     {
       "key": "odrl.policy.v2",
