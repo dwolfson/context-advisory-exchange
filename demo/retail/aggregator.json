@@ -1,5 +1,5 @@
 {
-  "description": "The Wolfpack Context Aggregator: a CXP provider that correlates items held under different ids by different providers, applies survivorship rules, and serves the merged result as a CXP provider. CXP carries the outcome of matching; the matching itself (here a steward's decision) happens outside the protocol.",
+  "description": "The Wolfpack Context Aggregator: correlates items held under different ids by different providers, applies survivorship rules, and serves the merged result as a CXP provider. CXP carries the outcome of matching; the matching itself (here a steward's decision) happens outside the protocol.",
   "id": "aggregator",
   "name": "Wolfpack Context Aggregator",
   "endpoint": "cxp://aggregator.wolfpack.example",

@@ -84,3 +84,53 @@ def test_uncorrelated_items_pass_through(agg, providers, who, conformant):
     env = conformant(agg.get_subgraph(SubGraphRequest(EU_CLV), who("user:priya")))
     assert "overlaps" not in env and "alternateIds" not in env["subGraph"]["rootAnchor"]
     assert len(env["sources"]) == 1
+
+
+def test_aggregator_capability_document_conforms(agg):
+    import json
+
+    from cxp_conform import check_capability_document, load_vocabulary
+
+    load_vocabulary(REPO)
+    schema = json.loads((REPO / "spec" / "cxp-v0.2-capabilities.schema.json").read_text())
+    doc = agg.capability_document()
+    assert check_capability_document(doc, schema) == []
+    assert doc["sourceTier"] == "Tier3_Aggregator"
+    assert {a["endpoint"] for a in doc["aggregates"]} == {
+        "cxp://semantic.wolfpack.example", "cxp://lineage.wolfpack.example", "cxp://bi.wolfpack.example"}
+    assert doc["temporalCompleteness"] == "current_only"  # no better than its weakest source
+
+
+def test_aggregator_over_mcp(agg, monkeypatch, conformant):
+    import asyncio
+    import json
+
+    pytest.importorskip("mcp.server.mcpserver")
+    from mcp.client.client import Client
+
+    from cxp_reference.demo import load_callers
+    from cxp_reference.mcp_server import build_aggregator_server
+
+    monkeypatch.setenv("CXP_PRINCIPAL", "user:ana")
+    server = build_aggregator_server(agg, load_callers())
+
+    async def go():
+        async with Client(server) as c:
+            names = {t.name for t in (await c.list_tools()).tools}
+            caps = json.loads((await c.read_resource("cxp://capabilities")).contents[0].text)
+            res = await c.call_tool("cxp_get_context_subgraph", {"anchorId": DASHBOARD})
+            return names, caps, res
+
+    names, caps, res = asyncio.run(go())
+    assert names == {"cxp_get_context_subgraph"}
+    assert caps["provider"]["id"] == "aggregator"
+    assert not res.is_error
+    env = conformant(res.structured_content.get("result", res.structured_content))
+    assert env["subGraph"]["rootAnchor"]["id"] == GOVERNED
+    assert env["compiledFor"]["authMethod"] == "stdio-env"
+
+
+def test_worked_aggregated_example_conforms(conformant):
+    import json
+
+    conformant(json.loads((REPO / "examples" / "arr_aggregated_finance_crm.json").read_text()))

@@ -135,7 +135,27 @@ consumers that produce context: anything derived can cite its inputs the same wa
   that reports overlaps should cover them, so two aggregates only match when they
   resolved the same disagreements the same way.
 
-### 6. Conformance
+### 6. Advertising an aggregator
+
+An aggregator publishes a capability document (RFC 0003) like any provider, with one
+optional addition, `aggregates`, listing the providers it assembles answers from:
+
+```json
+"authority":  { "idPrefixes": ["urn:wolfpack:sem:", "urn:wolfpack:lin:", "urn:wolfpack:bi:"] },
+"aggregates": [ { "endpoint": "cxp://semantic.wolfpack.example", "name": "Wolfpack Metrics & Glossary" } ],
+"sourceTier": "Tier3_Aggregator"
+```
+
+* When `aggregates` is present, `authority.idPrefixes` names the ids the aggregator can
+  answer for, not ids it owns. The providers in `aggregates` stay authoritative, so a
+  consumer that sees the same prefix from both may ask either: the aggregator for the
+  merged view, the source for its own.
+* An aggregator promises no more than its sources do: its `temporalCompleteness` is the
+  weakest of theirs, and it lists only the request hints every source honours.
+* It needs no `cxp_continue_subgraph`. The continuation markers it returns point at the
+  providers that own the next items.
+
+### 7. Conformance
 
 **CT-17** (Level 1, applies when the fields are present):
 
@@ -151,7 +171,7 @@ Fixtures: `valid/ct17_identity_and_overlap.json`, and
 `invalid/invalid_overlap_wrong_survivor.json`,
 `invalid/invalid_overlap_conflict_still_present.json`.
 
-### 7. Reference implementation
+### 8. Reference implementation
 
 * `cxp_reference.aggregator.Aggregator` reads an identity map and survivorship rules
   (`demo/retail/aggregator.json`), asks each provider for its own view, and merges them:
@@ -161,6 +181,8 @@ Fixtures: `valid/ct17_identity_and_overlap.json`, and
   copy of Net Revenue that still uses the formula from before the Q3 restatement.
   Scene 6 asks the aggregator about `Net Rev` and gets the governed definition, with the stale
   formula shown as an overlap that lost, and the display name as an open conflict.
+* `cxp-reference-mcp aggregator` serves the aggregator over MCP, with its capability
+  document at `cxp://capabilities`.
 * The Python and Go SDKs gain `AlternateId`, `Assertion`, `SourceEnvelope`,
   `Overlap`, `OverlapCandidate` and `OverlapResolution`.
 

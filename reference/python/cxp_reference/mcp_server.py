@@ -12,6 +12,8 @@ Run the Wolfpack demo providers:
 
     python -m cxp_reference.mcp_server semantic      # stdio
     python -m cxp_reference.mcp_server lineage
+    python -m cxp_reference.mcp_server bi
+    python -m cxp_reference.mcp_server aggregator   # merges the others (RFC 0005)
 """
 from __future__ import annotations
 
@@ -117,6 +119,43 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
     return server
 
 
+def build_aggregator_server(aggregator, directory: Dict[str, Caller],
+                            identify: Optional[Callable[[], Caller]] = None) -> MCPServer:
+    """Serve an aggregator (RFC 0005) over MCP, like any other provider.
+
+    It has no cxp_continue_subgraph: the continuation markers it returns point at the
+    source providers that own the next items, and the consumer resolves them there."""
+    identify = identify or (lambda: caller_from_transport(directory))
+    server = MCPServer(
+        name=f"cxp-{aggregator.config['id']}",
+        description=aggregator.config.get("description"),
+        instructions="Context Exchange Protocol aggregator. Read cxp://capabilities to see which providers it "
+                     "aggregates. Answers merge items held under different ids and report overlaps.",
+    )
+
+    @server.resource("cxp://capabilities", name="CXP capability document", mime_type="application/json")
+    def capabilities() -> str:
+        """What this aggregator serves, and which providers it assembles answers from."""
+        return json.dumps(aggregator.capability_document(), indent=2)
+
+    @server.tool(name="cxp_get_context_subgraph")
+    def get_context_subgraph(
+        anchorId: str,
+        perspective: Optional[str] = None,
+        maxHops: Optional[int] = None,
+        disclosureMode: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Retrieve a merged context sub-graph around an anchor: one surviving entity for items that several
+        providers hold under different ids, with alternateIds, sameAs links, overlaps and sources."""
+        req = SubGraphRequest(anchorId, perspective, maxHops, disclosureMode=disclosureMode)
+        try:
+            return aggregator.get_subgraph(req, identify())
+        except NotFound:
+            raise ValueError(f"No entity {anchorId} is visible to you through this aggregator.") from None
+
+    return server
+
+
 VOCABULARY = "https://specs.odpi.org/cxp/v0.2/vocabulary"
 DISCLOSURE_MODES = ["verbose", "count_only", "opaque_filtered"]
 
@@ -175,8 +214,17 @@ def main(argv=None) -> None:
     argv = argv if argv is not None else sys.argv[1:]
     name = argv[0] if argv else "semantic"
     providers = load_providers()
+    if name == "aggregator":
+        from .aggregator import Aggregator
+        from .consumer import Directory
+        from .demo import DEMO_DIR
+
+        directory = Directory.in_process(list(providers.values()), capability_document)
+        aggregator = Aggregator.from_file(directory, DEMO_DIR / "aggregator.json")
+        build_aggregator_server(aggregator, load_callers()).run("stdio")
+        return
     if name not in providers:
-        raise SystemExit(f"unknown provider {name!r}; choose one of {sorted(providers)}")
+        raise SystemExit(f"unknown provider {name!r}; choose one of {sorted(providers) + ['aggregator']}")
     build_server(providers[name], load_callers()).run("stdio")
 
 

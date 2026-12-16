@@ -82,6 +82,37 @@ class Aggregator:
     def _rule_for(self, attribute: str) -> Optional[Dict[str, Any]]:
         return next((r for r in self.config.get("survivorship", []) if r["attribute"] == attribute), None)
 
+    # ------------------------------------------------------------------ discovery
+    def capability_document(self) -> Dict[str, Any]:
+        """What this aggregator publishes at cxp://capabilities (RFC 0003, RFC 0005).
+
+        It answers for every id its sources own, so authority.idPrefixes is their union;
+        aggregates lists the sources, which stay authoritative. Its history is only as good
+        as its weakest source, and it passes through only the hints every source honours."""
+        docs = self.directory.documents()
+        passthrough = ["perspective", "maxHops", "asOfTime", "disclosureMode"]
+        weakest = ["current_only", "as_of_content_only", "bi_temporal"]
+        doc: Dict[str, Any] = {
+            "specVersion": "0.2.0",
+            "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+            "provider": {"id": self.config["id"], "name": self.name, "description": self.config["description"]},
+            "endpoint": self.endpoint,
+            "authority": {"idPrefixes": [px for d in docs for px in d["authority"]["idPrefixes"]]},
+            "aggregates": [{"endpoint": d["endpoint"], "name": d["provider"]["name"]} for d in docs],
+            "supportedPerspectives": sorted(set.intersection(*(set(d["supportedPerspectives"]) for d in docs))),
+            "supportedRequestHints": [h for h in passthrough if all(h in d["supportedRequestHints"] for d in docs)],
+            "supportedProfiles": sorted({p for d in docs for p in d.get("supportedProfiles", [])}),
+            "supportedDomains": sorted({x for d in docs for x in d["supportedDomains"]}),
+            "temporalCompleteness": min((d["temporalCompleteness"] for d in docs), key=weakest.index),
+            "sourceTier": "Tier3_Aggregator",
+            "fingerprints": True,
+            "maxHopsLimit": 8,
+            "mimeType": "application/vnd.cxp.subgraph+json",
+        }
+        if "disclosureMode" in doc["supportedRequestHints"]:
+            doc["supportedDisclosureModes"] = ["verbose", "count_only", "opaque_filtered"]
+        return doc
+
     # ------------------------------------------------------------------ the call
     def get_subgraph(self, req: SubGraphRequest, caller: Caller) -> Dict[str, Any]:
         group = self.correlation_for(req.anchorId)
