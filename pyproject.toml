@@ -1,7 +1,7 @@
 # Workspace root for the Python parts of CXP. It is not a package itself.
 #   uv sync                                   # create .venv with the SDK, reference provider and dev tools
 #   uv run pytest                             # all Python tests
-#   uv run python demo/retail/run_demo.py     # the five proofs of concept
+#   uv run python demo/retail/run_demo.py     # the six demo scenes
 #   uv run python conformance/cli/cxp_conform.py   # the conformance suite
 #   CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp semantic   # an MCP server over stdio
 
@@ -18,6 +18,15 @@ dev = [
     "pytest>=8",
     "jsonschema>=4.18",
     "rich>=13",
+]
+# The walkthrough notebook (demo/notebook): `uv sync --group notebook`, then
+# `uv run --with jupyterlab jupyter lab demo/notebook/wolfpack_walkthrough.ipynb`.
+notebook = [
+    "ipykernel>=6",
+    "nbclient>=0.10",
+    "nbformat>=5.10",
+    "matplotlib>=3.8",
+    "networkx>=3.2",
 ]
 
 [tool.uv.sources]

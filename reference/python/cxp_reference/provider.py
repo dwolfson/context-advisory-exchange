@@ -206,7 +206,7 @@ class Provider:
                     if unused else {"status": "applied"}
                 )
             else:
-                handling["question"] = {"status": "not_supported", "note": "This source returns the anchor's neighbourhood regardless of the question."}
+                handling["question"] = {"status": "not_supported", "note": "This source returns the anchor's neighborhood regardless of the question."}
 
         # root ----------------------------------------------------------------
         root = self.store.entity(req.anchorId, as_of)

@@ -149,7 +149,7 @@ class Aggregator:
                 for m in others
             ]
 
-        # 3. Bring in each correlated item and its neighbourhood, linked by sameAs.
+        # 3. Bring in each correlated item and its neighborhood, linked by sameAs.
         seen = {root["id"], *(e["id"] for e in sg["entities"])}
         for m in others:
             other = views[m]["subGraph"]
