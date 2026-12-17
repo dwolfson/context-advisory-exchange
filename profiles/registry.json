@@ -1,5 +1,5 @@
 {
-  "description": "Binds each CXP facet key to the upstream standard and schema version it carries. A facet listed here with a schema MUST validate against that schema; the conformance suite checks it (CT-13). See spec/rfcs/0002-profiles.md.",
+  "description": "Binds each CAX facet key to the upstream standard and schema version it carries. A facet listed here with a schema MUST validate against that schema; the conformance suite checks it (CT-13). See spec/rfcs/0002-profiles.md.",
   "profiles": [
     {
       "key": "ossie.metric.v1",

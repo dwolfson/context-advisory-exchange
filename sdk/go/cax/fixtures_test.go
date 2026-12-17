@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright Contributors to the Context Exchange Protocol project.
+// Copyright Contributors to the Context Advisory Exchange project.
 
-package cxp
+package cax
 
 import (
 	"encoding/json"

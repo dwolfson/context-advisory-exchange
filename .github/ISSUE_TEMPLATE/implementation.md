@@ -1,6 +1,6 @@
 ---
 name: Implementation report
-about: Tell us about a CXP provider, consumer, or adapter you are building
+about: Tell us about a CAX provider, consumer, or adapter you are building
 labels: implementation
 ---
 

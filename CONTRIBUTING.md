@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-<!-- Copyright Contributors to the Context Exchange Protocol project. -->
+<!-- Copyright Contributors to the Context Advisory Exchange project. -->
 
-# Contributing to the Context Exchange Protocol
+# Contributing to the Context Advisory Exchange
 
-Thank you for your interest in CXP. We welcome contributors from any organization or background. Everyone taking part is expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for your interest in CAX. We welcome contributors from any organization or background. Everyone taking part is expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to contribute
 
 - **Specification:** propose changes to the envelope schema, bindings, or domain profiles (see [Specification changes](#specification-changes-rfcs)).
-- **Implementations:** build a CXP provider or consumer for your catalog, semantic layer, or agent framework, and tell us about it so we can list it.
+- **Implementations:** build a CAX provider or consumer for your catalog, semantic layer, or agent framework, and tell us about it so we can list it.
 - **SDKs and bindings:** improve the Python and Go SDKs, the MCP and A2A bindings, or add a new language or transport.
 - **Conformance:** add fixtures and behavioural checks to the conformance suite.
 - **Docs and examples:** worked examples for new use cases are especially valuable.
@@ -35,7 +35,7 @@ Pull requests prepared by the Claude assistant are the one exception: their comm
 4. Run the checks locally before opening the pull request:
    ```bash
    pip install jsonschema pydantic pytest
-   python3 conformance/cli/cxp_conform.py --level 2
+   python3 conformance/cli/cax_conform.py --level 2
    (cd sdk/python && python3 -m pytest -q tests)
    (cd sdk/go && go vet ./... && go test ./...)
    ```

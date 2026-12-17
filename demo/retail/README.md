@@ -1,4 +1,4 @@
-# Wolfpack Outfitters: a CXP demo
+# Wolfpack Outfitters: a CAX demo
 
 Wolfpack Outfitters is a made-up outdoor-gear retailer selling in the US and the EU. Its
 context lives with three providers that do not share a database:
@@ -16,7 +16,7 @@ Revenue to exclude gift-card breakage. The BI team's copy, `Net Rev`, was never 
 
 The **Context Aggregator** (`aggregator.json`) assembles what the providers hold. A steward has decided that `Net
 Rev` is the same metric as Net Revenue, and survivorship rules say Metrics & Glossary wins
-on definitions and formulas. The aggregator serves the merged result as a CXP provider.
+on definitions and formulas. The aggregator serves the merged result as a CAX provider.
 
 ## What is in the data
 

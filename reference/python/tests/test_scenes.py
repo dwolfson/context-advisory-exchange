@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """The five demo scenes as behaviour tests. Each envelope must also pass the
 schema and the conformance invariants."""
 import pytest
 
-from cxp_reference import NotFound, SubGraphRequest
-from cxp_reference.consumer import Directory, assemble
-from cxp_reference.mcp_server import capability_document
+from cax_reference import NotFound, SubGraphRequest
+from cax_reference.consumer import Directory, assemble
+from cax_reference.mcp_server import capability_document
 
 NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
 EU_CLV = "urn:wolfpack:sem:metric:eu_customer_lifetime_value"
@@ -38,7 +38,7 @@ def test_scene1_grounding(providers, who, conformant):
     # The physical table lives with another provider: a marker, not a guess.
     marker = next(m for m in env["subGraph"]["continuationMarkers"] if m["targetStubId"] == REVENUE_DAILY)
     assert marker["reasonTruncated"] == "external_authority"
-    assert marker["resolutionUri"].startswith("cxp://lineage.wolfpack.example/")
+    assert marker["resolutionUri"].startswith("cax://lineage.wolfpack.example/")
 
 
 def test_scene1_business_reader_never_sees_connection_strings(providers, who, conformant):
@@ -177,7 +177,7 @@ def test_demo_metric_facets_are_real_ossie_metrics():
     import json
     from pathlib import Path
 
-    from cxp_conform import load_profile_validators
+    from cax_conform import load_profile_validators
 
     REPO = Path(__file__).resolve().parents[3]
 
@@ -200,27 +200,27 @@ def test_vendor_extension_data_is_checked_against_the_vendors_schema():
     import json
     from pathlib import Path
 
-    import cxp_conform
+    import cax_conform
 
     REPO = Path(__file__).resolve().parents[3]
-    cxp_conform.EXTENSION_POINTS.update(cxp_conform.load_extension_points(REPO))
-    vendors = cxp_conform.load_vendor_validators(REPO, [REPO / "demo/retail/vendor-extensions.json"])
+    cax_conform.EXTENSION_POINTS.update(cax_conform.load_extension_points(REPO))
+    vendors = cax_conform.load_vendor_validators(REPO, [REPO / "demo/retail/vendor-extensions.json"])
     assert ("ossie.metric.v1", "WOLFPACK") in vendors
 
     data = json.loads((REPO / "demo/retail/providers/semantic/entities.json").read_text())
     facets = [v["facets"]["ossie.metric.v1"] for e in data["entities"] for v in e.get("history", [])
               if "ossie.metric.v1" in v["facets"]]
     for facet in facets:
-        assert cxp_conform.check_vendor_data("ossie.metric.v1", facet, "x", vendors) == []
+        assert cax_conform.check_vendor_data("ossie.metric.v1", facet, "x", vendors) == []
 
     bad = copy.deepcopy(facets[0])
     bad["nonportable_extensions"][0]["data"]["grain"] = "fortnight"
-    errors = cxp_conform.check_vendor_data("ossie.metric.v1", bad, "x", vendors)
+    errors = cax_conform.check_vendor_data("ossie.metric.v1", bad, "x", vendors)
     assert errors and "WOLFPACK" in errors[0]
 
     other = copy.deepcopy(bad)
     other["nonportable_extensions"][0]["vendor_name"] = "SOME_OTHER_TOOL"
-    assert cxp_conform.check_vendor_data("ossie.metric.v1", other, "x", vendors) == []
+    assert cax_conform.check_vendor_data("ossie.metric.v1", other, "x", vendors) == []
 
 
 def test_every_bound_facet_in_the_demo_data_is_valid():
@@ -229,7 +229,7 @@ def test_every_bound_facet_in_the_demo_data_is_valid():
     import json
     from pathlib import Path
 
-    from cxp_conform import load_profile_validators
+    from cax_conform import load_profile_validators
 
     REPO = Path(__file__).resolve().parents[3]
     validators = load_profile_validators(REPO)

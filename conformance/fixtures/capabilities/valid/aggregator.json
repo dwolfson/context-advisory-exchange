@@ -1,12 +1,12 @@
 {
   "specVersion": "0.2.0",
-  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
   "provider": {
     "id": "aggregator",
     "name": "Wolfpack Context Aggregator",
-    "description": "The Wolfpack Context Aggregator: correlates items held under different ids by different providers, applies survivorship rules, and serves the merged result as a CXP provider. CXP carries the outcome of matching; the matching itself (here a steward's decision) happens outside the protocol."
+    "description": "The Wolfpack Context Aggregator: correlates items held under different ids by different providers, applies survivorship rules, and serves the merged result as a CAX provider. CAX carries the outcome of matching; the matching itself (here a steward's decision) happens outside the protocol."
   },
-  "endpoint": "cxp://aggregator.wolfpack.example",
+  "endpoint": "cax://aggregator.wolfpack.example",
   "authority": {
     "idPrefixes": [
       "urn:wolfpack:sem:",
@@ -16,15 +16,15 @@
   },
   "aggregates": [
     {
-      "endpoint": "cxp://semantic.wolfpack.example",
+      "endpoint": "cax://semantic.wolfpack.example",
       "name": "Wolfpack Metrics & Glossary"
     },
     {
-      "endpoint": "cxp://lineage.wolfpack.example",
+      "endpoint": "cax://lineage.wolfpack.example",
       "name": "Wolfpack Data Platform (lineage & policy)"
     },
     {
-      "endpoint": "cxp://bi.wolfpack.example",
+      "endpoint": "cax://bi.wolfpack.example",
       "name": "Wolfpack Dashboards (BI)"
     }
   ],
@@ -56,7 +56,7 @@
   "sourceTier": "Tier3_Aggregator",
   "fingerprints": true,
   "maxHopsLimit": 8,
-  "mimeType": "application/vnd.cxp.subgraph+json",
+  "mimeType": "application/vnd.cax.subgraph+json",
   "supportedDisclosureModes": [
     "verbose",
     "count_only",

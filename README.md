@@ -1,13 +1,15 @@
-# Context Exchange Protocol (CXP)
+# Context Advisory Exchange (CAX)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Spec Version](https://img.shields.io/badge/Spec-v0.2.0--draft-emerald.svg)](spec/cxp-v0.2-envelope.schema.json)
+[![Spec Version](https://img.shields.io/badge/Spec-v0.2.0--draft-emerald.svg)](spec/cax-v0.2-envelope.schema.json)
 
 **An open, vendor-neutral specification and SDK suite for exchanging bounded, policy-governed semantic context sub-graphs between context providers (catalogs, semantic layers, data contract and lineage systems) and AI agents (MCP, A2A).**
 
+> **Naming.** This project was called the Context Exchange Protocol (CXP) until December 2026. It was renamed because "CXP" is an existing trademark in software services. Every identifier changed with it: `cax://` URIs, `caxVersion`, the `cax-v0.2-*` schema files, and the `cax_sdk` and `cax_reference` packages.
+
 ---
 
-## Why CXP?
+## Why CAX?
 
 Modern agent protocols such as the **Model Context Protocol (MCP)** and **Google Agent-to-Agent (A2A)** solve *transport and remote execution* (how agents invoke tools and hand off tasks). However, when context payloads are passed as flat text blobs or untyped JSON, agents lose:
 
@@ -16,7 +18,7 @@ Modern agent protocols such as the **Model Context Protocol (MCP)** and **Google
 3. **Policy & Sovereignty Bounds:** Usage restrictions (W3C ODRL, Bitol ODCS/ODPS) and PII redaction enforced *before* context enters an LLM prompt window.
 4. **Graph Bounds & Perspective Lenses:** Extracting a minimum sufficient sub-graph tailored to the caller's perspective (well-known: `BusinessConsumer`, `TechnicalBuilder`, `GovernanceAuditor`; providers may add their own), question and scope, with hop budgets and lazy `ProxyContinuationMarker` pointers instead of dumping entire enterprise graphs.
 
-CXP sits as the **semantic & governance payload layer** carried inside MCP Resources/Tools, A2A Task Artifacts, and Dataspace transfers.
+CAX sits as the **semantic & governance payload layer** carried inside MCP Resources/Tools, A2A Task Artifacts, and Dataspace transfers.
 
 ---
 
@@ -25,10 +27,10 @@ CXP sits as the **semantic & governance payload layer** carried inside MCP Resou
 ```text
 context-exchange-protocol/
 ├── spec/
-│   ├── cxp-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
-│   ├── cxp-v0.2-capabilities.schema.json  # What a provider publishes for discovery
-│   ├── cxp-v0.2-vocabulary.json        # Meaning of every hint, perspective, domain, predicate (VOCABULARY.md)
-│   ├── cxp-v0.2-vocabulary-extension.schema.json  # A provider's own dictionary and glossary pointer
+│   ├── cax-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
+│   ├── cax-v0.2-capabilities.schema.json  # What a provider publishes for discovery
+│   ├── cax-v0.2-vocabulary.json        # Meaning of every hint, perspective, domain, predicate (VOCABULARY.md)
+│   ├── cax-v0.2-vocabulary-extension.schema.json  # A provider's own dictionary and glossary pointer
 │   └── rfcs/                           # Accepted and proposed spec changes
 ├── profiles/
 │   ├── registry.json                   # Facet key → upstream standard and schema (Ossie bound)
@@ -37,8 +39,8 @@ context-exchange-protocol/
 │   ├── mcp/mcp-binding.json            # MCP Resource URI template & tool definitions
 │   └── a2a/a2a-agent-card.json         # A2A AgentCard extension & Artifact wrapper
 ├── sdk/
-│   ├── python/cxp_sdk/                 # Pydantic v2 models, validator & perspective filter
-│   └── go/cxp/                         # Go structs, ContextClient interface & invariant checks
+│   ├── python/cax_sdk/                 # Pydantic v2 models, validator & perspective filter
+│   └── go/cax/                         # Go structs, ContextClient interface & invariant checks
 ├── reference/python/                   # Reference provider, MCP server and federating consumer
 ├── demo/                               # Retail demo and guide to the six proofs of concept
 ├── conformance/                        # CT-01..CT-17 fixtures and the conformance harness
@@ -57,7 +59,7 @@ The Python parts of the repository (SDK, reference provider, demo, conformance) 
 ```bash
 uv sync                                          # create .venv with everything
 uv run pytest                                    # all Python tests
-uv run python conformance/cli/cxp_conform.py     # conformance suite
+uv run python conformance/cli/cax_conform.py     # conformance suite
 uv run python demo/retail/run_demo.py            # the six proofs of concept (see demo/)
 ```
 
@@ -68,12 +70,12 @@ To read the demo with its code and diagrams side by side, open the
 
 ```python
 import json
-from cxp_sdk.models import CxpEnvelope, apply_perspective_filter
+from cax_sdk.models import CaxEnvelope, apply_perspective_filter
 
 with open("examples/metric_trust_arr_audit.json") as f:
     raw = json.load(f)
 
-envelope = CxpEnvelope.model_validate(raw)
+envelope = CaxEnvelope.model_validate(raw)
 filtered = apply_perspective_filter(envelope)
 print(filtered.model_dump_json(indent=2))
 ```
@@ -85,7 +87,7 @@ print(filtered.model_dump_json(indent=2))
 * **Transport Carriers:** Model Context Protocol (MCP), Agent2Agent (A2A)
 * **Domain Profiles:** Apache Ossie (ASF Incubating), Bitol ODCS/ODPS, OpenLineage, W3C ODRL
 
-CXP itself is dependency-free: any catalog, semantic layer, data contract engine, or agent framework can implement it.
+CAX itself is dependency-free: any catalog, semantic layer, data contract engine, or agent framework can implement it.
 
 ---
 
@@ -94,15 +96,15 @@ CXP itself is dependency-free: any catalog, semantic layer, data contract engine
 | Implementation | Role | Status |
 |---|---|---|
 | [Reference provider](reference/python/) (this repo) | File-backed Python provider, MCP server, federating consumer and aggregator used by the [demo](demo/) | Working, v0.2 |
-| [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CXP sub-graphs | Reference implementation, in progress |
+| [ODPi Egeria](https://github.com/odpi/egeria) | Federated metadata engine serving CAX sub-graphs | Reference implementation, in progress |
 
-Building a CXP provider or consumer? Open a pull request to add it here.
+Building a CAX provider or consumer? Open a pull request to add it here.
 
 ---
 
 ## Origins
 
-CXP grew out of discussions in the LF AI & Data Context Intelligence Workgroup about how governed context (meaning, provenance, policy and time) can travel with the information that AI agents consume. It was started by maintainers of the ODPi Egeria project and is developed as an independent, vendor-neutral specification. See [GOVERNANCE.md](GOVERNANCE.md).
+CAX grew out of discussions in the LF AI & Data Context Intelligence Workgroup about how governed context (meaning, provenance, policy and time) can travel with the information that AI agents consume. It was started by maintainers of the ODPi Egeria project and is developed as an independent, vendor-neutral specification. See [GOVERNANCE.md](GOVERNANCE.md).
 
 ---
 

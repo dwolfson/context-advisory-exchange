@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-<!-- Copyright Contributors to the Context Exchange Protocol project. -->
+<!-- Copyright Contributors to the Context Advisory Exchange project. -->
 
 
 # Contributor Covenant Code of Conduct

@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:11111111-1111-4111-8111-111111111109",
   "timestamp": "2026-12-08T14:20:00Z",
   "asOfTime": "2026-11-29T12:00:00Z",
@@ -21,7 +21,7 @@
   },
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:cxp:sweep:coco:bucharest_qbd_v1",
+      "id": "urn:cax:sweep:coco:bucharest_qbd_v1",
       "type": "ParametricSweep",
       "domain": "TechnicalAsset",
       "facets": {

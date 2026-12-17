@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """The Python SDK must accept every valid conformance fixture and example,
 and must round-trip them without losing fields."""
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cxp_sdk import CxpEnvelope
+from cax_sdk import CaxEnvelope
 
 REPO = Path(__file__).resolve().parents[3]
 VALID = sorted((REPO / "conformance" / "fixtures" / "valid").glob("*.json"))
@@ -26,7 +26,7 @@ def _strip_none(obj):
 @pytest.mark.parametrize("path", VALID + EXAMPLES, ids=lambda p: p.name)
 def test_valid_envelopes_parse_and_round_trip(path):
     raw = json.loads(path.read_text())
-    env = CxpEnvelope.model_validate(raw)
+    env = CaxEnvelope.model_validate(raw)
     dumped = json.loads(env.model_dump_json(exclude_none=True, by_alias=True))
     # Timestamps may be re-serialized (e.g. Z vs +00:00); compare parsed values instead.
     for key in ("timestamp", "asOfTime", "hubAsOf"):
@@ -61,19 +61,19 @@ def test_schema_invalid_fixtures_are_rejected(name):
 
     raw = json.loads((REPO / "conformance" / "fixtures" / "invalid" / name).read_text())
     with pytest.raises(ValidationError):
-        CxpEnvelope.model_validate(raw)
+        CaxEnvelope.model_validate(raw)
 
 
 def test_custom_perspective_is_accepted():
     raw = json.loads((REPO / "examples" / "metric_trust_arr_audit.json").read_text())
     raw["perspective"] = "urn:example:perspective:ClinicalReviewer"
-    assert CxpEnvelope.model_validate(raw).perspective == raw["perspective"]
+    assert CaxEnvelope.model_validate(raw).perspective == raw["perspective"]
 
 
 def test_scope_extensions_must_be_prefixed():
     from pydantic import ValidationError
 
-    from cxp_sdk import Scope
+    from cax_sdk import Scope
 
     assert Scope.model_validate({"x_site": "plant-7"}).model_extra == {"x_site": "plant-7"}
     with pytest.raises(ValidationError):

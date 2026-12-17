@@ -16,5 +16,5 @@
 ## Checklist
 
 - [ ] Commits are signed off (`git commit -s`)
-- [ ] Conformance suite passes locally (`python3 conformance/cli/cxp_conform.py --level 2`)
+- [ ] Conformance suite passes locally (`python3 conformance/cli/cax_conform.py --level 2`)
 - [ ] Docs and examples updated where needed

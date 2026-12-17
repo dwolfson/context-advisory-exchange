@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-envelope.schema.json",
-  "title": "CxpEnvelope",
-  "description": "Normative wire envelope for Context Exchange Protocol (CXP) sub-graphs, version 0.2.0.",
+  "$id": "https://specs.odpi.org/cax/v0.2/cax-envelope.schema.json",
+  "title": "CaxEnvelope",
+  "description": "Normative wire envelope for Context Advisory Exchange (CAX) sub-graphs, version 0.2.0.",
   "type": "object",
   "required": [
-    "cxpVersion",
+    "caxVersion",
     "envelopeId",
     "timestamp",
     "asOfTime",
@@ -13,7 +13,7 @@
     "subGraph"
   ],
   "properties": {
-    "cxpVersion": {
+    "caxVersion": {
       "type": "string",
       "const": "0.2.0"
     },

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """RFC 0004: budgets in a stated unit, and content fingerprints."""
 import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cxp_reference import SubGraphRequest
-from cxp_sdk.fingerprint import measure, verify_fingerprint
+from cax_reference import SubGraphRequest
+from cax_sdk.fingerprint import measure, verify_fingerprint
 
 REVENUE_DAILY = "urn:wolfpack:lin:dataset:finance.revenue_daily"
 NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
@@ -48,7 +48,7 @@ def test_legacy_budget_ceiling_tokens_still_works(providers, who, conformant):
 
 
 def test_fingerprint_identifies_content_not_caller_or_time(providers, who, conformant):
-    from cxp_reference.demo import load_providers
+    from cax_reference.demo import load_providers
 
     later = load_providers(clock=lambda: datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc) + timedelta(hours=3))
     a = conformant(providers["semantic"].get_subgraph(SubGraphRequest(NET_REVENUE), who("user:ana")))
@@ -73,9 +73,9 @@ def test_budget_over_mcp(providers, who, conformant):
     pytest.importorskip("mcp.server.mcpserver")
     from mcp.client.client import Client
 
-    from cxp_reference.demo import load_callers
-    from cxp_reference.discovery import call_subgraph, fetch_capabilities
-    from cxp_reference.mcp_server import build_server
+    from cax_reference.demo import load_callers
+    from cax_reference.discovery import call_subgraph, fetch_capabilities
+    from cax_reference.mcp_server import build_server
 
     server = build_server(providers["lineage"], load_callers(), identify=lambda: who("user:dev"))
 

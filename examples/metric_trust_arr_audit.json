@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:8a6237c1-3098-4c12-b2a6-df95123d90f1",
   "timestamp": "2026-12-06T10:15:30Z",
   "asOfTime": "2026-12-06T10:00:00Z",
@@ -8,8 +8,8 @@
     "text": "Why does Finance Q3 ARR differ from Sales Bookings?",
     "intent": "DiscrepancyReconciliation",
     "focusEntities": [
-      "urn:cxp:metric:fin:arr",
-      "urn:cxp:metric:sales:net_bookings"
+      "urn:cax:metric:fin:arr",
+      "urn:cax:metric:sales:net_bookings"
     ]
   },
   "scope": {
@@ -29,7 +29,7 @@
       "FinanceAnalyst"
     ],
     "scopes": [
-      "cxp.read"
+      "cax.read"
     ],
     "authMethod": "oauth2.1"
   },
@@ -49,13 +49,13 @@
   },
   "attestation": {
     "algorithm": "Ed25519",
-    "issuer": "urn:cxp:engine:recon-01.corp.internal",
+    "issuer": "urn:cax:engine:recon-01.corp.internal",
     "signature": "MEYCIQCc7D1N4x+L9vL4lZgJcR...",
     "keyId": "k-2026-12-core"
   },
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:cxp:metric:fin:arr",
+      "id": "urn:cax:metric:fin:arr",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Annual Recurring Revenue (ARR)",
@@ -90,7 +90,7 @@
     },
     "entities": [
       {
-        "id": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "id": "urn:cax:asset:snowflake:fin_db:mrr_core:arr_usd",
         "type": "TableColumn",
         "domain": "TechnicalAsset",
         "name": "FIN_DB.ANALYTICS.MRR_CORE.ARR_USD",
@@ -116,7 +116,7 @@
         }
       },
       {
-        "id": "urn:cxp:job:airflow:finance_daily_recon",
+        "id": "urn:cax:job:airflow:finance_daily_recon",
         "type": "TransformJob",
         "domain": "ProvenanceLineage",
         "name": "Airflow: dag_finance_mrr_daily",
@@ -143,7 +143,7 @@
         }
       },
       {
-        "id": "urn:cxp:steward:usr:sarah_chen",
+        "id": "urn:cax:steward:usr:sarah_chen",
         "type": "DataSteward",
         "domain": "AccountabilitySteward",
         "name": "Sarah Chen",
@@ -160,8 +160,8 @@
     ],
     "relationships": [
       {
-        "sourceId": "urn:cxp:metric:fin:arr",
-        "targetId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "sourceId": "urn:cax:metric:fin:arr",
+        "targetId": "urn:cax:asset:snowflake:fin_db:mrr_core:arr_usd",
         "predicate": "materializedIn",
         "verificationState": "verifiedByLineage",
         "confidence": 1.0,
@@ -170,22 +170,22 @@
         }
       },
       {
-        "sourceId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
-        "targetId": "urn:cxp:job:airflow:finance_daily_recon",
+        "sourceId": "urn:cax:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "targetId": "urn:cax:job:airflow:finance_daily_recon",
         "predicate": "writtenBy",
         "verificationState": "verifiedByLineage",
         "confidence": 1.0
       },
       {
-        "sourceId": "urn:cxp:metric:fin:arr",
-        "targetId": "urn:cxp:steward:usr:sarah_chen",
+        "sourceId": "urn:cax:metric:fin:arr",
+        "targetId": "urn:cax:steward:usr:sarah_chen",
         "predicate": "governedBy",
         "verificationState": "declaredDependency",
         "confidence": 0.95
       },
       {
-        "sourceId": "urn:cxp:asset:snowflake:fin_db:mrr_core:arr_usd",
-        "targetId": "urn:cxp:job:script:legacy_patch_override",
+        "sourceId": "urn:cax:asset:snowflake:fin_db:mrr_core:arr_usd",
+        "targetId": "urn:cax:job:script:legacy_patch_override",
         "predicate": "mutatedBy",
         "verificationState": "unverifiedException",
         "confidence": 0.88,
@@ -197,10 +197,10 @@
     "continuationMarkers": [
       {
         "edgePredicate": "readsFromRaw",
-        "boundaryEntityId": "urn:cxp:job:airflow:finance_daily_recon",
-        "targetStubId": "urn:cxp:asset:salesforce:raw_opportunities",
+        "boundaryEntityId": "urn:cax:job:airflow:finance_daily_recon",
+        "targetStubId": "urn:cax:asset:salesforce:raw_opportunities",
         "targetStubType": "CRMDataSource",
-        "resolutionUri": "cxp://subgraph/urn%3Acxp%3Aasset%3Asalesforce%3Araw_opportunities?perspective=BusinessConsumer&maxHops=2",
+        "resolutionUri": "cax://subgraph/urn%3Acax%3Aasset%3Asalesforce%3Araw_opportunities?perspective=BusinessConsumer&maxHops=2",
         "reasonTruncated": "hop_budget_exceeded"
       }
     ]

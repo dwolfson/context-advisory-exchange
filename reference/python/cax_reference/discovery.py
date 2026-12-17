@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """Discovery over MCP: how a consumer learns what each provider can do.
 
-Each provider publishes a capability document (spec/cxp-v0.2-capabilities.schema.json)
-as the MCP resource cxp://capabilities. The consumer reads it over the same MCP session
+Each provider publishes a capability document (spec/cax-v0.2-capabilities.schema.json)
+as the MCP resource cax://capabilities. The consumer reads it over the same MCP session
 it will later call tools on, checks it against the schema, and reads every name in it
-through the CXP vocabulary (spec/cxp-v0.2-vocabulary.json), so it knows what each
+through the CAX vocabulary (spec/cax-v0.2-vocabulary.json), so it knows what each
 request hint means before it sends one.
 
     async with Client(server_a) as a, Client(server_b) as b:
@@ -22,8 +22,8 @@ from typing import Any, Dict, List, Mapping, Optional
 
 from .consumer import Directory
 
-CAPABILITIES_URI = "cxp://capabilities"
-SUBGRAPH_TOOL = "cxp_get_context_subgraph"
+CAPABILITIES_URI = "cax://capabilities"
+SUBGRAPH_TOOL = "cax_get_context_subgraph"
 
 
 class InvalidCapabilityDocument(ValueError):
@@ -48,7 +48,7 @@ def check_document(doc: Dict[str, Any], schema: Optional[Dict[str, Any]] = None)
 
 
 async def fetch_capabilities(session: Any, schema: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Read cxp://capabilities from one MCP session and check it."""
+    """Read cax://capabilities from one MCP session and check it."""
     result = await session.read_resource(CAPABILITIES_URI)
     doc = json.loads(result.contents[0].text)
     check_document(doc, schema)
@@ -76,7 +76,7 @@ async def discover(sessions: Mapping[str, Any], schema: Optional[Dict[str, Any]]
 
 
 async def call_subgraph(session: Any, anchor_id: str, **arguments: Any) -> Dict[str, Any]:
-    """Call cxp_get_context_subgraph on the session the directory routed to."""
+    """Call cax_get_context_subgraph on the session the directory routed to."""
     args = {"anchorId": anchor_id, **{k: v for k, v in arguments.items() if v is not None}}
     res = await session.call_tool(SUBGRAPH_TOOL, args)
     if res.is_error:
@@ -104,7 +104,7 @@ def explain_hints(doc: Dict[str, Any], vocabulary: Dict[str, Any],
         elif ext is not None:
             terms.append(Term(name, True, ext["meaning"] + " (provider extension)"))
         elif name.split(".")[-1].startswith("x_"):
-            terms.append(Term(name, False, "Extension: not defined by CXP. Treat as unknown."))
+            terms.append(Term(name, False, "Extension: not defined by CAX. Treat as unknown."))
         else:
-            terms.append(Term(name, False, "Not in the CXP vocabulary and not an x_ extension: invalid."))
+            terms.append(Term(name, False, "Not in the CAX vocabulary and not an x_ extension: invalid."))
     return terms

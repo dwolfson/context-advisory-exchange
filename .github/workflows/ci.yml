@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 name: CI
 
 on:
@@ -26,8 +26,8 @@ jobs:
           find . -name '*.json' -not -path './.git/*' -not -path './.venv/*' -print0 | xargs -0 -n1 uv run python -m json.tool > /dev/null
       - name: Run conformance suite (Levels 1 and 2)
         run: |
-          uv run python conformance/cli/cxp_conform.py --level 1
-          uv run python conformance/cli/cxp_conform.py --level 2
+          uv run python conformance/cli/cax_conform.py --level 1
+          uv run python conformance/cli/cax_conform.py --level 2
       - name: Python tests (SDK, reference provider, demo scenes)
         run: uv run pytest -q
       - name: Demo walkthrough

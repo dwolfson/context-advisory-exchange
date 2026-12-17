@@ -1,6 +1,6 @@
-// Package cxp provides idiomatic Go types, client interfaces, validation helpers,
-// and perspective-based projection filters for the Context Exchange Protocol (CXP v0.2.0).
-package cxp
+// Package cax provides idiomatic Go types, client interfaces, validation helpers,
+// and perspective-based projection filters for the Context Advisory Exchange (CAX v0.2.0).
+package cax
 
 import (
 	"context"
@@ -124,7 +124,7 @@ func (c *CompiledFor) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	for k := range ext {
-		return fmt.Errorf("cxp: compiledFor does not allow key %q (identity only, never credentials)", k)
+		return fmt.Errorf("cax: compiledFor does not allow key %q (identity only, never credentials)", k)
 	}
 	*c = CompiledFor(p)
 	return nil
@@ -452,9 +452,9 @@ func (g SubGraph) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// Envelope is the top-level CXP v0.2.0 wire payload.
+// Envelope is the top-level CAX v0.2.0 wire payload.
 type Envelope struct {
-	CxpVersion         string                 `json:"cxpVersion"`
+	CaxVersion         string                 `json:"caxVersion"`
 	EnvelopeID         string                 `json:"envelopeId"`
 	Timestamp          time.Time              `json:"timestamp"`
 	AsOfTime           time.Time              `json:"asOfTime"`
@@ -493,9 +493,9 @@ type ContinuationRequest struct {
 	AdditionalHops int                `json:"additionalHops,omitempty"`
 }
 
-// ContextClient defines the standard transport-agnostic Go client interface for CXP.
+// ContextClient defines the standard transport-agnostic Go client interface for CAX.
 // Implementations can wrap MCP Resources/Tools, A2A Task Artifacts, HTTP gateways,
-// or any catalog or metadata service that serves CXP sub-graphs.
+// or any catalog or metadata service that serves CAX sub-graphs.
 type ContextClient interface {
 	// GetContextSubGraph resolves a bounded, perspective-filtered sub-graph around an anchor entity.
 	GetContextSubGraph(ctx context.Context, req SubGraphRequest) (*Envelope, error)
@@ -504,11 +504,11 @@ type ContextClient interface {
 	ContinueSubGraph(ctx context.Context, req ContinuationRequest) (*Envelope, error)
 }
 
-// UnmarshalAndValidate parses raw JSON bytes into a CXP Envelope and checks core invariants.
+// UnmarshalAndValidate parses raw JSON bytes into a CAX Envelope and checks core invariants.
 func UnmarshalAndValidate(data []byte) (*Envelope, error) {
 	var env Envelope
 	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, fmt.Errorf("cxp: failed to decode envelope JSON: %w", err)
+		return nil, fmt.Errorf("cax: failed to decode envelope JSON: %w", err)
 	}
 	if err := env.Validate(); err != nil {
 		return nil, err
@@ -516,50 +516,50 @@ func UnmarshalAndValidate(data []byte) (*Envelope, error) {
 	return &env, nil
 }
 
-// Validate verifies required CXP v0.2.0 envelope invariants.
+// Validate verifies required CAX v0.2.0 envelope invariants.
 func (e *Envelope) Validate() error {
-	if e.CxpVersion != SpecVersion {
-		return fmt.Errorf("cxp: unsupported cxpVersion %q (expected %q)", e.CxpVersion, SpecVersion)
+	if e.CaxVersion != SpecVersion {
+		return fmt.Errorf("cax: unsupported caxVersion %q (expected %q)", e.CaxVersion, SpecVersion)
 	}
 	if e.EnvelopeID == "" {
-		return errors.New("cxp: envelopeId is required")
+		return errors.New("cax: envelopeId is required")
 	}
 	if e.Perspective == "" || len(e.Perspective) > 256 {
-		return fmt.Errorf("cxp: perspective must be 1..256 characters, got %q", e.Perspective)
+		return fmt.Errorf("cax: perspective must be 1..256 characters, got %q", e.Perspective)
 	}
 	if e.Question != nil && e.Question.Ref == "" && e.Question.Text == "" && e.Question.Intent == "" && len(e.Question.FocusEntities) == 0 {
-		return errors.New("cxp: question must carry at least one of ref, text, intent, focusEntities")
+		return errors.New("cax: question must carry at least one of ref, text, intent, focusEntities")
 	}
 	if e.Scope != nil {
 		for k := range e.Scope.Extensions {
 			if !strings.HasPrefix(k, "x_") {
-				return fmt.Errorf("cxp: scope extension key %q must start with x_", k)
+				return fmt.Errorf("cax: scope extension key %q must start with x_", k)
 			}
 		}
 	}
 	if e.CompiledFor != nil && e.CompiledFor.Principal == "" {
-		return errors.New("cxp: compiledFor.principal is required")
+		return errors.New("cax: compiledFor.principal is required")
 	}
 	for hint, outcome := range e.RequestHandling {
 		switch outcome.Status {
 		case HintApplied, HintPartiallyApplied, HintNotSupported, HintOverriddenByPolicy:
 		default:
-			return fmt.Errorf("cxp: requestHandling[%q] has invalid status %q", hint, outcome.Status)
+			return fmt.Errorf("cax: requestHandling[%q] has invalid status %q", hint, outcome.Status)
 		}
 	}
 	if e.SubGraph.RootAnchor.ID == "" {
-		return errors.New("cxp: subGraph.rootAnchor.id is required")
+		return errors.New("cax: subGraph.rootAnchor.id is required")
 	}
 	for _, ent := range e.SubGraph.Entities {
 		if ent.HopDistance < 1 || ent.HopDistance > 8 {
-			return fmt.Errorf("cxp: entity %q hopDistance %d out of bounds [1..8]", ent.ID, ent.HopDistance)
+			return fmt.Errorf("cax: entity %q hopDistance %d out of bounds [1..8]", ent.ID, ent.HopDistance)
 		}
 	}
 	for _, rel := range e.SubGraph.Relationships {
 		switch rel.VerificationState {
 		case VerificationVerifiedByLineage, VerificationUnverifiedException, VerificationDeclaredDependency, VerificationPromised:
 		default:
-			return fmt.Errorf("cxp: invalid relationship verificationState %q", rel.VerificationState)
+			return fmt.Errorf("cax: invalid relationship verificationState %q", rel.VerificationState)
 		}
 	}
 	return nil

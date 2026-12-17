@@ -1,6 +1,6 @@
 # Reference provider (Python)
 
-A small, file-backed CXP provider. It is here to show what the specification asks of a
+A small, file-backed CAX provider. It is here to show what the specification asks of a
 provider, in code you can read in one sitting. It is not tied to any metadata product:
 any catalog, semantic layer or lineage store can sit behind the same interface.
 
@@ -9,10 +9,10 @@ any catalog, semantic layer or lineage store can sit behind the same interface.
 | `store.py` | A provider's data: entities with optional version history, and relationships. |
 | `policy.py` | The caller (`Caller`, from transport auth) and a pluggable policy hook. |
 | `provider.py` | Envelope compilation: permission before ranking, hop-bounded traversal, continuation markers at the hop limit and at the edge of the provider's authority, honest request handling, disclosure modes, as-of answers, and a cache keyed by the caller's rights. |
-| `mcp_server.py` | The MCP binding (`cxp_get_context_subgraph`, `cxp_continue_subgraph`, `cxp://capabilities`, and `cxp://vocabulary` when the provider has a vocabulary extension). Identity comes from MCP authorization over HTTP, or from the launching process over stdio. |
+| `mcp_server.py` | The MCP binding (`cax_get_context_subgraph`, `cax_continue_subgraph`, `cax://capabilities`, and `cax://vocabulary` when the provider has a vocabulary extension). Identity comes from MCP authorization over HTTP, or from the launching process over stdio. |
 | `consumer.py` | A federating consumer: routes an anchor to the provider that is authoritative for it, follows cross-provider markers and assembles one graph. |
 | `aggregator.py` | An aggregator (RFC 0005): asks each provider as the caller, correlates items held under different ids, applies survivorship rules, and returns one survivor with `alternateIds`, an asserted `sameAs`, `overlaps` and `sources`. |
-| `discovery.py` | Discovery over MCP: reads `cxp://capabilities` from each provider, checks it against the capability schema, reads its names through the vocabulary and the provider's own `cxp://vocabulary`, and builds a `Directory` whose handles are MCP sessions. |
+| `discovery.py` | Discovery over MCP: reads `cax://capabilities` from each provider, checks it against the capability schema, reads its names through the vocabulary and the provider's own `cax://vocabulary`, and builds a `Directory` whose handles are MCP sessions. |
 
 ## How a request becomes an envelope
 
@@ -47,12 +47,12 @@ uv run python demo/retail/run_demo.py               # the six demo scenes
 uv run pytest reference/python/tests                # the same scenes as tests
 
 # Serve a demo provider over MCP (stdio) as Ana, a US finance analyst
-CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp semantic
+CAX_PRINCIPAL=user:ana uv run cax-reference-mcp semantic
 # ...or the aggregator, which merges what the providers hold (RFC 0005)
-CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp aggregator
+CAX_PRINCIPAL=user:ana uv run cax-reference-mcp aggregator
 ```
 
-To add it to an MCP host, point the host at that command, with `CXP_PRINCIPAL` set in the
+To add it to an MCP host, point the host at that command, with `CAX_PRINCIPAL` set in the
 server's environment.
 
 ## Where help is welcome

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-capabilities.schema.json",
-  "title": "CxpCapabilityDocument",
-  "description": "What a CXP provider publishes so a consumer can decide whether and how to call it, version 0.2.0. The provider is responsible for it. It is served as the MCP resource cxp://capabilities, carried as the params of the CXP extension in an A2A Agent Card, and may be copied into registry entries. Every name in it is defined in the CXP vocabulary (spec/cxp-v0.2-vocabulary.json). See spec/rfcs/0003-capability-document.md.",
+  "$id": "https://specs.odpi.org/cax/v0.2/cax-capabilities.schema.json",
+  "title": "CaxCapabilityDocument",
+  "description": "What a CAX provider publishes so a consumer can decide whether and how to call it, version 0.2.0. The provider is responsible for it. It is served as the MCP resource cax://capabilities, carried as the params of the CAX extension in an A2A Agent Card, and may be copied into registry entries. Every name in it is defined in the CAX vocabulary (spec/cax-v0.2-vocabulary.json). See spec/rfcs/0003-capability-document.md.",
   "type": "object",
   "required": [
     "specVersion",
@@ -23,14 +23,14 @@
       "type": "string",
       "format": "uri",
       "description": "The vocabulary the names come from. Defaults to the vocabulary of specVersion.",
-      "default": "https://specs.odpi.org/cxp/v0.2/vocabulary"
+      "default": "https://specs.odpi.org/cax/v0.2/vocabulary"
     },
     "vocabularyExtensions": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/VocabularyExtensionRef"
       },
-      "description": "The provider's own dictionaries: what its x_ names and its entity types mean, and optionally its business glossary. Each one matches spec/cxp-v0.2-vocabulary-extension.schema.json."
+      "description": "The provider's own dictionaries: what its x_ names and its entity types mean, and optionally its business glossary. Each one matches spec/cax-v0.2-vocabulary-extension.schema.json."
     },
     "provider": {
       "type": "object",
@@ -186,7 +186,7 @@
     },
     "mimeType": {
       "type": "string",
-      "const": "application/vnd.cxp.subgraph+json"
+      "const": "application/vnd.cax.subgraph+json"
     }
   },
   "patternProperties": {
@@ -243,7 +243,7 @@
         "uri": {
           "type": "string",
           "format": "uri",
-          "description": "Where to read it. Over MCP, a resource URI on the same server, such as cxp://vocabulary."
+          "description": "Where to read it. Over MCP, a resource URI on the same server, such as cax://vocabulary."
         },
         "description": {
           "type": "string"

@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:e50b0f08-1ff2-5d4d-9a1c-186f8338cd07",
   "timestamp": "2026-12-16T12:00:00Z",
   "asOfTime": "2026-12-16T12:00:00Z",
@@ -197,7 +197,7 @@
         "edgePredicate": "computedFrom",
         "boundaryEntityId": "urn:wolfpack:sem:metric:net_revenue",
         "targetStubId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
-        "resolutionUri": "cxp://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
+        "resolutionUri": "cax://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
         "reasonTruncated": "external_authority"
       }
     ]
@@ -209,6 +209,6 @@
       "subGraph",
       "manifest"
     ],
-    "value": "880cc379cfd6cd5fa6882cfb081b1ede4580e722dbc827b3a842785c88199882"
+    "value": "9b5c7ec97a9c5535f8c6079cee25582bfc43e70e477b4d3090ef1e635235ec56"
   }
 }

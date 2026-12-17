@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """RFC 0003: capability documents, the vocabulary, and discovery over MCP."""
 import asyncio
 import json
@@ -11,15 +11,15 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 SPEC = REPO / "spec"
-CAPS_SCHEMA = json.loads((SPEC / "cxp-v0.2-capabilities.schema.json").read_text())
-ENV_SCHEMA = json.loads((SPEC / "cxp-v0.2-envelope.schema.json").read_text())
-VOCAB = json.loads((SPEC / "cxp-v0.2-vocabulary.json").read_text())
+CAPS_SCHEMA = json.loads((SPEC / "cax-v0.2-capabilities.schema.json").read_text())
+ENV_SCHEMA = json.loads((SPEC / "cax-v0.2-envelope.schema.json").read_text())
+VOCAB = json.loads((SPEC / "cax-v0.2-vocabulary.json").read_text())
 
 
 @pytest.mark.parametrize("name", ["semantic", "lineage", "bi"])
 def test_reference_capability_documents_conform(providers, name):
-    from cxp_conform import check_capability_document, load_vocabulary
-    from cxp_reference.mcp_server import capability_document
+    from cax_conform import check_capability_document, load_vocabulary
+    from cax_reference.mcp_server import capability_document
 
     load_vocabulary(REPO)
     assert check_capability_document(capability_document(providers[name]), CAPS_SCHEMA) == []
@@ -45,7 +45,7 @@ def test_vocabulary_markdown_is_current():
 
 
 def test_explain_hints_flags_unknown_names(providers):
-    from cxp_reference.discovery import explain_hints
+    from cax_reference.discovery import explain_hints
 
     doc = {"supportedRequestHints": ["asOfTime", "scope.x_careSetting", "scope.region"]}
     terms = explain_hints(doc, VOCAB)
@@ -57,9 +57,9 @@ def test_consumer_discovers_and_calls_providers_over_mcp(providers, who, conform
     pytest.importorskip("mcp.server.mcpserver")
     from mcp.client.client import Client
 
-    from cxp_reference.demo import load_callers
-    from cxp_reference.discovery import call_subgraph, discover
-    from cxp_reference.mcp_server import build_server
+    from cax_reference.demo import load_callers
+    from cax_reference.discovery import call_subgraph, discover
+    from cax_reference.mcp_server import build_server
 
     callers = load_callers()
     servers = {name: build_server(p, callers, identify=lambda: who("user:dev")) for name, p in providers.items()}
@@ -82,7 +82,7 @@ def test_consumer_discovers_and_calls_providers_over_mcp(providers, who, conform
 
 
 def test_discovery_rejects_a_bad_document():
-    from cxp_reference.discovery import InvalidCapabilityDocument, check_document
+    from cax_reference.discovery import InvalidCapabilityDocument, check_document
 
     bad = json.loads((REPO / "conformance/fixtures/capabilities/invalid/invalid_missing_authority.json").read_text())
     with pytest.raises(InvalidCapabilityDocument):
@@ -90,23 +90,23 @@ def test_discovery_rejects_a_bad_document():
 
 
 def test_a2a_agent_card_carries_a_valid_capability_document():
-    from cxp_conform import check_capability_document, load_vocabulary
+    from cax_conform import check_capability_document, load_vocabulary
 
     load_vocabulary(REPO)
     card = json.loads((REPO / "bindings/a2a/a2a-agent-card.json").read_text())["agentCardExtensionExample"]
-    ext = [e for e in card["capabilities"]["extensions"] if e["uri"].startswith("https://specs.odpi.org/cxp/")]
+    ext = [e for e in card["capabilities"]["extensions"] if e["uri"].startswith("https://specs.odpi.org/cax/")]
     assert len(ext) == 1
     assert check_capability_document(ext[0]["params"], CAPS_SCHEMA) == []
 
 
-EXT_SCHEMA = json.loads((SPEC / "cxp-v0.2-vocabulary-extension.schema.json").read_text())
+EXT_SCHEMA = json.loads((SPEC / "cax-v0.2-vocabulary-extension.schema.json").read_text())
 
 
 @pytest.mark.parametrize("name", ["semantic", "lineage", "bi"])
 def test_demo_vocabulary_extensions_conform(providers, name):
     import jsonschema
 
-    from cxp_reference.mcp_server import vocabulary_extension
+    from cax_reference.mcp_server import vocabulary_extension
 
     ext = vocabulary_extension(providers[name])
     assert not list(jsonschema.Draft202012Validator(EXT_SCHEMA).iter_errors(ext))
@@ -121,9 +121,9 @@ def test_context_about_the_context_over_mcp(providers, who, conformant):
     pytest.importorskip("mcp.server.mcpserver")
     from mcp.client.client import Client
 
-    from cxp_reference.demo import load_callers
-    from cxp_reference.discovery import call_subgraph, fetch_capabilities, fetch_vocabulary_extensions
-    from cxp_reference.mcp_server import build_server
+    from cax_reference.demo import load_callers
+    from cax_reference.discovery import call_subgraph, fetch_capabilities, fetch_vocabulary_extensions
+    from cax_reference.mcp_server import build_server
 
     server = build_server(providers["semantic"], load_callers(), identify=lambda: who("user:ana"))
 
@@ -136,7 +136,7 @@ def test_context_about_the_context_over_mcp(providers, who, conformant):
             return doc, exts, env, term
 
     doc, exts, env, term = asyncio.run(go())
-    assert doc["vocabularyExtensions"][0]["uri"] == "cxp://vocabulary"
+    assert doc["vocabularyExtensions"][0]["uri"] == "cax://vocabulary"
     assert exts[0]["glossary"]["entityType"] == "GlossaryTerm"
     conformant(env)
     meaning = [r for r in env["subGraph"]["relationships"] if r["predicate"] == "hasMeaning"]
@@ -147,7 +147,7 @@ def test_context_about_the_context_over_mcp(providers, who, conformant):
 
 
 def test_explain_hints_uses_provider_extensions():
-    from cxp_reference.discovery import explain_hints
+    from cax_reference.discovery import explain_hints
 
     ext = {"requestHints": {"scope.x_careSetting": {"meaning": "Inpatient or outpatient."}}}
     [t] = explain_hints({"supportedRequestHints": ["scope.x_careSetting"]}, VOCAB, [ext])

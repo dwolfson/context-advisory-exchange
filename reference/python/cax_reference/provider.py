@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
-"""Reference CXP provider over a FileStore.
+# Copyright Contributors to the Context Advisory Exchange project.
+"""Reference CAX provider over a FileStore.
 
 It shows the envelope semantics a provider owes its callers:
 
@@ -25,8 +25,8 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, unquote, urlsplit
 
-from cxp_sdk import SPEC_VERSION, CxpEnvelope
-from cxp_sdk.fingerprint import fingerprint, measure
+from cax_sdk import SPEC_VERSION, CaxEnvelope
+from cax_sdk.fingerprint import fingerprint, measure
 
 from .policy import AllowAll, Caller, PolicyHook
 from .store import EntityView, FileStore, parse_time
@@ -108,7 +108,7 @@ class Provider:
             return copy.deepcopy(self._cache[key])
         self.cache_misses += 1
         envelope = self._compile(req, caller, key)
-        CxpEnvelope.model_validate(envelope)  # never hand out an envelope that breaks the schema
+        CaxEnvelope.model_validate(envelope)  # never hand out an envelope that breaks the schema
         self._cache[key] = envelope
         return copy.deepcopy(envelope)
 
@@ -320,7 +320,7 @@ class Provider:
         ]
 
         envelope: Dict[str, Any] = {
-            "cxpVersion": SPEC_VERSION,
+            "caxVersion": SPEC_VERSION,
             "envelopeId": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, self.endpoint + '#' + key)}",
             "timestamp": _iso(now),
             "asOfTime": _iso(as_of or now),

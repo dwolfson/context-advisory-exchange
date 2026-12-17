@@ -6,32 +6,32 @@ import (
 	"log"
 	"os"
 
-	"github.com/odpi/context-exchange-protocol/sdk/go/cxp"
+	"github.com/odpi/context-exchange-protocol/sdk/go/cax"
 )
 
-// FileBackedContextClient is a lightweight reference implementation of cxp.ContextClient
-// that loads CXP envelopes from local fixture files (useful for offline agent testing).
+// FileBackedContextClient is a lightweight reference implementation of cax.ContextClient
+// that loads CAX envelopes from local fixture files (useful for offline agent testing).
 type FileBackedContextClient struct {
 	FixturePath string
 }
 
-func (c *FileBackedContextClient) GetContextSubGraph(ctx context.Context, req cxp.SubGraphRequest) (*cxp.Envelope, error) {
+func (c *FileBackedContextClient) GetContextSubGraph(ctx context.Context, req cax.SubGraphRequest) (*cax.Envelope, error) {
 	raw, err := os.ReadFile(c.FixturePath)
 	if err != nil {
 		return nil, err
 	}
-	env, err := cxp.UnmarshalAndValidate(raw)
+	env, err := cax.UnmarshalAndValidate(raw)
 	if err != nil {
 		return nil, err
 	}
 	if req.Perspective != "" {
 		env.Perspective = req.Perspective
 	}
-	cxp.ApplyPerspectiveFilter(env)
+	cax.ApplyPerspectiveFilter(env)
 	return env, nil
 }
 
-func (c *FileBackedContextClient) ContinueSubGraph(ctx context.Context, req cxp.ContinuationRequest) (*cxp.Envelope, error) {
+func (c *FileBackedContextClient) ContinueSubGraph(ctx context.Context, req cax.ContinuationRequest) (*cax.Envelope, error) {
 	return nil, fmt.Errorf("lazy continuation for URI %q not wired in offline file client", req.ResolutionURI)
 }
 
@@ -41,18 +41,18 @@ func main() {
 		fixture = os.Args[1]
 	}
 
-	var client cxp.ContextClient = &FileBackedContextClient{FixturePath: fixture}
+	var client cax.ContextClient = &FileBackedContextClient{FixturePath: fixture}
 
-	env, err := client.GetContextSubGraph(context.Background(), cxp.SubGraphRequest{
-		AnchorID:    "urn:cxp:metric:fin:arr",
-		Perspective: cxp.PerspectiveBusinessConsumer,
+	env, err := client.GetContextSubGraph(context.Background(), cax.SubGraphRequest{
+		AnchorID:    "urn:cax:metric:fin:arr",
+		Perspective: cax.PerspectiveBusinessConsumer,
 		MaxHops:     3,
 	})
 	if err != nil {
 		log.Fatalf("Failed to resolve context sub-graph: %v", err)
 	}
 
-	fmt.Printf("Loaded CXP Envelope: %s (version %s)\n", env.EnvelopeID, env.CxpVersion)
+	fmt.Printf("Loaded CAX Envelope: %s (version %s)\n", env.EnvelopeID, env.CaxVersion)
 	fmt.Printf("Perspective: %s | Root Anchor: %s (%s)\n", env.Perspective, env.SubGraph.RootAnchor.Name, env.SubGraph.RootAnchor.ID)
 	fmt.Printf("Entities: %d | Relationships: %d | Continuation Markers: %d\n",
 		len(env.SubGraph.Entities), len(env.SubGraph.Relationships), len(env.SubGraph.ContinuationMarkers))
