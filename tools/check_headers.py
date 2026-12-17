@@ -15,7 +15,7 @@ Documentation (Markdown) is CC BY 4.0. It carries the same two lines as HTML com
 the top, with CC-BY-4.0 as the identifier, and a visible license line at the end.
 
 Files that cannot hold a comment (JSON, lock files, binaries), the license texts and the
-historical workgroup archive are skipped. A tracked file of any other kind fails the check
+historical workgroup archive (apart from its README) are skipped. A tracked file of any other kind fails the check
 until a rule for it is added below, so a new file type is never skipped by accident.
 """
 from __future__ import annotations
@@ -37,7 +37,9 @@ DOCS_FOOTER = f"License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0
 
 # Paths (glob patterns, relative to the repo root) that are not checked.
 SKIP = [
-    "docs/workgroup/archive/*",           # historical originals, kept as they were written
+    # Historical originals, kept as they were written. Their license and copyright (CC BY 4.0,
+    # Contributors to the LF AI & Data Context Intelligence Workgroup) are in the folder's README.
+    "docs/workgroup/archive/*",
     "LICENSE", "LICENSE-docs", "NOTICE",  # license texts
     "*.json", "uv.lock",                  # cannot hold comments
     "*.png", "*.jpg", "*.svg", "*.pdf", "*.pptx", "*.docx", "*.xmind",
@@ -58,8 +60,12 @@ def tracked_files() -> list[str]:
     return [p for p in out.stdout.splitlines() if p]
 
 
+# Files inside a skipped path that are checked after all.
+CHECK_ANYWAY = ["docs/workgroup/archive/README.md"]
+
+
 def rule_for(path: str) -> str | None:
-    if any(fnmatch.fnmatch(path, pat) for pat in SKIP):
+    if path not in CHECK_ANYWAY and any(fnmatch.fnmatch(path, pat) for pat in SKIP):
         return "skip"
     p = Path(path)
     if p.suffix in HASH_SUFFIXES or p.name in HASH_NAMES:

@@ -51,7 +51,7 @@ and end it with:
 License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Copyright Contributors to the Context Advisory Exchange (CAX) project.
 ```
 
-CI runs `python3 tools/check_headers.py` and fails if a file lacks its header. Run `python3 tools/check_headers.py --fix` to add them for you. JSON and other files that cannot hold a comment, generated lock files, the license texts, and the historical papers in `docs/workgroup/archive/` are skipped. For a new kind of file, add a rule (or a skip) to the script.
+CI runs `python3 tools/check_headers.py` and fails if a file lacks its header. Run `python3 tools/check_headers.py --fix` to add them for you. JSON and other files that cannot hold a comment, generated lock files, the license texts, and the historical papers in `docs/workgroup/archive/` are skipped (that folder's README gives their license and copyright). For a new kind of file, add a rule (or a skip) to the script.
 
 ## Pull request process
 

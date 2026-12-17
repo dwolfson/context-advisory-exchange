@@ -123,7 +123,7 @@ We welcome contributions of every kind. Start with [CONTRIBUTING.md](CONTRIBUTIN
 
 Code, schemas and configuration are licensed under the [Apache License 2.0](LICENSE). Documentation, including the specification text and RFCs, is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE-docs). See also [NOTICE](NOTICE).
 
-Every file says which license it is under, in the style of other Linux Foundation projects: code files start with `SPDX-License-Identifier: Apache-2.0`, and Markdown files start with `SPDX-License-Identifier: CC-BY-4.0` and end with a CC BY 4.0 license line. Both carry `Copyright Contributors to the Context Advisory Exchange (CAX) project.` The historical workgroup papers in [docs/workgroup/archive/](docs/workgroup/archive/) are kept as they were written.
+Every file says which license it is under, in the style of other Linux Foundation projects: code files start with `SPDX-License-Identifier: Apache-2.0`, and Markdown files start with `SPDX-License-Identifier: CC-BY-4.0` and end with a CC BY 4.0 license line. Both carry `Copyright Contributors to the Context Advisory Exchange (CAX) project.` The historical workgroup papers in [docs/workgroup/archive/](docs/workgroup/archive/) are kept as they were written; they are CC BY 4.0, Copyright Contributors to the LF AI & Data Context Intelligence Workgroup, as that folder's README says.
 
 ---
 
