@@ -40,7 +40,7 @@ An invalid fixture only counts if it fails for the right reason. Each one is lis
 | CT-16 | Budget | A budget reported as applied is met in its unit, and exact usage can be re-measured. | |
 | CT-17 | Identity correlation, overlaps and aggregation | Every `sameAs` link says who asserted it and how. Every overlap is resolved to a real candidate or left out as a conflict. Each cited source envelope was compiled for the caller, is cited once, and covers every overlap candidate's provider. A capability document's `aggregates` names each provider once, not itself, and goes with an aggregator `sourceTier`. | That the aggregator asked each provider as the caller. |
 
-The rules in the right-hand column are the provider duties that need a live call. They will be covered by a separate live harness that runs against a provider over MCP.
+The rules in the right-hand column are the provider duties that need a live call. The live harness in [`live/`](live/README.md) covers them: it calls a running provider over MCP as two personas and runs this suite on every envelope it gets back.
 
 ## Conformance levels
 
