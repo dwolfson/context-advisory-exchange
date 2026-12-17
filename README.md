@@ -61,6 +61,9 @@ uv run python conformance/cli/cxp_conform.py     # conformance suite
 uv run python demo/retail/run_demo.py            # the six proofs of concept (see demo/)
 ```
 
+To read the demo with its code and diagrams side by side, open the
+[walkthrough notebook](demo/notebook/wolfpack_walkthrough.ipynb).
+
 ### Using the Python SDK
 
 ```python
