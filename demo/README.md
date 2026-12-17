@@ -9,7 +9,8 @@ fictional company, so you can read each step and change it.
   describes the data.
 * **[`notebook/`](notebook/)**: the same six scenes as a Jupyter notebook, with the narrative,
   the code and a diagram of each sub-graph side by side. GitHub shows it with its outputs, so
-  you can [read it here](notebook/wolfpack_walkthrough.ipynb) without running anything.
+  you can [read it here](notebook/wolfpack_walkthrough.ipynb) without running anything. A
+  [payloads deep dive](notebook/payloads_deep_dive.ipynb) takes the envelope and its facets apart.
 
 ## Run it in two minutes
 
