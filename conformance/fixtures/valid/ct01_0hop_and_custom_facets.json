@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:11111111-1111-4111-8111-111111111101",
   "timestamp": "2026-12-08T14:00:00Z",
   "asOfTime": "2026-12-08T14:00:00Z",
@@ -21,7 +21,7 @@
   },
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:cxp:metric:fin:arr",
+      "id": "urn:cax:metric:fin:arr",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Annual Recurring Revenue (ARR)",

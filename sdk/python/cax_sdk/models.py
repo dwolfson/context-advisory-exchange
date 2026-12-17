@@ -302,9 +302,9 @@ class SubGraph(BaseModel):
     continuationMarkers: List[ProxyContinuationMarker] = Field(default_factory=list)
 
 
-class CxpEnvelope(BaseModel):
+class CaxEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    cxpVersion: Literal["0.2.0"] = SPEC_VERSION
+    caxVersion: Literal["0.2.0"] = SPEC_VERSION
     envelopeId: str
     timestamp: datetime
     asOfTime: datetime
@@ -326,7 +326,7 @@ class CxpEnvelope(BaseModel):
     subGraph: SubGraph
 
 
-def apply_perspective_filter(envelope: CxpEnvelope) -> CxpEnvelope:
+def apply_perspective_filter(envelope: CaxEnvelope) -> CaxEnvelope:
     """Pre-serialization projection filter enforcing perspective domain masks and ODRL redaction."""
     data = envelope.model_copy(deep=True)
     if data.perspective == PerspectiveContext.BUSINESS_CONSUMER:

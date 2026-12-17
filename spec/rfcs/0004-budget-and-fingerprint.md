@@ -1,6 +1,6 @@
 # RFC 0004: Budget units and envelope fingerprints
 
-* **Status:** Proposed (CXP 0.2.x; additive)
+* **Status:** Proposed (CAX 0.2.x; additive)
 * **Depends on:** RFC 0001, RFC 0003
 
 ## Problem
@@ -83,7 +83,7 @@ flowchart LR
 
 ### 4. Reference implementation
 
-* `cxp_sdk.fingerprint` provides `canonical()`, `fingerprint()`, `verify_fingerprint()`
+* `cax_sdk.fingerprint` provides `canonical()`, `fingerprint()`, `verify_fingerprint()`
   and `measure()`, using the `rfc8785` package. The Python and Go models gain `Budget`,
   `BudgetUsage` and `Fingerprint`.
 * The reference provider fits the budget greedily in ranked order (focus entities first,

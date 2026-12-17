@@ -5,17 +5,17 @@
     "capabilities": {
       "extensions": [
         {
-          "uri": "https://specs.odpi.org/cxp/v0.2/a2a-extension",
-          "description": "Context Exchange Protocol provider. params is the CXP capability document.",
+          "uri": "https://specs.odpi.org/cax/v0.2/a2a-extension",
+          "description": "Context Advisory Exchange provider. params is the CAX capability document.",
           "required": false,
           "params": {
             "specVersion": "0.2.0",
-            "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+            "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
             "provider": {
               "id": "enterprise-context-agent",
               "name": "Enterprise context agent"
             },
-            "endpoint": "https://context.corp.internal/v1/cxp",
+            "endpoint": "https://context.corp.internal/v1/cax",
             "authority": {
               "idPrefixes": [
                 "urn:corp:"
@@ -52,7 +52,7 @@
             "temporalCompleteness": "bi_temporal",
             "sourceTier": "Tier3_Aggregator",
             "maxHopsLimit": 8,
-            "mimeType": "application/vnd.cxp.subgraph+json"
+            "mimeType": "application/vnd.cax.subgraph+json"
           }
         }
       ]
@@ -64,7 +64,7 @@
           "clientCredentials": {
             "tokenUrl": "https://auth.example.com/oauth2/token",
             "scopes": {
-              "cxp.read": "Read context sub-graphs"
+              "cax.read": "Read context sub-graphs"
             }
           }
         }
@@ -73,7 +73,7 @@
     "security": [
       {
         "oauth2": [
-          "cxp.read"
+          "cax.read"
         ]
       }
     ]

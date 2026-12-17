@@ -1,12 +1,12 @@
 {
   "specVersion": "0.2.0",
-  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
   "provider": {
     "id": "lineage",
     "name": "Wolfpack Data Platform (lineage & policy)",
     "description": "Datasets, pipeline jobs and the usage policies that guard them. Holds current state only: it cannot answer as of a past date."
   },
-  "endpoint": "cxp://lineage.wolfpack.example",
+  "endpoint": "cax://lineage.wolfpack.example",
   "authority": {
     "idPrefixes": [
       "urn:wolfpack:lin:"
@@ -39,10 +39,10 @@
   ],
   "temporalCompleteness": "current_only",
   "maxHopsLimit": 8,
-  "mimeType": "application/vnd.cxp.subgraph+json",
+  "mimeType": "application/vnd.cax.subgraph+json",
   "vocabularyExtensions": [
     {
-      "uri": "cxp://vocabulary",
+      "uri": "cax://vocabulary",
       "description": "This provider's own dictionary: its entity types and where its glossary is."
     }
   ],

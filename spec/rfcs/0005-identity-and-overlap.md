@@ -1,6 +1,6 @@
 # RFC 0005: Identity correlation, deduplication and overlaps
 
-* **Status:** Proposed (CXP 0.2.x; additive)
+* **Status:** Proposed (CAX 0.2.x; additive)
 * **Depends on:** RFC 0001, RFC 0003, RFC 0004
 
 ## Problem
@@ -22,14 +22,14 @@ Without help from the protocol, a consumer that assembles context from several p
    audited or replayed against its sources.
 
 Identity resolution, deduplication and survivorship are mature practices in master data
-management and metadata hubs. CXP should carry their *outcome* in a standard shape. It
+management and metadata hubs. CAX should carry their *outcome* in a standard shape. It
 should not specify how matching is done.
 
 ## Proposal
 
 ```mermaid
 flowchart LR
-    A[Agent] -->|"cxp_get_context_subgraph<br/>(caller's identity)"| H[Aggregator]
+    A[Agent] -->|"cax_get_context_subgraph<br/>(caller's identity)"| H[Aggregator]
     H -->|same caller| S[Provider A<br/>system of record]
     H -->|same caller| B[Provider B<br/>holds a copy]
     M[(Identity map<br/>steward / matcher / MDM)] -.->|correlations| H
@@ -43,7 +43,7 @@ flowchart LR
 
 ```json
 "alternateIds": [
-  { "system": "cxp://bi.wolfpack.example", "id": "urn:wolfpack:bi:metric:net_rev", "name": "Net Rev" }
+  { "system": "cax://bi.wolfpack.example", "id": "urn:wolfpack:bi:metric:net_rev", "name": "Net Rev" }
 ]
 ```
 
@@ -86,9 +86,9 @@ When correlated items disagree on an attribute, the envelope reports it in a top
   "entityId": "urn:wolfpack:sem:metric:net_revenue",
   "attribute": "/facets/ossie.metric.v1/expression/sql",
   "candidates": [
-    { "from": "urn:wolfpack:sem:metric:net_revenue", "provider": "cxp://semantic.wolfpack.example",
+    { "from": "urn:wolfpack:sem:metric:net_revenue", "provider": "cax://semantic.wolfpack.example",
       "value": "SUM(gross_sales) - SUM(returns) - SUM(discounts)" },
-    { "from": "urn:wolfpack:bi:metric:net_rev", "provider": "cxp://bi.wolfpack.example",
+    { "from": "urn:wolfpack:bi:metric:net_rev", "provider": "cax://bi.wolfpack.example",
       "value": "SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)" }
   ],
   "resolution": {
@@ -114,7 +114,7 @@ A derived or aggregated envelope lists the envelopes it was built from:
 
 ```json
 "sources": [
-  { "provider": "cxp://semantic.wolfpack.example", "envelopeId": "urn:uuid:…",
+  { "provider": "cax://semantic.wolfpack.example", "envelopeId": "urn:uuid:…",
     "fingerprint": "502887…", "compiledFor": "user:ana" }
 ]
 ```
@@ -142,7 +142,7 @@ optional addition, `aggregates`, listing the providers it assembles answers from
 
 ```json
 "authority":  { "idPrefixes": ["urn:wolfpack:sem:", "urn:wolfpack:lin:", "urn:wolfpack:bi:"] },
-"aggregates": [ { "endpoint": "cxp://semantic.wolfpack.example", "name": "Wolfpack Metrics & Glossary" } ],
+"aggregates": [ { "endpoint": "cax://semantic.wolfpack.example", "name": "Wolfpack Metrics & Glossary" } ],
 "sourceTier": "Tier3_Aggregator"
 ```
 
@@ -152,7 +152,7 @@ optional addition, `aggregates`, listing the providers it assembles answers from
   merged view, the source for its own.
 * An aggregator promises no more than its sources do: its `temporalCompleteness` is the
   weakest of theirs, and it lists only the request hints every source honours.
-* It needs no `cxp_continue_subgraph`. The continuation markers it returns point at the
+* It needs no `cax_continue_subgraph`. The continuation markers it returns point at the
   providers that own the next items.
 
 ### 7. Conformance
@@ -173,7 +173,7 @@ Fixtures: `valid/ct17_identity_and_overlap.json`, and
 
 ### 8. Reference implementation
 
-* `cxp_reference.aggregator.Aggregator` reads an identity map and survivorship rules
+* `cax_reference.aggregator.Aggregator` reads an identity map and survivorship rules
   (`demo/retail/aggregator.json`), asks each provider for its own view, and merges them:
   one survivor with `alternateIds`, the other item kept as a hop-1 entity linked by
   `sameAs`, overlaps resolved or reported, and sources cited.
@@ -181,8 +181,8 @@ Fixtures: `valid/ct17_identity_and_overlap.json`, and
   copy of Net Revenue that still uses the formula from before the Q3 restatement.
   Scene 6 asks the aggregator about `Net Rev` and gets the governed definition, with the stale
   formula shown as an overlap that lost, and the display name as an open conflict.
-* `cxp-reference-mcp aggregator` serves the aggregator over MCP, with its capability
-  document at `cxp://capabilities`.
+* `cax-reference-mcp aggregator` serves the aggregator over MCP, with its capability
+  document at `cax://capabilities`.
 * The Python and Go SDKs gain `AlternateId`, `Assertion`, `SourceEnvelope`,
   `Overlap`, `OverlapCandidate` and `OverlapResolution`.
 

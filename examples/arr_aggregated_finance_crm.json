@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:4b1f0c2e-7d3a-5e8f-9a10-2c6b8d4e7f31",
   "timestamp": "2026-12-06T10:16:02Z",
   "asOfTime": "2026-12-06T10:00:00Z",
@@ -11,7 +11,7 @@
       "FinanceAnalyst"
     ],
     "scopes": [
-      "cxp.read"
+      "cax.read"
     ],
     "authMethod": "oauth2.1"
   },
@@ -42,13 +42,13 @@
   },
   "sources": [
     {
-      "provider": "cxp://semantic.example.com",
+      "provider": "cax://semantic.example.com",
       "envelopeId": "urn:uuid:0e6a1d55-3c2b-5f9e-8d71-4a2c9b6e1f08",
       "fingerprint": "9f2b6c1d4e8a7f30b5c2d9e1a6f4b8c7d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8",
       "compiledFor": "user:analyst-417"
     },
     {
-      "provider": "cxp://crm.example.com",
+      "provider": "cax://crm.example.com",
       "envelopeId": "urn:uuid:7c3d2e1f-6a5b-5c4d-9e8f-1a2b3c4d5e6f",
       "fingerprint": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
       "compiledFor": "user:analyst-417"
@@ -56,59 +56,59 @@
   ],
   "overlaps": [
     {
-      "entityId": "urn:cxp:metric:fin:arr",
+      "entityId": "urn:cax:metric:fin:arr",
       "attribute": "/facets/ossie.metric.v1/expression/sql",
       "candidates": [
         {
-          "from": "urn:cxp:metric:fin:arr",
-          "provider": "cxp://semantic.example.com",
+          "from": "urn:cax:metric:fin:arr",
+          "provider": "cax://semantic.example.com",
           "value": "SUM(active_contracts.mrr) * 12"
         },
         {
-          "from": "urn:cxp:crm:metric:arr",
-          "provider": "cxp://crm.example.com",
+          "from": "urn:cax:crm:metric:arr",
+          "provider": "cax://crm.example.com",
           "value": "SUM(opportunity.annual_value) WHERE stage = 'Closed Won'"
         }
       ],
       "resolution": {
         "status": "resolved",
-        "survivorFrom": "urn:cxp:metric:fin:arr",
+        "survivorFrom": "urn:cax:metric:fin:arr",
         "rule": "Metric formulas come from the semantic layer, the system of record for reported metrics"
       }
     },
     {
-      "entityId": "urn:cxp:metric:fin:arr",
+      "entityId": "urn:cax:metric:fin:arr",
       "attribute": "/facets/odrl.policy.v2/classification",
       "candidates": [
         {
-          "from": "urn:cxp:metric:fin:arr",
-          "provider": "cxp://semantic.example.com",
+          "from": "urn:cax:metric:fin:arr",
+          "provider": "cax://semantic.example.com",
           "value": "Confidential"
         },
         {
-          "from": "urn:cxp:crm:metric:arr",
-          "provider": "cxp://crm.example.com",
+          "from": "urn:cax:crm:metric:arr",
+          "provider": "cax://crm.example.com",
           "value": "Internal"
         }
       ],
       "resolution": {
         "status": "resolved",
-        "survivorFrom": "urn:cxp:metric:fin:arr",
+        "survivorFrom": "urn:cax:metric:fin:arr",
         "rule": "The most restrictive classification wins"
       }
     },
     {
-      "entityId": "urn:cxp:metric:fin:arr",
+      "entityId": "urn:cax:metric:fin:arr",
       "attribute": "/facets/ossie.metric.v1/display_name",
       "candidates": [
         {
-          "from": "urn:cxp:metric:fin:arr",
-          "provider": "cxp://semantic.example.com",
+          "from": "urn:cax:metric:fin:arr",
+          "provider": "cax://semantic.example.com",
           "value": "Annual Recurring Revenue (ARR)"
         },
         {
-          "from": "urn:cxp:crm:metric:arr",
-          "provider": "cxp://crm.example.com",
+          "from": "urn:cax:crm:metric:arr",
+          "provider": "cax://crm.example.com",
           "value": "ARR (Bookings)"
         }
       ],
@@ -121,16 +121,16 @@
   "manifest": {
     "included": [
       {
-        "id": "urn:cxp:metric:fin:arr",
+        "id": "urn:cax:metric:fin:arr",
         "version": "4",
         "state": "confirmed_fact"
       },
       {
-        "id": "urn:cxp:crm:metric:arr",
+        "id": "urn:cax:crm:metric:arr",
         "state": "confirmed_fact"
       },
       {
-        "id": "urn:cxp:steward:usr:sarah_chen",
+        "id": "urn:cax:steward:usr:sarah_chen",
         "state": "confirmed_fact"
       }
     ],
@@ -138,7 +138,7 @@
   },
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:cxp:metric:fin:arr",
+      "id": "urn:cax:metric:fin:arr",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "name": "Annual Recurring Revenue (ARR)",
@@ -161,15 +161,15 @@
       },
       "alternateIds": [
         {
-          "system": "cxp://crm.example.com",
-          "id": "urn:cxp:crm:metric:arr",
+          "system": "cax://crm.example.com",
+          "id": "urn:cax:crm:metric:arr",
           "name": "ARR (Bookings)"
         }
       ]
     },
     "entities": [
       {
-        "id": "urn:cxp:crm:metric:arr",
+        "id": "urn:cax:crm:metric:arr",
         "type": "MetricTerm",
         "domain": "SemanticMetric",
         "name": "ARR (Bookings)",
@@ -189,7 +189,7 @@
         }
       },
       {
-        "id": "urn:cxp:steward:usr:sarah_chen",
+        "id": "urn:cax:steward:usr:sarah_chen",
         "type": "DataSteward",
         "domain": "AccountabilitySteward",
         "name": "Sarah Chen",
@@ -199,18 +199,18 @@
     ],
     "relationships": [
       {
-        "sourceId": "urn:cxp:metric:fin:arr",
-        "targetId": "urn:cxp:steward:usr:sarah_chen",
+        "sourceId": "urn:cax:metric:fin:arr",
+        "targetId": "urn:cax:steward:usr:sarah_chen",
         "predicate": "governedBy",
         "verificationState": "declaredDependency"
       },
       {
-        "sourceId": "urn:cxp:metric:fin:arr",
-        "targetId": "urn:cxp:crm:metric:arr",
+        "sourceId": "urn:cax:metric:fin:arr",
+        "targetId": "urn:cax:crm:metric:arr",
         "predicate": "sameAs",
         "verificationState": "declaredDependency",
         "assertion": {
-          "assertedBy": "urn:cxp:service:mdm-matcher",
+          "assertedBy": "urn:cax:service:mdm-matcher",
           "method": "matching_rule",
           "rule": "Metric match rule MR-7: same metric name and the same contract grain; confirmed by the Finance steward",
           "assertedAt": "2026-11-20T09:00:00Z"
@@ -227,6 +227,6 @@
       "manifest",
       "overlaps"
     ],
-    "value": "e78a23f30b1bbddb4188f32464e0bfe8c27db0a87866a354b7b4f731c63a211e"
+    "value": "cb5e8e0b43d317d938f0bf4992d798e6a75743aaec7ece599baeb33701332dd1"
   }
 }

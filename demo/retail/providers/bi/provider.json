@@ -2,7 +2,7 @@
   "id": "bi",
   "name": "Wolfpack Dashboards (BI)",
   "description": "The executive dashboards and the metrics they display, maintained by the Analytics team. Names metrics its own way and holds current state only.",
-  "endpoint": "cxp://bi.wolfpack.example",
+  "endpoint": "cax://bi.wolfpack.example",
   "idPrefix": "urn:wolfpack:bi:",
   "sourceCapabilities": {
     "sourceTier": "Tier2_Catalog",

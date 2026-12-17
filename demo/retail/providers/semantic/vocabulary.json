@@ -1,6 +1,6 @@
 {
-  "id": "https://wolfpack.example/cxp/vocabulary/metrics",
-  "extends": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "id": "https://wolfpack.example/cax/vocabulary/metrics",
+  "extends": "https://specs.odpi.org/cax/v0.2/vocabulary",
   "provider": "semantic",
   "entityTypes": {
     "MetricTerm": {

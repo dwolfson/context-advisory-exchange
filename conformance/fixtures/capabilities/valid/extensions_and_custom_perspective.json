@@ -1,12 +1,12 @@
 {
   "specVersion": "0.2.0",
-  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
   "provider": {
     "id": "clinical-context",
     "name": "Example clinical context service",
     "description": "Shows extensions: a provider-defined perspective, an x_ scope key and an x_ profile."
   },
-  "endpoint": "https://context.example.org/cxp",
+  "endpoint": "https://context.example.org/cax",
   "authority": {
     "idPrefixes": [
       "urn:example:clinical:"
@@ -43,5 +43,5 @@
   "temporalCompleteness": "bi_temporal",
   "sourceTier": "Tier3_Aggregator",
   "maxHopsLimit": 5,
-  "mimeType": "application/vnd.cxp.subgraph+json"
+  "mimeType": "application/vnd.cax.subgraph+json"
 }

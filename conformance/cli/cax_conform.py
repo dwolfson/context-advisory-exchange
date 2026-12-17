@@ -177,8 +177,8 @@ REGISTERED_PROFILES: set = set()
 
 
 def load_vocabulary(repo_root: Path) -> None:
-    """CT-14: the names a capability document or envelope may use (spec/cxp-v0.2-vocabulary.json)."""
-    VOCABULARY.update(json.loads((repo_root / "spec" / "cxp-v0.2-vocabulary.json").read_text()))
+    """CT-14: the names a capability document or envelope may use (spec/cax-v0.2-vocabulary.json)."""
+    VOCABULARY.update(json.loads((repo_root / "spec" / "cax-v0.2-vocabulary.json").read_text()))
     registry = json.loads((repo_root / "profiles" / "registry.json").read_text())
     REGISTERED_PROFILES.update(entry["key"] for entry in registry["profiles"])
 
@@ -192,7 +192,7 @@ def check_hint_names(names, where: str) -> list[str]:
     if not VOCABULARY:
         return []
     known = VOCABULARY["requestHints"]
-    return [f"CT-14: {where} uses request hint '{n}', which is not in the CXP vocabulary and is not an x_ extension"
+    return [f"CT-14: {where} uses request hint '{n}', which is not in the CAX vocabulary and is not an x_ extension"
             for n in names if n not in known and not _is_extension(n)]
 
 
@@ -201,7 +201,7 @@ def check_predicates(envelope: dict) -> list[str]:
     if not VOCABULARY:
         return []
     known = VOCABULARY.get("predicates", {})
-    return [f"CT-14: relationship predicate '{r.get('predicate')}' is not in the CXP vocabulary and is not an x_ extension"
+    return [f"CT-14: relationship predicate '{r.get('predicate')}' is not in the CAX vocabulary and is not an x_ extension"
             for r in envelope.get("subGraph", {}).get("relationships", [])
             if r.get("predicate") not in known and not str(r.get("predicate", "")).startswith("x_")]
 
@@ -251,7 +251,7 @@ def check_identity(envelope: dict) -> list[str]:
         if not a or not a.get("assertedBy") or not a.get("method"):
             errors.append(f"CT-17: sameAs {rel.get('sourceId')} -> {rel.get('targetId')} does not say who asserted it and how")
         elif methods and a["method"] not in methods and not _is_extension(a["method"]):
-            errors.append(f"CT-17: sameAs assertion method '{a['method']}' is not in the CXP vocabulary and is not an x_ extension")
+            errors.append(f"CT-17: sameAs assertion method '{a['method']}' is not in the CAX vocabulary and is not an x_ extension")
     for ov in envelope.get("overlaps", []):
         where = f"overlap on {ov.get('entityId')}{ov.get('attribute')}"
         node = nodes.get(ov.get("entityId"))
@@ -288,8 +288,8 @@ def check_identity(envelope: dict) -> list[str]:
 
 def check_invariants(envelope: dict) -> list[str]:
     errors = []
-    if envelope.get("cxpVersion") != SPEC_VERSION:
-        errors.append(f"CT-02: Invalid cxpVersion '{envelope.get('cxpVersion')}', expected '{SPEC_VERSION}'")
+    if envelope.get("caxVersion") != SPEC_VERSION:
+        errors.append(f"CT-02: Invalid caxVersion '{envelope.get('caxVersion')}', expected '{SPEC_VERSION}'")
 
     sub = envelope.get("subGraph", {})
     constraints = envelope.get("constraints", {})
@@ -369,20 +369,20 @@ def validate_file(filepath: Path, schema: dict, expect_valid: bool = True) -> bo
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CXP v0.2 Conformance Test Runner")
+    parser = argparse.ArgumentParser(description="CAX v0.2 Conformance Test Runner")
     parser.add_argument("--level", choices=["1", "2"], default="2", help="Target conformance level (1 or 2)")
-    parser.add_argument("--file", type=Path, help="Validate a single custom CXP envelope JSON file")
+    parser.add_argument("--file", type=Path, help="Validate a single custom CAX envelope JSON file")
     parser.add_argument("--capabilities", type=Path, help="Validate a single capability document JSON file")
     parser.add_argument("--vendor-registry", type=Path, action="append", default=[],
                         help="Extra vendor extension registry (same shape as vendorExtensions in profiles/registry.json); repeatable")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[2]
-    schema_path = repo_root / "spec" / "cxp-v0.2-envelope.schema.json"
+    schema_path = repo_root / "spec" / "cax-v0.2-envelope.schema.json"
     schema = json.loads(schema_path.read_text())
     PROFILE_VALIDATORS.update(load_profile_validators(repo_root))
     load_vocabulary(repo_root)
-    caps_schema = json.loads((repo_root / "spec" / "cxp-v0.2-capabilities.schema.json").read_text())
+    caps_schema = json.loads((repo_root / "spec" / "cax-v0.2-capabilities.schema.json").read_text())
     EXTENSION_POINTS.update(load_extension_points(repo_root))
     VENDOR_VALIDATORS.update(load_vendor_validators(repo_root, args.vendor_registry))
 
@@ -400,7 +400,7 @@ def main():
     invalid_dir = repo_root / "conformance" / "fixtures" / "invalid"
 
     all_passed = True
-    print(f"=== Running CXP v0.2 Conformance Suite (Level {args.level}) ===")
+    print(f"=== Running CAX v0.2 Conformance Suite (Level {args.level}) ===")
     for f in sorted(valid_dir.glob("*.json")):
         if args.level == "1" and f.name.startswith("ct09_"):
             print(f"[SKIP] {f.name} (Level 2 temporal test)")

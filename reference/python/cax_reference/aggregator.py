@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """A reference aggregator: identity correlation, deduplication and survivorship (RFC 0005).
 
 An aggregator is a consumer that serves what it assembles as a provider. It
@@ -14,7 +14,7 @@ An aggregator is a consumer that serves what it assembles as a provider. It
   survivorship rule or reports an unresolved conflict (overlaps);
 * cites the envelopes it was built from (sources), by envelopeId and fingerprint.
 
-CXP carries the outcome of matching. The matching itself stays outside the protocol."""
+CAX carries the outcome of matching. The matching itself stays outside the protocol."""
 from __future__ import annotations
 
 import copy
@@ -23,7 +23,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from cxp_sdk.fingerprint import fingerprint
+from cax_sdk.fingerprint import fingerprint
 
 from .consumer import Directory
 from .policy import Caller
@@ -84,7 +84,7 @@ class Aggregator:
 
     # ------------------------------------------------------------------ discovery
     def capability_document(self) -> Dict[str, Any]:
-        """What this aggregator publishes at cxp://capabilities (RFC 0003, RFC 0005).
+        """What this aggregator publishes at cax://capabilities (RFC 0003, RFC 0005).
 
         It answers for every id its sources own, so authority.idPrefixes is their union;
         aggregates lists the sources, which stay authoritative. Its history is only as good
@@ -94,7 +94,7 @@ class Aggregator:
         weakest = ["current_only", "as_of_content_only", "bi_temporal"]
         doc: Dict[str, Any] = {
             "specVersion": "0.2.0",
-            "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+            "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
             "provider": {"id": self.config["id"], "name": self.name, "description": self.config["description"]},
             "endpoint": self.endpoint,
             "authority": {"idPrefixes": [px for d in docs for px in d["authority"]["idPrefixes"]]},
@@ -107,7 +107,7 @@ class Aggregator:
             "sourceTier": "Tier3_Aggregator",
             "fingerprints": True,
             "maxHopsLimit": 8,
-            "mimeType": "application/vnd.cxp.subgraph+json",
+            "mimeType": "application/vnd.cax.subgraph+json",
         }
         if "disclosureMode" in doc["supportedRequestHints"]:
             doc["supportedDisclosureModes"] = ["verbose", "count_only", "opaque_filtered"]

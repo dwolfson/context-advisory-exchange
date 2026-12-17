@@ -1,12 +1,12 @@
 # Domain profiles (`/profiles`)
 
-CXP does not define its own metric, contract, lineage or policy formats. Each entity's
+CAX does not define its own metric, contract, lineage or policy formats. Each entity's
 `facets` map carries objects from existing open standards, under a key that says which
 standard and which version. `registry.json` binds every key to its upstream schema.
 
 ```mermaid
 flowchart LR
-    E["Entity in a CXP sub-graph"] --> F["facets"]
+    E["Entity in a CAX sub-graph"] --> F["facets"]
     F --> O["ossie.metric.v1<br/>= one Apache Ossie Metric"]
     F --> C["odcs.contract.v3 / odcs.property.v3<br/>= ODCS data contract / column"]
     F --> L["openlineage.job.v2 / openlineage.run.v2<br/>= OpenLineage Job / latest RunEvent"]

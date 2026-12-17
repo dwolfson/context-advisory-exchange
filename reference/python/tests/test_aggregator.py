@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """RFC 0005: identity correlation, deduplication and survivorship through the reference aggregator."""
 from pathlib import Path
 
 import pytest
 
-from cxp_reference import NotFound, SubGraphRequest
-from cxp_reference.aggregator import Aggregator
-from cxp_reference.consumer import Directory
-from cxp_reference.mcp_server import capability_document
+from cax_reference import NotFound, SubGraphRequest
+from cax_reference.aggregator import Aggregator
+from cax_reference.consumer import Directory
+from cax_reference.mcp_server import capability_document
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -34,7 +34,7 @@ def test_either_id_returns_the_governed_survivor(agg, who, conformant, anchor):
     env = conformant(agg.get_subgraph(SubGraphRequest(anchor), who("user:ana")))
     root = env["subGraph"]["rootAnchor"]
     assert root["id"] == GOVERNED
-    assert root["alternateIds"] == [{"system": "cxp://bi.wolfpack.example", "id": DASHBOARD, "name": "Net Rev"}]
+    assert root["alternateIds"] == [{"system": "cax://bi.wolfpack.example", "id": DASHBOARD, "name": "Net Rev"}]
     same = [r for r in env["subGraph"]["relationships"] if r["predicate"] == "sameAs"]
     assert len(same) == 1 and same[0]["targetId"] == DASHBOARD
     assert same[0]["assertion"]["method"] == "steward_decision"
@@ -61,8 +61,8 @@ def test_unresolved_conflict_is_reported_not_guessed(agg, who, conformant):
 def test_sources_cite_each_provider_envelope(agg, providers, who, conformant):
     env = conformant(agg.get_subgraph(SubGraphRequest(GOVERNED), who("user:ana")))
     direct = providers["bi"].get_subgraph(SubGraphRequest(DASHBOARD), who("user:ana"))
-    assert {s["provider"] for s in env["sources"]} == {"cxp://semantic.wolfpack.example", "cxp://bi.wolfpack.example"}
-    bi = next(s for s in env["sources"] if s["provider"] == "cxp://bi.wolfpack.example")
+    assert {s["provider"] for s in env["sources"]} == {"cax://semantic.wolfpack.example", "cax://bi.wolfpack.example"}
+    bi = next(s for s in env["sources"] if s["provider"] == "cax://bi.wolfpack.example")
     assert bi["fingerprint"] == direct["fingerprint"]["value"]
     assert env["sourceCapabilities"]["sourceTier"] == "Tier3_Aggregator"
     assert "overlaps" in env["fingerprint"]["covers"]
@@ -89,15 +89,15 @@ def test_uncorrelated_items_pass_through(agg, providers, who, conformant):
 def test_aggregator_capability_document_conforms(agg):
     import json
 
-    from cxp_conform import check_capability_document, load_vocabulary
+    from cax_conform import check_capability_document, load_vocabulary
 
     load_vocabulary(REPO)
-    schema = json.loads((REPO / "spec" / "cxp-v0.2-capabilities.schema.json").read_text())
+    schema = json.loads((REPO / "spec" / "cax-v0.2-capabilities.schema.json").read_text())
     doc = agg.capability_document()
     assert check_capability_document(doc, schema) == []
     assert doc["sourceTier"] == "Tier3_Aggregator"
     assert {a["endpoint"] for a in doc["aggregates"]} == {
-        "cxp://semantic.wolfpack.example", "cxp://lineage.wolfpack.example", "cxp://bi.wolfpack.example"}
+        "cax://semantic.wolfpack.example", "cax://lineage.wolfpack.example", "cax://bi.wolfpack.example"}
     assert doc["temporalCompleteness"] == "current_only"  # no better than its weakest source
 
 
@@ -108,21 +108,21 @@ def test_aggregator_over_mcp(agg, monkeypatch, conformant):
     pytest.importorskip("mcp.server.mcpserver")
     from mcp.client.client import Client
 
-    from cxp_reference.demo import load_callers
-    from cxp_reference.mcp_server import build_aggregator_server
+    from cax_reference.demo import load_callers
+    from cax_reference.mcp_server import build_aggregator_server
 
-    monkeypatch.setenv("CXP_PRINCIPAL", "user:ana")
+    monkeypatch.setenv("CAX_PRINCIPAL", "user:ana")
     server = build_aggregator_server(agg, load_callers())
 
     async def go():
         async with Client(server) as c:
             names = {t.name for t in (await c.list_tools()).tools}
-            caps = json.loads((await c.read_resource("cxp://capabilities")).contents[0].text)
-            res = await c.call_tool("cxp_get_context_subgraph", {"anchorId": DASHBOARD})
+            caps = json.loads((await c.read_resource("cax://capabilities")).contents[0].text)
+            res = await c.call_tool("cax_get_context_subgraph", {"anchorId": DASHBOARD})
             return names, caps, res
 
     names, caps, res = asyncio.run(go())
-    assert names == {"cxp_get_context_subgraph"}
+    assert names == {"cax_get_context_subgraph"}
     assert caps["provider"]["id"] == "aggregator"
     assert not res.is_error
     env = conformant(res.structured_content.get("result", res.structured_content))

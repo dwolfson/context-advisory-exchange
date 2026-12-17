@@ -1,3 +1,3 @@
-module github.com/odpi/context-exchange-protocol/sdk/go
+module github.com/odpi/context-advisory-exchange/sdk/go
 
 go 1.22

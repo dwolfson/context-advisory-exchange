@@ -1,11 +1,11 @@
 # RFC 0002: Profiles bind facets to upstream schemas
 
-* **Status:** Proposed (CXP 0.2.x; additive)
+* **Status:** Proposed (CAX 0.2.x; additive)
 * **Depends on:** RFC 0001
 
 ## Problem
 
-CXP's promise is that it reuses existing standards instead of inventing its own: metrics
+CAX's promise is that it reuses existing standards instead of inventing its own: metrics
 in Apache Ossie, contracts in ODCS, lineage in OpenLineage, policy in ODRL. In 0.2.0 that
 promise was only a naming convention. A facet called `ossie.metric.v1` could hold any JSON,
 and the fixtures and demo used invented fields (`formula`, `grain`, `dimensions`) that are
@@ -45,7 +45,7 @@ not Ossie. Nothing checked them.
 ## Vendor extensions
 
 Standards leave room for vendor data (Ossie: `nonportable_extensions`, each entry a
-`vendor_name` and a free-form `data` object). A metadata platform acting as a CXP provider
+`vendor_name` and a free-form `data` object). A metadata platform acting as a CAX provider
 will want to put its own identifiers, glossary links and classifications there, and
 consumers that know the vendor will want to trust the shape.
 
@@ -53,19 +53,19 @@ consumers that know the vendor will want to trust the shape.
    (`{"array": "nonportable_extensions", "vendorKey": "vendor_name", "dataKey": "data"}`).
 2. A vendor registers a schema for its `data` under `vendorExtensions`, in
    `profiles/registry.json` or in a registry file of its own (`--vendor-registry`). The
-   schema lives with the vendor, not in this repository, so CXP stays neutral.
+   schema lives with the vendor, not in this repository, so CAX stays neutral.
 3. **CT-13** validates registered vendors' data. Unregistered vendors' data is carried and
    not checked, as the standard intends.
 4. Generic data (a steward, a link to a glossary term) belongs upstream in the standard,
-   or in a CXP relationship (see RFC 0003's `hasMeaning`), not in vendor data.
+   or in a CAX relationship (see RFC 0003's `hasMeaning`), not in vendor data.
 
 The demo registers `WOLFPACK` (`demo/retail/vendor-extensions.json`) and a test shows
 that a bad `grain` is rejected while another vendor's data passes through.
 
 ## Why keep the key `ossie.metric.v1`
 
-The `v1` is the version of the CXP profile, not of Ossie. The registry records which Ossie
-version profile v1 carries. If Ossie makes a breaking change, CXP publishes
+The `v1` is the version of the CAX profile, not of Ossie. The registry records which Ossie
+version profile v1 carries. If Ossie makes a breaking change, CAX publishes
 `ossie.metric.v2` bound to the new schema, and providers can send both during a migration.
 
 ## Not in this RFC

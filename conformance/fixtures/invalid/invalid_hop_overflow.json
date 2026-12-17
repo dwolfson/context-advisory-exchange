@@ -1,19 +1,19 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:99999999-1111-4111-8111-999999999901",
   "timestamp": "2026-12-08T14:00:00Z",
   "asOfTime": "2026-12-08T14:00:00Z",
   "perspective": "TechnicalBuilder",
   "subGraph": {
     "rootAnchor": {
-      "id": "urn:cxp:metric:fin:arr",
+      "id": "urn:cax:metric:fin:arr",
       "type": "MetricTerm",
       "domain": "SemanticMetric",
       "facets": {}
     },
     "entities": [
       {
-        "id": "urn:cxp:asset:deep_node",
+        "id": "urn:cax:asset:deep_node",
         "type": "Table",
         "domain": "TechnicalAsset",
         "hopDistance": 12,

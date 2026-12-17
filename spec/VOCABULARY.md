@@ -1,8 +1,8 @@
-<!-- Generated from cxp-v0.2-vocabulary.json by spec/tools/render_vocabulary.py. Do not edit by hand. -->
+<!-- Generated from cax-v0.2-vocabulary.json by spec/tools/render_vocabulary.py. Do not edit by hand. -->
 
-# CXP 0.2.0 vocabulary
+# CAX 0.2.0 vocabulary
 
-Every name that a capability document or an envelope may use, and what it means. A consumer reads a provider's capability document through this dictionary. Vocabulary id: `https://specs.odpi.org/cxp/v0.2/vocabulary`.
+Every name that a capability document or an envelope may use, and what it means. A consumer reads a provider's capability document through this dictionary. Vocabulary id: `https://specs.odpi.org/cax/v0.2/vocabulary`.
 
 **Extensions.** A name that is not defined here MUST start with x_ (for a scope key: scope.x_). A provider SHOULD define its x_ names, and its entity types, in a vocabulary extension that its capability document links to (vocabularyExtensions). Consumers MUST NOT assume anything about an x_ name they cannot look up.
 
@@ -85,7 +85,7 @@ Values of `predicate` on relationships. Read each as *source predicate target*. 
 
 ## Entity types
 
-CXP does not fix entity types (Table, Metric, GlossaryTerm...). A provider SHOULD describe the types it returns in its vocabulary extension.
+CAX does not fix entity types (Table, Metric, GlossaryTerm...). A provider SHOULD describe the types it returns in its vocabulary extension.
 
 ## Temporal completeness
 
@@ -150,7 +150,7 @@ Values of `overlaps[].resolution.status`: what happened when correlated entities
 
 ## Provider vocabulary extensions
 
-A provider links its own dictionaries from `vocabularyExtensions` in its capability document. Each one matches [cxp-v0.2-vocabulary-extension.schema.json](cxp-v0.2-vocabulary-extension.schema.json) and defines the provider's `x_` hints and predicates, its perspectives and entity types, and where its business glossary is.
+A provider links its own dictionaries from `vocabularyExtensions` in its capability document. Each one matches [cax-v0.2-vocabulary-extension.schema.json](cax-v0.2-vocabulary-extension.schema.json) and defines the provider's `x_` hints and predicates, its perspectives and entity types, and where its business glossary is.
 
 ## Profiles
 
