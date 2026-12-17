@@ -1,9 +1,9 @@
-# Workspace root for the Python parts of CXP. It is not a package itself.
+# Workspace root for the Python parts of CAX. It is not a package itself.
 #   uv sync                                   # create .venv with the SDK, reference provider and dev tools
 #   uv run pytest                             # all Python tests
 #   uv run python demo/retail/run_demo.py     # the six demo scenes
-#   uv run python conformance/cli/cxp_conform.py   # the conformance suite
-#   CXP_PRINCIPAL=user:ana uv run cxp-reference-mcp semantic   # an MCP server over stdio
+#   uv run python conformance/cli/cax_conform.py   # the conformance suite
+#   CAX_PRINCIPAL=user:ana uv run cax-reference-mcp semantic   # an MCP server over stdio
 
 [tool.uv.workspace]
 members = ["sdk/python", "reference/python"]
@@ -13,8 +13,8 @@ package = false
 
 [dependency-groups]
 dev = [
-    "cxp-sdk",
-    "cxp-reference[mcp]",
+    "cax-sdk",
+    "cax-reference[mcp]",
     "pytest>=8",
     "jsonschema>=4.18",
     "rich>=13",
@@ -30,8 +30,8 @@ notebook = [
 ]
 
 [tool.uv.sources]
-cxp-sdk = { workspace = true }
-cxp-reference = { workspace = true }
+cax-sdk = { workspace = true }
+cax-reference = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["sdk/python/tests", "reference/python/tests"]

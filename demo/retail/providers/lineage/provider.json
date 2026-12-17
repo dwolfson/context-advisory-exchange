@@ -2,7 +2,7 @@
   "id": "lineage",
   "name": "Wolfpack Data Platform (lineage & policy)",
   "description": "Datasets, pipeline jobs and the usage policies that guard them. Holds current state only: it cannot answer as of a past date.",
-  "endpoint": "cxp://lineage.wolfpack.example",
+  "endpoint": "cax://lineage.wolfpack.example",
   "idPrefix": "urn:wolfpack:lin:",
   "sourceCapabilities": {
     "sourceTier": "Tier2_Catalog",

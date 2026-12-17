@@ -1,11 +1,11 @@
-# CXP Python SDK (`sdk/python`)
+# CAX Python SDK (`sdk/python`)
 
-Zero-dependency Pydantic v2 models, envelope validators, and perspective-based redaction helpers for CXP v0.2.0.
+Zero-dependency Pydantic v2 models, envelope validators, and perspective-based redaction helpers for CAX v0.2.0.
 
 ## Installation
 From the repository root, with [uv](https://docs.astral.sh/uv/):
 ```bash
-uv sync                          # installs cxp-sdk (editable) and the dev tools into .venv
+uv sync                          # installs cax-sdk (editable) and the dev tools into .venv
 ```
 Or with pip: `pip install -e sdk/python`.
 
@@ -17,10 +17,10 @@ uv run pytest sdk/python/tests   # every valid conformance fixture must parse an
 ## Usage
 ```python
 import json
-from cxp_sdk import CxpEnvelope, apply_perspective_filter
+from cax_sdk import CaxEnvelope, apply_perspective_filter
 
 with open("../../examples/metric_trust_arr_audit.json") as f:
-    env = CxpEnvelope.model_validate(json.load(f))
+    env = CaxEnvelope.model_validate(json.load(f))
 
 safe_env = apply_perspective_filter(env)
 print(safe_env.subGraph.rootAnchor.name)

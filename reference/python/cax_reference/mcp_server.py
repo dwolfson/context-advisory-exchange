@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """Serve a reference provider over MCP (Python MCP SDK 2.x).
 
 Identity: over streamable HTTP with MCP authorization, the caller is the subject of
 the verified OAuth 2.1 access token. Over stdio there is no token; following the MCP
 guidance for stdio servers, identity comes from the environment of the process that
-launched the server (CXP_PRINCIPAL, and optionally CXP_ACTOR). Tool arguments never
+launched the server (CAX_PRINCIPAL, and optionally CAX_ACTOR). Tool arguments never
 carry identity or credentials.
 
 Run the Wolfpack demo providers:
 
-    python -m cxp_reference.mcp_server semantic      # stdio
-    python -m cxp_reference.mcp_server lineage
-    python -m cxp_reference.mcp_server bi
-    python -m cxp_reference.mcp_server aggregator   # merges the others (RFC 0005)
+    python -m cax_reference.mcp_server semantic      # stdio
+    python -m cax_reference.mcp_server lineage
+    python -m cax_reference.mcp_server bi
+    python -m cax_reference.mcp_server aggregator   # merges the others (RFC 0005)
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from mcp.server.mcpserver import MCPServer
 from .policy import Caller
 from .provider import NotFound, Provider, SubGraphRequest, WrongProvider
 
-MIME = "application/vnd.cxp.subgraph+json"
+MIME = "application/vnd.cax.subgraph+json"
 
 
 def caller_from_transport(directory: Dict[str, Caller]) -> Caller:
@@ -51,15 +51,15 @@ def caller_from_transport(directory: Dict[str, Caller]) -> Caller:
             auth_method="oauth2.1",
             default_perspective=(known.default_perspective if known else None),
         )
-    principal = os.environ.get("CXP_PRINCIPAL")
+    principal = os.environ.get("CAX_PRINCIPAL")
     if not principal or principal not in directory:
-        raise PermissionError("No authenticated caller: set CXP_PRINCIPAL for stdio, or use MCP authorization over HTTP.")
+        raise PermissionError("No authenticated caller: set CAX_PRINCIPAL for stdio, or use MCP authorization over HTTP.")
     base = directory[principal]
     return Caller(
         principal=base.principal,
         roles=list(base.roles),
         location=base.location,
-        actor=os.environ.get("CXP_ACTOR"),
+        actor=os.environ.get("CAX_ACTOR"),
         auth_method="stdio-env",
         default_perspective=base.default_perspective,
     )
@@ -69,23 +69,23 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
                  identify: Optional[Callable[[], Caller]] = None) -> MCPServer:
     identify = identify or (lambda: caller_from_transport(directory))
     server = MCPServer(
-        name=f"cxp-{provider.store.provider['id']}",
+        name=f"cax-{provider.store.provider['id']}",
         description=provider.store.provider.get("description"),
-        instructions="Context Exchange Protocol provider. Read cxp://capabilities first to see which perspectives and request hints this provider honours.",
+        instructions="Context Advisory Exchange provider. Read cax://capabilities first to see which perspectives and request hints this provider honours.",
     )
 
-    @server.resource("cxp://capabilities", name="CXP capability document", mime_type="application/json")
+    @server.resource("cax://capabilities", name="CAX capability document", mime_type="application/json")
     def capabilities() -> str:
         """What this provider serves and which request hints it honours."""
         return json.dumps(capability_document(provider), indent=2)
 
     if vocabulary_extension(provider) is not None:
-        @server.resource(VOCABULARY_EXTENSION_URI, name="CXP vocabulary extension", mime_type="application/json")
+        @server.resource(VOCABULARY_EXTENSION_URI, name="CAX vocabulary extension", mime_type="application/json")
         def vocabulary() -> str:
             """This provider's own dictionary: entity types, x_ names and its glossary."""
             return json.dumps(vocabulary_extension(provider), indent=2)
 
-    @server.tool(name="cxp_get_context_subgraph")
+    @server.tool(name="cax_get_context_subgraph")
     def get_context_subgraph(
         anchorId: str,
         perspective: Optional[str] = None,
@@ -98,7 +98,7 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
         budget: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Retrieve a bounded, perspective-filtered context sub-graph around an anchor entity,
-        optionally shaped by a question and a scope. Returns a CXP 0.2 envelope."""
+        optionally shaped by a question and a scope. Returns a CAX 0.2 envelope."""
         req = SubGraphRequest(anchorId, perspective, maxHops, asOfTime, question, scope, budgetCeilingTokens,
                               disclosureMode, budget)
         try:
@@ -106,7 +106,7 @@ def build_server(provider: Provider, directory: Dict[str, Caller],
         except NotFound:
             raise ValueError(f"No entity {anchorId} is visible to you at this provider.") from None
 
-    @server.tool(name="cxp_continue_subgraph")
+    @server.tool(name="cax_continue_subgraph")
     def continue_subgraph(resolutionUri: str, additionalHops: int = 2, perspective: Optional[str] = None) -> Dict[str, Any]:
         """Expand a truncated branch by resolving a continuation marker's resolutionUri."""
         try:
@@ -123,22 +123,22 @@ def build_aggregator_server(aggregator, directory: Dict[str, Caller],
                             identify: Optional[Callable[[], Caller]] = None) -> MCPServer:
     """Serve an aggregator (RFC 0005) over MCP, like any other provider.
 
-    It has no cxp_continue_subgraph: the continuation markers it returns point at the
+    It has no cax_continue_subgraph: the continuation markers it returns point at the
     source providers that own the next items, and the consumer resolves them there."""
     identify = identify or (lambda: caller_from_transport(directory))
     server = MCPServer(
-        name=f"cxp-{aggregator.config['id']}",
+        name=f"cax-{aggregator.config['id']}",
         description=aggregator.config.get("description"),
-        instructions="Context Exchange Protocol aggregator. Read cxp://capabilities to see which providers it "
+        instructions="Context Advisory Exchange aggregator. Read cax://capabilities to see which providers it "
                      "aggregates. Answers merge items held under different ids and report overlaps.",
     )
 
-    @server.resource("cxp://capabilities", name="CXP capability document", mime_type="application/json")
+    @server.resource("cax://capabilities", name="CAX capability document", mime_type="application/json")
     def capabilities() -> str:
         """What this aggregator serves, and which providers it assembles answers from."""
         return json.dumps(aggregator.capability_document(), indent=2)
 
-    @server.tool(name="cxp_get_context_subgraph")
+    @server.tool(name="cax_get_context_subgraph")
     def get_context_subgraph(
         anchorId: str,
         perspective: Optional[str] = None,
@@ -156,11 +156,11 @@ def build_aggregator_server(aggregator, directory: Dict[str, Caller],
     return server
 
 
-VOCABULARY = "https://specs.odpi.org/cxp/v0.2/vocabulary"
+VOCABULARY = "https://specs.odpi.org/cax/v0.2/vocabulary"
 DISCLOSURE_MODES = ["verbose", "count_only", "opaque_filtered"]
 
 
-VOCABULARY_EXTENSION_URI = "cxp://vocabulary"
+VOCABULARY_EXTENSION_URI = "cax://vocabulary"
 
 
 def vocabulary_extension(provider: Provider) -> Optional[Dict[str, Any]]:
@@ -170,11 +170,11 @@ def vocabulary_extension(provider: Provider) -> Optional[Dict[str, Any]]:
 
 
 def capability_document(provider: Provider) -> Dict[str, Any]:
-    """The capability document this provider publishes (spec/cxp-v0.2-capabilities.schema.json).
+    """The capability document this provider publishes (spec/cax-v0.2-capabilities.schema.json).
 
     The provider is responsible for it. This server serves it as the MCP resource
-    cxp://capabilities; an A2A agent would carry the same object as the params of the
-    CXP extension in its Agent Card. Every name in it is defined in the CXP vocabulary."""
+    cax://capabilities; an A2A agent would carry the same object as the params of the
+    CAX extension in its Agent Card. Every name in it is defined in the CAX vocabulary."""
     p = provider.store.provider
     caps = p["sourceCapabilities"]
     doc: Dict[str, Any] = {

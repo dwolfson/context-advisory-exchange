@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
-"""Render spec/cxp-v0.2-vocabulary.json as spec/VOCABULARY.md.
+# Copyright Contributors to the Context Advisory Exchange project.
+"""Render spec/cax-v0.2-vocabulary.json as spec/VOCABULARY.md.
 
     uv run python spec/tools/render_vocabulary.py          # write the file
     uv run python spec/tools/render_vocabulary.py --check  # fail if it is out of date
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1]
-SOURCE = SPEC / "cxp-v0.2-vocabulary.json"
+SOURCE = SPEC / "cax-v0.2-vocabulary.json"
 TARGET = SPEC / "VOCABULARY.md"
 
 
@@ -30,9 +30,9 @@ def table(title: str, intro: str, terms: dict) -> list:
 
 def render(v: dict) -> str:
     out = [
-        "<!-- Generated from cxp-v0.2-vocabulary.json by spec/tools/render_vocabulary.py. Do not edit by hand. -->",
+        "<!-- Generated from cax-v0.2-vocabulary.json by spec/tools/render_vocabulary.py. Do not edit by hand. -->",
         "",
-        f"# CXP {v['specVersion']} vocabulary",
+        f"# CAX {v['specVersion']} vocabulary",
         "",
         "Every name that a capability document or an envelope may use, and what it means. "
         "A consumer reads a provider's capability document through this dictionary. "
@@ -67,7 +67,7 @@ def render(v: dict) -> str:
     out += table("Overlap statuses", "Values of `overlaps[].resolution.status`: what happened when correlated entities disagreed (RFC 0005).", v["overlapStatuses"])
     out += ["## Provider vocabulary extensions", "",
             "A provider links its own dictionaries from `vocabularyExtensions` in its capability document. "
-            "Each one matches [cxp-v0.2-vocabulary-extension.schema.json](cxp-v0.2-vocabulary-extension.schema.json) "
+            "Each one matches [cax-v0.2-vocabulary-extension.schema.json](cax-v0.2-vocabulary-extension.schema.json) "
             "and defines the provider's `x_` hints and predicates, its perspectives and entity types, and where its "
             "business glossary is.", ""]
     out += ["## Profiles", "", f"{v['profiles']['meaning']} The list is [profiles/registry.json](../profiles/registry.json).", ""]

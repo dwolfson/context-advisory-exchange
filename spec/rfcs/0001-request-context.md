@@ -1,12 +1,12 @@
 # RFC 0001: Request context — identity, question, scope, open perspectives, honest handling
 
-* **Status:** Proposed (targets CXP 0.2.0)
+* **Status:** Proposed (targets CAX 0.2.0)
 * **Supersedes:** `questionLens` (0.1.0)
 * **Discussion:** the pull request that adds this file
 
 ## Summary
 
-CXP 0.1 told a provider *what anchor* and *which of three roles*, and carried a free-text
+CAX 0.1 told a provider *what anchor* and *which of three roles*, and carried a free-text
 `questionLens`. That is not enough to compile context safely or usefully:
 
 1. The provider has no standard record of **who** the context was compiled for, so a
@@ -19,16 +19,16 @@ CXP 0.1 told a provider *what anchor* and *which of three roles*, and carried a 
    regulatory regime; a catalog can. 0.1 had no way to say "I ignored that".
 
 This RFC adds four envelope members and one capability field. It is a breaking change
-(`questionLens` is removed, `cxpVersion` becomes `0.2.0`), which GOVERNANCE.md allows
+(`questionLens` is removed, `caxVersion` becomes `0.2.0`), which GOVERNANCE.md allows
 during 0.x.
 
 ## Changes
 
 ### 1. Identity comes from the transport; the envelope records it (`compiledFor`)
 
-CXP does not define authentication. Callers authenticate with the transport they already
+CAX does not define authentication. Callers authenticate with the transport they already
 use: OAuth 2.1 with audience-bound tokens under MCP authorization, or the
-`securitySchemes` of an A2A Agent Card. Providers MUST NOT accept credentials in CXP
+`securitySchemes` of an A2A Agent Card. Providers MUST NOT accept credentials in CAX
 request arguments and MUST NOT pass tokens through to other providers.
 
 The provider records the identity it used for policy decisions:
@@ -38,7 +38,7 @@ The provider records the identity it used for policy decisions:
   "principal": "user:analyst-417",
   "actor": "agent:finance-copilot",
   "roles": ["FinanceAnalyst"],
-  "scopes": ["cxp.read"],
+  "scopes": ["cax.read"],
   "authMethod": "oauth2.1"
 }
 ```
@@ -114,9 +114,9 @@ non-conformant.
 
 ## Bindings
 
-* **MCP:** `cxp_get_context_subgraph` gains `question` and `scope` inputs; `perspective`
+* **MCP:** `cax_get_context_subgraph` gains `question` and `scope` inputs; `perspective`
   is an open string. Identity comes from MCP authorization.
-* **A2A:** the `cxp` Agent Card extension gains `supportedRequestHints`; the example card
+* **A2A:** the `cax` Agent Card extension gains `supportedRequestHints`; the example card
   declares an OAuth 2 security scheme.
 
 ## Not in this RFC

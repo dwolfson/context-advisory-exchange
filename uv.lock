@@ -13,14 +13,14 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "cxp-reference",
-    "cxp-sdk",
+    "cax-reference",
+    "cax-sdk",
 ]
 
 [manifest.dependency-groups]
 dev = [
-    { name = "cxp-reference", extras = ["mcp"], editable = "reference/python" },
-    { name = "cxp-sdk", editable = "sdk/python" },
+    { name = "cax-reference", extras = ["mcp"], editable = "reference/python" },
+    { name = "cax-sdk", editable = "sdk/python" },
     { name = "jsonschema", specifier = ">=4.18" },
     { name = "pytest", specifier = ">=8" },
     { name = "rich", specifier = ">=13" },
@@ -81,6 +81,43 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+]
+
+[[package]]
+name = "cax-reference"
+version = "0.2.0.dev0"
+source = { editable = "reference/python" }
+dependencies = [
+    { name = "cax-sdk" },
+    { name = "pydantic" },
+]
+
+[package.optional-dependencies]
+mcp = [
+    { name = "mcp" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cax-sdk", editable = "sdk/python" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2,<3" },
+    { name = "pydantic", specifier = ">=2" },
+]
+provides-extras = ["mcp"]
+
+[[package]]
+name = "cax-sdk"
+version = "0.2.0.dev0"
+source = { editable = "sdk/python" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "rfc8785" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2" },
+    { name = "rfc8785", specifier = ">=0.1.4" },
 ]
 
 [[package]]
@@ -534,43 +571,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/e3/73/6503028a2105194d139a463e6b9c5586ace65ba6fb8120852e444a1a1c15/cryptography-51.0.1-pp312-pypy312_pp80-manylinux_2_34_aarch64.whl", hash = "sha256:113c0b44fd338759c34f3abeb13e702f1eafba3208ab17657a837871ce6be955", size = 4841127, upload-time = "2026-12-04T04:10:33.062Z" },
     { url = "https://files.pythonhosted.org/packages/76/4c/828e5e5b73593ed694896aaaa5ee532883529090932f6e1704169b56da0b/cryptography-51.0.1-pp312-pypy312_pp80-manylinux_2_34_x86_64.whl", hash = "sha256:1f4ade0139eedcecb3777744c75b200b1886ca5d039f817030f5b6f49fdc40b8", size = 4878349, upload-time = "2026-12-04T04:10:34.726Z" },
     { url = "https://files.pythonhosted.org/packages/e5/b7/c528a77e13748c9cca7c23a270e5bd7400ef3697cf0951b768ffab254d3a/cryptography-51.0.1-pp312-pypy312_pp80-win_amd64.whl", hash = "sha256:8d0835ab911560fe3f05a7788962702100bdc7a0673448f9079fe1daf5218a80", size = 3930455, upload-time = "2026-12-04T04:10:36.457Z" },
-]
-
-[[package]]
-name = "cxp-reference"
-version = "0.2.0.dev0"
-source = { editable = "reference/python" }
-dependencies = [
-    { name = "cxp-sdk" },
-    { name = "pydantic" },
-]
-
-[package.optional-dependencies]
-mcp = [
-    { name = "mcp" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "cxp-sdk", editable = "sdk/python" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2,<3" },
-    { name = "pydantic", specifier = ">=2" },
-]
-provides-extras = ["mcp"]
-
-[[package]]
-name = "cxp-sdk"
-version = "0.2.0.dev0"
-source = { editable = "sdk/python" }
-dependencies = [
-    { name = "pydantic" },
-    { name = "rfc8785" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "pydantic", specifier = ">=2" },
-    { name = "rfc8785", specifier = ">=0.1.4" },
 ]
 
 [[package]]

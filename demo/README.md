@@ -1,6 +1,6 @@
-# CXP demos and proofs of concept
+# CAX demos and proofs of concept
 
-This folder shows CXP working end to end, with no particular metadata product behind
+This folder shows CAX working end to end, with no particular metadata product behind
 it. Everything here runs on the [reference provider](../reference/python/) and a small
 fictional company, so you can read each step and change it.
 
@@ -34,7 +34,7 @@ where the graph continues, which request hints were not fully honoured, and who 
 built for. Add `--json` to see every body in full.
 
 Every envelope the demo produces is checked against the JSON Schema and the conformance
-invariants (`conformance/cli/cxp_conform.py`), so the proofs also show that the
+invariants (`conformance/cli/cax_conform.py`), so the proofs also show that the
 envelopes are conformant.
 
 ## The big picture
@@ -52,9 +52,9 @@ flowchart LR
         L["MCP server"] --> LP["Reference provider"] --> LF[("datasets, jobs, policies<br/>current state only")]
     end
     POL[("Shared usage policy<br/>policies.json")]
-    C -- "1. read cxp://capabilities" --> S
-    C -- "1. read cxp://capabilities" --> L
-    C -- "2. cxp_get_context_subgraph" --> S
+    C -- "1. read cax://capabilities" --> S
+    C -- "1. read cax://capabilities" --> L
+    C -- "2. cax_get_context_subgraph" --> S
     C -- "3. follow continuation marker" --> L
     SP -. "policy hook" .-> POL
     LP -. "policy hook" .-> POL
@@ -124,11 +124,11 @@ sequenceDiagram
     participant Sem as Metrics & Glossary
     Note over Agent,Sem: Ana is identified by the transport, not by tool arguments
     Ana->>Agent: 30 Sep: What was Q3 net revenue?
-    Agent->>Sem: cxp_get_context_subgraph(net_revenue, asOfTime 30 Sep, question)
+    Agent->>Sem: cax_get_context_subgraph(net_revenue, asOfTime 30 Sep, question)
     Sem-->>Agent: v1 (includes gift-card breakage)
     Note over Sem: Finance restates the metric<br/>(recorded 15 Oct, effective 1 Jul)
     Ana->>Agent: Today: the same question
-    Agent->>Sem: cxp_get_context_subgraph(net_revenue, question)
+    Agent->>Sem: cax_get_context_subgraph(net_revenue, question)
     Sem->>Sem: pick current version (v2)<br/>check policy, walk 2 hops<br/>strip connection details for BusinessConsumer
     Sem-->>Agent: v2 + restatement reason and date,<br/>glossary term (hasMeaning), owner,<br/>marker to finance.revenue_daily,<br/>compiledFor = Ana via copilot
     Agent-->>Ana: Answer on v2, noting the restatement
@@ -286,9 +286,9 @@ sequenceDiagram
     participant Sem as Metrics & Glossary
     participant Lin as Data Platform
     Devon->>C: Where does Net Revenue come from?
-    C->>Sem: cxp_get_context_subgraph(net_revenue)
+    C->>Sem: cax_get_context_subgraph(net_revenue)
     Sem-->>C: metric, Gross Margin, steward<br/>+ marker: revenue_daily (external_authority)
-    C->>Lin: cxp_continue_subgraph(marker.resolutionUri)
+    C->>Lin: cax_continue_subgraph(marker.resolutionUri)
     Note over Lin: Lin applies its own policy for Devon
     Lin-->>C: revenue_daily, build_revenue_daily job,<br/>orders_us, orders_eu (verifiedByLineage)
     C-->>Devon: one assembled graph, two envelopes kept for provenance
@@ -326,7 +326,7 @@ data; the same request from Ana finds nothing.
 * The semantic provider stops where its authority ends and emits a marker with
   `reasonTruncated: external_authority`. The marker's `resolutionUri` names the lineage
   provider.
-* The consumer (`reference/python/cxp_reference/consumer.py`) follows the marker and
+* The consumer (`reference/python/cax_reference/consumer.py`) follows the marker and
   merges the graphs. It keeps both envelopes, so each source's manifest and request
   handling stay visible.
 * Edge verification shows how far to trust each link: the metric-to-table link is
@@ -352,14 +352,14 @@ sequenceDiagram
     participant C as Consumer
     participant Sem as Metrics & Glossary
     participant Lin as Data Platform
-    participant V as CXP vocabulary + schema
-    C->>Sem: read cxp://capabilities
+    participant V as CAX vocabulary + schema
+    C->>Sem: read cax://capabilities
     Sem-->>C: capability document
-    C->>Lin: read cxp://capabilities
+    C->>Lin: read cax://capabilities
     Lin-->>C: capability document
     C->>V: check each document against the schema,<br/>look up every name in the vocabulary
     Note over C: route revenue_daily to Data Platform<br/>by authority urn:wolfpack:lin:
-    C->>Lin: cxp_get_context_subgraph(revenue_daily,<br/>perspective ClinicalReviewer, question, scope)
+    C->>Lin: cax_get_context_subgraph(revenue_daily,<br/>perspective ClinicalReviewer, question, scope)
     Lin-->>C: envelope + requestHandling:<br/>perspective not_supported (fell back),<br/>scope.locations applied, scope.organizations not_supported,<br/>question not_supported
 ```
 
@@ -367,12 +367,12 @@ sequenceDiagram
 
 **What to look for.**
 * **Where the document comes from.** Each provider is responsible for publishing its own
-  capability document. Over MCP it is the `cxp://capabilities` resource; in A2A it is the
-  `params` of the CXP extension in the Agent Card. The consumer reads it over the same
+  capability document. Over MCP it is the `cax://capabilities` resource; in A2A it is the
+  `params` of the CAX extension in the Agent Card. The consumer reads it over the same
   connection it will call tools on. See [RFC 0003](../spec/rfcs/0003-capability-document.md).
 * **How to read it.** The document has a schema
-  ([cxp-v0.2-capabilities.schema.json](../spec/cxp-v0.2-capabilities.schema.json)) and
-  every name in its lists is defined in the CXP vocabulary
+  ([cax-v0.2-capabilities.schema.json](../spec/cax-v0.2-capabilities.schema.json)) and
+  every name in its lists is defined in the CAX vocabulary
   ([VOCABULARY.md](../spec/VOCABULARY.md)): request hints, perspectives, domains,
   temporal completeness, source tiers, disclosure modes. Profile keys come from
   [profiles/registry.json](../profiles/registry.json). A name that is not defined must
@@ -388,11 +388,11 @@ flowchart LR
 ```
 
 * **Context about the context.** The Metrics provider's document links to its own
-  dictionary (`vocabularyExtensions` → `cxp://vocabulary`): its entity types and where its
+  dictionary (`vocabularyExtensions` → `cax://vocabulary`): its entity types and where its
   business glossary is. Metrics point to their glossary term with the standard
   `hasMeaning` predicate (scene 1 shows Net Revenue's).
 * **Routing.** The consumer routes each anchor by the `authority.idPrefixes` in the
-  documents, so no CXP-specific registry is needed.
+  documents, so no CAX-specific registry is needed.
 * **Which parts of the request were honoured.** Each hint comes back with a status, so
   the agent knows what it actually got (scene 3 shows the same for `asOfTime`):
   ```json
@@ -414,7 +414,7 @@ flowchart LR
 
 **What it proves.** The same thing is often held by several systems under different ids,
 and the copies drift. An aggregator can link the copies, say who decided they are the
-same, keep the governed values, and report each disagreement and how it was settled. CXP
+same, keep the governed values, and report each disagreement and how it was settled. CAX
 carries the outcome; how matching is done stays outside the protocol
 ([RFC 0005](../spec/rfcs/0005-identity-and-overlap.md)).
 
@@ -425,7 +425,7 @@ sequenceDiagram
     participant H as Context Aggregator
     participant Sem as Metrics & Glossary
     participant BI as Dashboards (BI)
-    Ana->>H: cxp_get_context_subgraph(bi:metric:net_rev)
+    Ana->>H: cax_get_context_subgraph(bi:metric:net_rev)
     Note over H: identity map: net_rev sameAs net_revenue<br/>(steward decision DQ-142)
     H->>Sem: net_revenue, as Ana
     Sem-->>H: governed metric (v2, restated)
@@ -489,36 +489,36 @@ from the server's environment. Over HTTP it would come from MCP authorization.
   "mcpServers": {
     "wolfpack-semantic": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "semantic"],
-      "env": { "CXP_PRINCIPAL": "user:ana" }
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "semantic"],
+      "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-lineage": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "lineage"],
-      "env": { "CXP_PRINCIPAL": "user:ana" }
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "lineage"],
+      "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-bi": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "bi"],
-      "env": { "CXP_PRINCIPAL": "user:ana" }
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "bi"],
+      "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-aggregator": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cxp-reference-mcp", "aggregator"],
-      "env": { "CXP_PRINCIPAL": "user:ana" }
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "aggregator"],
+      "env": { "CAX_PRINCIPAL": "user:ana" }
     }
   }
 }
 ```
 
 Then ask the agent something like *"What is Net Revenue, who owns it, and which tables
-feed it?"* It should call `cxp_get_context_subgraph` on the semantic server, then
-`cxp_continue_subgraph` on the lineage server with the marker's URI. To see Proof 2
-from the agent's side, switch `CXP_PRINCIPAL` to `user:marta`.
+feed it?"* It should call `cax_get_context_subgraph` on the semantic server, then
+`cax_continue_subgraph` on the lineage server with the marker's URI. To see Proof 2
+from the agent's side, switch `CAX_PRINCIPAL` to `user:marta`.
 
 To see Proof 6 from the agent's side, ask *"What is Net Rev on the executive dashboard?"*
 with `wolfpack-aggregator` connected. It answers with governed Net Revenue, the overlaps
-and both sources. The aggregator has no `cxp_continue_subgraph`: the markers it returns
+and both sources. The aggregator has no `cax_continue_subgraph`: the markers it returns
 point at the providers that own the next items.
 
 ## Not shown yet

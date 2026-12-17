@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cxp-sdk"
+name = "cax-sdk"
 version = "0.2.0.dev0"
-description = "Pydantic models and helpers for Context Exchange Protocol (CXP) envelopes."
+description = "Pydantic models and helpers for Context Advisory Exchange (CAX) envelopes."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2", "rfc8785>=0.1.4"]
 
 [tool.setuptools]
-packages = ["cxp_sdk"]
+packages = ["cax_sdk"]

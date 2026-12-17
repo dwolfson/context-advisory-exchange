@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
+# Copyright Contributors to the Context Advisory Exchange project.
 """Walk through the six Wolfpack demo scenes, explaining what each one proves.
 
     uv sync
@@ -36,12 +36,12 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("This walkthrough needs the 'rich' package. Run `uv sync` from the repository root, then try again.")
 
-from cxp_reference import NotFound, SubGraphRequest  # noqa: E402
-from cxp_reference.provider import DEFAULT_MAX_HOPS  # noqa: E402
-from cxp_reference.consumer import Directory, assemble  # noqa: E402
-from cxp_reference.demo import caller, load_callers, load_providers  # noqa: E402
-from cxp_reference.mcp_server import capability_document  # noqa: E402
-from cxp_reference.aggregator import Aggregator  # noqa: E402
+from cax_reference import NotFound, SubGraphRequest  # noqa: E402
+from cax_reference.provider import DEFAULT_MAX_HOPS  # noqa: E402
+from cax_reference.consumer import Directory, assemble  # noqa: E402
+from cax_reference.demo import caller, load_callers, load_providers  # noqa: E402
+from cax_reference.mcp_server import capability_document  # noqa: E402
+from cax_reference.aggregator import Aggregator  # noqa: E402
 
 NET_REVENUE = "urn:wolfpack:sem:metric:net_revenue"
 ORDERS_EU = "urn:wolfpack:lin:dataset:sales.orders_eu"
@@ -130,7 +130,7 @@ def show_request(who, provider, req: SubGraphRequest, *, actor=None,
         ident += f", acting through {actor}"
     parts = [
         Text.from_markup(f"[dim]to[/] {provider_name(provider)} [dim]({transport})[/]\n"
-                         "[bold]tools/call[/] cxp_get_context_subgraph [dim]with arguments:[/]"),
+                         "[bold]tools/call[/] cax_get_context_subgraph [dim]with arguments:[/]"),
         Syntax(json.dumps(request_args(req), indent=2), "json", theme="ansi_dark", word_wrap=True),
         Text.from_markup("[dim]not sent, so the provider applies:[/] " + ("; ".join(defaults) if defaults else "nothing")),
         Text.from_markup(f"[dim]caller (from the transport's authentication, never an argument):[/] {ident}"),
@@ -283,10 +283,10 @@ SCENE_POINTS = [
 
 def intro():
     console.print(Panel(Markdown(
-        "# Wolfpack Outfitters: CXP in six scenes\n\n"
+        "# Wolfpack Outfitters: CAX in six scenes\n\n"
         "Wolfpack is a fictional outdoor-gear retailer selling in the US and the EU. Its context lives "
         "with **three providers that share no database**, and scene 6 adds an aggregator that merges what they hold. Four people ask for context, one of them through an "
-        "agent. Each scene makes one point about what CXP adds on top of a plain tool call.\n\n"
+        "agent. Each scene makes one point about what CAX adds on top of a plain tool call.\n\n"
         "Each request is shown as the MCP call an agent sends, with the defaults the provider fills in. Each "
         "response is summarised under the envelope's own field names. Run with `--json` to see every response "
         "body in full."),
@@ -396,7 +396,7 @@ def scene1():
         "it used. Anyone checking the Q3 close can see it was built on v1; an agent quoting Q3 revenue today uses v2.",
         "The response says *why* v2 exists: the restatement's reason and effective date travel in the Ossie metric's "
         "vendor extension, next to the formula and the agent guidance (`ai_context`).",
-        "The definition is a real **Apache Ossie Metric**, not a CXP-specific format, and links to its **glossary "
+        "The definition is a real **Apache Ossie Metric**, not a CAX-specific format, and links to its **glossary "
         "term** with `hasMeaning`, so the agent gets the business meaning as well as the formula.",
         "The physical table belongs to the other provider, so the response **points to it** with a continuation "
         "marker instead of guessing.",
@@ -546,18 +546,18 @@ def scene5():
     scene_header(5, "Discovery over MCP", (
         "A consumer that has never seen these providers learns what each one can do from the "
         "**capability document** the provider publishes, reads every name in it through the shared "
-        "**CXP vocabulary**, routes the request, and can tell exactly which parts of it were honoured."))
+        "**CAX vocabulary**, routes the request, and can tell exactly which parts of it were honoured."))
     asyncio.run(_scene5())
 
 
 async def _scene5():
     from mcp.client.client import Client
 
-    from cxp_reference.discovery import call_subgraph, discover, explain_hints, fetch_vocabulary_extensions, load_json
-    from cxp_reference.mcp_server import build_server
+    from cax_reference.discovery import call_subgraph, discover, explain_hints, fetch_vocabulary_extensions, load_json
+    from cax_reference.mcp_server import build_server
 
-    caps_schema = load_json(REPO / "spec" / "cxp-v0.2-capabilities.schema.json")
-    vocabulary = load_json(REPO / "spec" / "cxp-v0.2-vocabulary.json")
+    caps_schema = load_json(REPO / "spec" / "cax-v0.2-capabilities.schema.json")
+    vocabulary = load_json(REPO / "spec" / "cax-v0.2-vocabulary.json")
     callers = load_callers()
     # In process, the server cannot see a real token, so the demo tells it who the
     # transport authenticated. Over HTTP this comes from MCP authorization.
@@ -567,15 +567,15 @@ async def _scene5():
         sessions = {pid: await stack.enter_async_context(Client(srv)) for pid, srv in servers.items()}
 
         step("Each provider is responsible for its own capability document. It serves it as the MCP "
-             "resource cxp://capabilities. The consumer connects and reads it from every provider.")
+             "resource cax://capabilities. The consumer connects and reads it from every provider.")
         directory = await discover(sessions, schema=caps_schema)
         lin_doc = directory.documents()[1]
         console.print(Panel(Syntax(json.dumps(lin_doc, indent=2), "json", theme="ansi_dark", word_wrap=True),
-                            title="cxp://capabilities from the Data Platform (read over MCP)",
+                            title="cax://capabilities from the Data Platform (read over MCP)",
                             title_align="left", border_style="white", box=box.ROUNDED))
-        console.print("  [green]✓[/] every document matches [bold]spec/cxp-v0.2-capabilities.schema.json[/]")
+        console.print("  [green]✓[/] every document matches [bold]spec/cax-v0.2-capabilities.schema.json[/]")
 
-        step("The lists are not free text. Every name comes from the CXP vocabulary "
+        step("The lists are not free text. Every name comes from the CAX vocabulary "
              "(spec/VOCABULARY.md), so the consumer knows what each one means.")
         t = Table(box=box.ROUNDED, title="Request hints the Data Platform honours, read through the vocabulary",
                   title_justify="left")
@@ -588,11 +588,11 @@ async def _scene5():
         console.print(f"  temporalCompleteness [bold]{tc}[/]: {vocabulary['temporalCompleteness'][tc]}")
 
         step("A provider can also publish its own dictionary. The Metrics provider's document links to one "
-             "(vocabularyExtensions → cxp://vocabulary): its entity types, and where its business glossary is.")
+             "(vocabularyExtensions → cax://vocabulary): its entity types, and where its business glossary is.")
         sem_doc = directory.documents()[0]
         ext = (await fetch_vocabulary_extensions(sessions["semantic"], sem_doc,
-                                                 load_json(REPO / "spec" / "cxp-v0.2-vocabulary-extension.schema.json")))[0]
-        et = Table(box=box.ROUNDED, title="cxp://vocabulary from Metrics & Glossary", title_justify="left")
+                                                 load_json(REPO / "spec" / "cax-v0.2-vocabulary-extension.schema.json")))[0]
+        et = Table(box=box.ROUNDED, title="cax://vocabulary from Metrics & Glossary", title_justify="left")
         for col in ("Entity type", "Domain", "Meaning"):
             et.add_column(col)
         for name, d in ext["entityTypes"].items():
@@ -630,9 +630,9 @@ async def _scene5():
         show_response(env, title="Response to Marta (over MCP)", handling=True, manifest=False)
 
     notice([
-        "**Where documents come from:** each provider publishes its own, at cxp://capabilities over MCP or as "
-        "the CXP extension in an A2A Agent Card. No CXP-specific registry is needed.",
-        "**How to read them:** every list is drawn from the CXP vocabulary. A name that is not in it must start "
+        "**Where documents come from:** each provider publishes its own, at cax://capabilities over MCP or as "
+        "the CAX extension in an A2A Agent Card. No CAX-specific registry is needed.",
+        "**How to read them:** every list is drawn from the CAX vocabulary. A name that is not in it must start "
         "with x_, so a consumer can always tell a standard term from an extension. The conformance suite checks "
         "this (CT-14).",
         "**Context about the context:** a provider can link its own dictionary and glossary, so a consumer can look up "
@@ -647,7 +647,7 @@ def scene6():
         "The same thing often lives in several systems under different ids, and the copies drift. Here the BI "
         "team's dashboard shows **Net Rev**, a copy of Net Revenue that still uses the formula from *before* the "
         "Q3 restatement. A **context aggregator** links the two, says who decided they are the same, "
-        "keeps the governed values, and reports every disagreement instead of hiding it. CXP carries the outcome "
+        "keeps the governed values, and reports every disagreement instead of hiding it. CAX carries the outcome "
         "of matching; the matching itself is done outside the protocol (RFC 0005)."))
     directory = Directory.in_process(list(P.values()), capability_document)
     agg = Aggregator.from_file(directory, REPO / "demo" / "retail" / "aggregator.json")
@@ -670,7 +670,7 @@ def scene6():
 
     step("She asks the aggregator instead, with the same id. It asks each provider for its own view, as Ana, "
          "then merges them.")
-    show_request("user:ana", agg, req, transport="called in process; the aggregator is a CXP provider like any other")
+    show_request("user:ana", agg, req, transport="called in process; the aggregator is a CAX provider like any other")
     env = agg.get_subgraph(req, caller("user:ana"))
     show_response(env, title="Response to Ana from the Wolfpack Context Aggregator", detail=False)
 
@@ -818,7 +818,7 @@ def main():
     console.print()
     console.print(Rule("[dim]See demo/README.md for diagrams of each scene, and reference/python/tests for the same scenes as tests"))
     if args.save_svg:
-        console.save_svg(args.save_svg, title="CXP demo: Wolfpack Outfitters")
+        console.save_svg(args.save_svg, title="CAX demo: Wolfpack Outfitters")
 
 
 if __name__ == "__main__":

@@ -3,22 +3,22 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cxp-reference"
+name = "cax-reference"
 version = "0.2.0.dev0"
-description = "Reference Context Exchange Protocol (CXP) provider: file-backed, with an MCP binding."
+description = "Reference Context Advisory Exchange (CAX) provider: file-backed, with an MCP binding."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["cxp-sdk", "pydantic>=2"]
+dependencies = ["cax-sdk", "pydantic>=2"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2,<3"]
 
 [project.scripts]
-cxp-reference-mcp = "cxp_reference.mcp_server:main"
+cax-reference-mcp = "cax_reference.mcp_server:main"
 
 [tool.uv.sources]
-cxp-sdk = { workspace = true }
+cax-sdk = { workspace = true }
 
 [tool.setuptools]
-packages = ["cxp_reference"]
+packages = ["cax_reference"]

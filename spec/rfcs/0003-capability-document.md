@@ -1,6 +1,6 @@
-# RFC 0003: The capability document and the CXP vocabulary
+# RFC 0003: The capability document and the CAX vocabulary
 
-* **Status:** Proposed (CXP 0.2.x; additive)
+* **Status:** Proposed (CAX 0.2.x; additive)
 * **Depends on:** RFC 0001, RFC 0002
 
 ## Problem
@@ -12,7 +12,7 @@ but 0.2.0 never defined that document. Two questions had no answer in the spec:
    process. Nothing said who publishes it or where a consumer reads it.
 2. **How does a consumer interpret its lists?** `supportedRequestHints`,
    `supportedPerspectives`, `supportedDomains` and `temporalCompleteness` were lists of
-   strings with no dictionary. A consumer could not tell `scope.locations` (a CXP term)
+   strings with no dictionary. A consumer could not tell `scope.locations` (a CAX term)
    from `scope.region` (a typo or a private extension), or know what `as_of_content_only`
    means for its request.
 
@@ -20,13 +20,13 @@ but 0.2.0 never defined that document. Two questions had no answer in the spec:
 
 ### 1. The provider publishes the document
 
-A CXP provider is responsible for publishing exactly one capability document that
+A CAX provider is responsible for publishing exactly one capability document that
 describes what it can do. It publishes it on every binding it supports:
 
 | Binding | Where the document is |
 | :--- | :--- |
-| MCP | The resource `cxp://capabilities` (`application/json`) on the provider's MCP server. |
-| A2A | The `params` of the CXP extension in the Agent Card's `capabilities.extensions`, with `uri` `https://specs.odpi.org/cxp/v0.2/a2a-extension`. |
+| MCP | The resource `cax://capabilities` (`application/json`) on the provider's MCP server. |
+| A2A | The `params` of the CAX extension in the Agent Card's `capabilities.extensions`, with `uri` `https://specs.odpi.org/cax/v0.2/a2a-extension`. |
 | Registries | A registry entry MAY carry a copy. The copy served by the provider wins. |
 
 A consumer SHOULD read the document over the same connection it will call tools on, so
@@ -34,11 +34,11 @@ the document and the answers come from the same, authenticated party.
 
 ### 2. The document has a schema
 
-[`spec/cxp-v0.2-capabilities.schema.json`](../cxp-v0.2-capabilities.schema.json) defines it:
+[`spec/cax-v0.2-capabilities.schema.json`](../cax-v0.2-capabilities.schema.json) defines it:
 
 | Field | Required | What it tells the consumer |
 | :--- | :---: | :--- |
-| `specVersion`, `vocabulary` | yes, no | Which CXP version and which vocabulary the names come from. |
+| `specVersion`, `vocabulary` | yes, no | Which CAX version and which vocabulary the names come from. |
 | `provider` | yes | Id, name and description. |
 | `endpoint` | yes | Base URI. Continuation markers from this provider start with `endpoint + "/"`. |
 | `authority.idPrefixes` | yes | Entity ids this provider owns. Consumers route anchors with it. |
@@ -54,7 +54,7 @@ Unknown top-level fields are not allowed, except ones starting `x_`.
 
 ### 3. Every name is in the vocabulary
 
-[`spec/cxp-v0.2-vocabulary.json`](../cxp-v0.2-vocabulary.json), rendered as
+[`spec/cax-v0.2-vocabulary.json`](../cax-v0.2-vocabulary.json), rendered as
 [`spec/VOCABULARY.md`](../VOCABULARY.md), is the dictionary. For each request hint it
 gives where the hint is echoed in the envelope, what it means, and what `applied` and
 `partially_applied` mean *for that hint*. It also defines hint outcomes, the well-known
@@ -75,9 +75,9 @@ vocabulary now defines the well-known predicates, including two for meaning:
 
 ```mermaid
 flowchart LR
-    P["Provider"] -- "publishes" --> D["Capability document<br/>cxp://capabilities<br/>or A2A extension params"]
-    D --> S["Schema<br/>cxp-v0.2-capabilities.schema.json"]
-    D --> V["Vocabulary<br/>cxp-v0.2-vocabulary.json"]
+    P["Provider"] -- "publishes" --> D["Capability document<br/>cax://capabilities<br/>or A2A extension params"]
+    D --> S["Schema<br/>cax-v0.2-capabilities.schema.json"]
+    D --> V["Vocabulary<br/>cax-v0.2-vocabulary.json"]
     D --> R["Profile registry<br/>profiles/registry.json"]
     S & V & R --> C["Consumer"]
     C -- "routes by authority,<br/>sends only hints it understands" --> P
@@ -88,25 +88,25 @@ flowchart LR
 
 A provider often knows more than the context it was asked for. A catalog or metadata
 platform also holds the *dictionary* for its own content (what its entity types and
-`x_` names mean) and a business *glossary*. CXP carries both, without new transport:
+`x_` names mean) and a business *glossary*. CAX carries both, without new transport:
 
 * **The provider's dictionary.** `vocabularyExtensions` in the capability document links
   to one or more documents matching
-  [`cxp-v0.2-vocabulary-extension.schema.json`](../cxp-v0.2-vocabulary-extension.schema.json).
+  [`cax-v0.2-vocabulary-extension.schema.json`](../cax-v0.2-vocabulary-extension.schema.json).
   Each defines the provider's `x_` request hints and predicates, its own perspectives, its
   entity types (with their domain), and where its glossary is. Over MCP the reference
-  provider serves it as the resource `cxp://vocabulary`.
+  provider serves it as the resource `cax://vocabulary`.
 * **The glossary.** Glossary terms are ordinary entities. Items link to them with
   `hasMeaning`, and a consumer can ask for a term as an anchor with the same tool, under
   the same policy.
 
 ```mermaid
 flowchart LR
-    CD["Capability document"] -- vocabularyExtensions --> VX["Provider dictionary<br/>cxp://vocabulary"]
+    CD["Capability document"] -- vocabularyExtensions --> VX["Provider dictionary<br/>cax://vocabulary"]
     VX -- "entity types, x_ names" --> C["Consumer"]
     VX -- "glossary.idPrefix" --> G["Glossary terms<br/>(entities)"]
     M["Metric net_revenue"] -- hasMeaning --> G
-    C -- "cxp_get_context_subgraph(term)" --> G
+    C -- "cax_get_context_subgraph(term)" --> G
 ```
 
 ### 5. Conformance CT-14
@@ -127,9 +127,9 @@ Negative fixtures: unknown hint name (`scope.region`), unregistered profile, mis
 
 ### 6. Reference implementation
 
-* `cxp_reference.mcp_server.capability_document()` produces a conforming document, and
-  the MCP server serves it at `cxp://capabilities`.
-* `cxp_reference.discovery` reads `cxp://capabilities` from each MCP session, checks it
+* `cax_reference.mcp_server.capability_document()` produces a conforming document, and
+  the MCP server serves it at `cax://capabilities`.
+* `cax_reference.discovery` reads `cax://capabilities` from each MCP session, checks it
   against the schema, explains its hints through the vocabulary, and builds a
   `Directory` whose handles are MCP sessions.
 * Demo scene 5 now runs entirely over MCP: discover, explain, read the provider's own
@@ -144,9 +144,9 @@ Negative fixtures: unknown hint name (`scope.region`), unregistered profile, mis
 ```json
 {
   "specVersion": "0.2.0",
-  "vocabulary": "https://specs.odpi.org/cxp/v0.2/vocabulary",
+  "vocabulary": "https://specs.odpi.org/cax/v0.2/vocabulary",
   "provider": { "id": "lineage", "name": "Wolfpack Data Platform (lineage & policy)" },
-  "endpoint": "cxp://lineage.wolfpack.example",
+  "endpoint": "cax://lineage.wolfpack.example",
   "authority": { "idPrefixes": ["urn:wolfpack:lin:"] },
   "supportedPerspectives": ["BusinessConsumer", "TechnicalBuilder", "GovernanceAuditor"],
   "supportedRequestHints": ["perspective", "maxHops", "scope.locations", "scope.regulatoryRegimes",
@@ -174,5 +174,5 @@ already conform.
 * Should the vocabulary move to its own versioned URL so it can grow between spec
   releases? For now it is versioned with the spec.
 * Should a capability document be signed, like `attestation` on envelopes?
-* A well-known HTTPS location (for example `/.well-known/cxp`) for providers that are
+* A well-known HTTPS location (for example `/.well-known/cax`) for providers that are
   neither MCP servers nor A2A agents.

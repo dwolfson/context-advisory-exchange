@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://specs.odpi.org/cxp/v0.2/cxp-vocabulary-extension.schema.json",
-  "title": "CxpVocabularyExtension",
+  "$id": "https://specs.odpi.org/cax/v0.2/cax-vocabulary-extension.schema.json",
+  "title": "CaxVocabularyExtension",
   "description": "A provider's own dictionary, linked from its capability document's vocabularyExtensions. It defines the x_ names the provider uses and the entity types it returns, and can point to the business glossary it serves. See spec/rfcs/0003-capability-document.md.",
   "type": "object",
   "required": [
@@ -16,7 +16,7 @@
     "extends": {
       "type": "string",
       "format": "uri",
-      "description": "The CXP vocabulary this extends, for example https://specs.odpi.org/cxp/v0.2/vocabulary."
+      "description": "The CAX vocabulary this extends, for example https://specs.odpi.org/cax/v0.2/vocabulary."
     },
     "provider": {
       "type": "string"
@@ -107,7 +107,7 @@
       "required": [
         "idPrefix"
       ],
-      "description": "The provider serves glossary terms as ordinary entities. Ask for one with cxp_get_context_subgraph; items link to them with hasMeaning.",
+      "description": "The provider serves glossary terms as ordinary entities. Ask for one with cax_get_context_subgraph; items link to them with hasMeaning.",
       "properties": {
         "idPrefix": {
           "type": "string"

@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this specification or software, please cite it as below."
 authors:
-  - name: "Contributors to the Context Exchange Protocol project"
-title: "Context Exchange Protocol (CXP)"
-url: "https://github.com/odpi/context-exchange-protocol"
-repository-code: "https://github.com/odpi/context-exchange-protocol"
+  - name: "Contributors to the Context Advisory Exchange project"
+title: "Context Advisory Exchange (CAX)"
+url: "https://github.com/odpi/context-advisory-exchange"
+repository-code: "https://github.com/odpi/context-advisory-exchange"
 abstract: "An open, vendor-neutral protocol for exchanging bounded, policy-governed context sub-graphs between context providers and AI agents."
 keywords:
   - context

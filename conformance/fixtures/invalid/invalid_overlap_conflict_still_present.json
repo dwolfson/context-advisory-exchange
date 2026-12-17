@@ -1,5 +1,5 @@
 {
-  "cxpVersion": "0.2.0",
+  "caxVersion": "0.2.0",
   "envelopeId": "urn:uuid:37c81f34-6bd1-5faf-b894-d6935eb7474b",
   "timestamp": "2026-12-16T12:00:00Z",
   "asOfTime": "2026-12-16T12:00:00Z",
@@ -44,13 +44,13 @@
   },
   "sources": [
     {
-      "provider": "cxp://semantic.wolfpack.example",
+      "provider": "cax://semantic.wolfpack.example",
       "envelopeId": "urn:uuid:aad00a24-d642-5761-b615-fc153d81d783",
       "fingerprint": "502887ca70f0d199d9c01ee3e816fae1d049976cd30e6b2b7c26cda475703070",
       "compiledFor": "user:ana"
     },
     {
-      "provider": "cxp://bi.wolfpack.example",
+      "provider": "cax://bi.wolfpack.example",
       "envelopeId": "urn:uuid:6d918a94-c4f4-542c-bd98-d90e1eaec58c",
       "fingerprint": "393b11a8c3475ede056045c24690729e45ba11612afddea2b0c3066d5f66aff6",
       "compiledFor": "user:ana"
@@ -63,12 +63,12 @@
       "candidates": [
         {
           "from": "urn:wolfpack:sem:metric:net_revenue",
-          "provider": "cxp://semantic.wolfpack.example",
+          "provider": "cax://semantic.wolfpack.example",
           "value": "Gross sales less returns and discounts. Gift-card breakage is excluded after the Q3 restatement."
         },
         {
           "from": "urn:wolfpack:bi:metric:net_rev",
-          "provider": "cxp://bi.wolfpack.example",
+          "provider": "cax://bi.wolfpack.example",
           "value": "Revenue net of returns and discounts, as shown on the executive dashboard."
         }
       ],
@@ -84,12 +84,12 @@
       "candidates": [
         {
           "from": "urn:wolfpack:sem:metric:net_revenue",
-          "provider": "cxp://semantic.wolfpack.example",
+          "provider": "cax://semantic.wolfpack.example",
           "value": "SUM(gross_sales) - SUM(returns) - SUM(discounts)"
         },
         {
           "from": "urn:wolfpack:bi:metric:net_rev",
-          "provider": "cxp://bi.wolfpack.example",
+          "provider": "cax://bi.wolfpack.example",
           "value": "SUM(gross_sales) - SUM(returns) - SUM(discounts) + SUM(giftcard_breakage)"
         }
       ],
@@ -105,12 +105,12 @@
       "candidates": [
         {
           "from": "urn:wolfpack:sem:metric:net_revenue",
-          "provider": "cxp://semantic.wolfpack.example",
+          "provider": "cax://semantic.wolfpack.example",
           "value": "Net Revenue"
         },
         {
           "from": "urn:wolfpack:bi:metric:net_rev",
-          "provider": "cxp://bi.wolfpack.example",
+          "provider": "cax://bi.wolfpack.example",
           "value": "Net Rev"
         }
       ],
@@ -195,7 +195,7 @@
       },
       "alternateIds": [
         {
-          "system": "cxp://bi.wolfpack.example",
+          "system": "cax://bi.wolfpack.example",
           "id": "urn:wolfpack:bi:metric:net_rev",
           "name": "Net Rev"
         }
@@ -350,7 +350,7 @@
         "edgePredicate": "computedFrom",
         "boundaryEntityId": "urn:wolfpack:sem:metric:net_revenue",
         "targetStubId": "urn:wolfpack:lin:dataset:finance.revenue_daily",
-        "resolutionUri": "cxp://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
+        "resolutionUri": "cax://lineage.wolfpack.example/subgraph/urn%3Awolfpack%3Alin%3Adataset%3Afinance.revenue_daily",
         "reasonTruncated": "external_authority"
       }
     ]
@@ -363,6 +363,6 @@
       "manifest",
       "overlaps"
     ],
-    "value": "125bd18b404d567acd3c06e524944296d08a2f4cf96fb2d70ca8aea29a207c8b"
+    "value": "9a422574647501baa8016fadc4468636f1b552e2ab5497dc23e561416cbd5d93"
   }
 }

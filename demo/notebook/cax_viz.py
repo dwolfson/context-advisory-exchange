@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright Contributors to the Context Exchange Protocol project.
-"""Draw CXP sub-graphs for the walkthrough notebook.
+# Copyright Contributors to the Context Advisory Exchange project.
+"""Draw CAX sub-graphs for the walkthrough notebook.
 
-One function, draw(), takes either a CXP envelope or an assembled federation result and
+One function, draw(), takes either a CAX envelope or an assembled federation result and
 draws the graph left to right, by hops from the anchor:
 
 - node colour says which provider is authoritative for the item (from its id prefix);
