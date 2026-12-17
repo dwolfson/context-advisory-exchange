@@ -118,10 +118,15 @@ class Target:
             if p not in self.personas:
                 raise SystemExit(f"target file must define persona '{p}'")
         self._server = self._select = None
+        # An in-process target may also return an observer that reports what an aggregator
+        # asked its upstream providers (observer.reset(), observer.upstream_calls()).
+        self.observer = None
         if "inprocess" in self.connect:
             spec = self.connect["inprocess"]
             module, func = spec["factory"].split(":")
-            self._server, self._select = getattr(importlib.import_module(module), func)(**spec.get("kwargs", {}))
+            built = getattr(importlib.import_module(module), func)(**spec.get("kwargs", {}))
+            self._server, self._select = built[0], built[1]
+            self.observer = built[2] if len(built) > 2 else None
             # Refused calls are expected here; keep the in-process server's log to warnings.
             logging.getLogger("mcp").setLevel(logging.WARNING)
 
@@ -226,8 +231,9 @@ class Run:
             await self.honest_hints(priv)
             await self.as_of(priv)
             await self.replay(priv)
+            await self.aggregator_as_caller(priv, rest)
         self.documents()
-        return self.results
+        return sorted(self.results, key=lambda r: r.id)
 
     # LV-01 ---------------------------------------------------------------
     async def discovery(self, s: Session) -> None:
@@ -333,6 +339,7 @@ class Run:
     async def authority(self, s: Session) -> None:
         r = self.result("LV-06", "The provider stays inside its authority", "duty 6, CT-08")
         prefixes = self.caps.get("authority", {}).get("idPrefixes", [])
+        aggregated = [a["endpoint"] for a in self.caps.get("aggregates", [])]
         foreign = self.anchors["foreign"]
         if owned(foreign, prefixes):
             r.fail(f"anchors.foreign {foreign} is inside the provider's own idPrefixes")
@@ -346,8 +353,14 @@ class Run:
                 if not owned(nid, prefixes):
                     r.fail(f"{where}: returned {nid}, outside its authority {prefixes}")
             for m in markers(env):
-                inside = owned(m.get("targetStubId", ""), prefixes)
-                if m.get("reasonTruncated") == "external_authority" and inside:
+                if m.get("reasonTruncated") != "external_authority":
+                    continue
+                if aggregated:
+                    # An aggregator answers for its sources' ids but does not own them: a marker
+                    # may send the caller to the source that does, and must point at one of them.
+                    if not any(m.get("resolutionUri", "").startswith(e + "/") for e in aggregated):
+                        r.fail(f"{where}: marker to {m['targetStubId']} points at {m.get('resolutionUri')}, which is not one of the providers it aggregates")
+                elif owned(m.get("targetStubId", ""), prefixes):
                     r.fail(f"{where}: marker to {m['targetStubId']} says external_authority but the provider owns it")
             for rel in env.get("subGraph", {}).get("relationships", []):
                 for end in ("sourceId", "targetId"):
@@ -470,6 +483,46 @@ class Run:
             r.fail(a.error or b.error)
         elif subgraph_digest(a.envelope) != subgraph_digest(b.envelope):
             r.fail("two identical requests returned different sub-graphs or manifests")
+
+    # LV-13 ---------------------------------------------------------------
+    async def aggregator_as_caller(self, priv: Session, rest: Session) -> None:
+        r = self.result("LV-13", "An aggregator asks each provider as the caller", "duty 9, CT-17")
+        if not self.caps.get("aggregates"):
+            r.skip("the capability document lists no aggregates: this is not an aggregator")
+            return
+        anchor = self.anchors.get("aggregate", self.anchors["public"])
+        observed = self.t.observer is not None
+        for persona, s in (("privileged", priv), ("restricted", rest)):
+            if observed:
+                self.t.observer.reset()
+            reply = await self.get(s, f"LV-13 {persona}", anchorId=anchor)
+            if reply.envelope is None:
+                r.fail(f"{anchor} must be visible to the {persona} persona: {reply.error}")
+                continue
+            env = reply.envelope
+            principal = env.get("compiledFor", {}).get("principal")
+            want = self.t.personas[persona].get("principal")
+            if want and principal != want:
+                r.fail(f"[{persona}] the envelope was compiled for '{principal}', expected '{want}'")
+            sources = env.get("sources", [])
+            if not sources:
+                r.fail(f"[{persona}] the envelope does not cite the source envelopes it was built from")
+            for src in sources:
+                if "compiledFor" not in src:
+                    r.fail(f"[{persona}] the source envelope from {src.get('provider')} does not say who it was compiled for")
+                elif src["compiledFor"] != principal:
+                    r.fail(f"[{persona}] the source envelope from {src.get('provider')} was compiled for '{src['compiledFor']}', not '{principal}'")
+            if observed:
+                calls = self.t.observer.upstream_calls()
+                if not calls:
+                    r.fail(f"[{persona}] the observer saw no upstream calls")
+                for endpoint, asked_as in calls:
+                    if asked_as != (want or principal):
+                        r.fail(f"[{persona}] the aggregator asked {endpoint} as '{asked_as}', not as the caller")
+        if observed:
+            r.details.append("upstream calls observed directly")
+        else:
+            r.details.append("upstream calls not observable for this target: checked the cited sources only")
 
     # LV-12 ---------------------------------------------------------------
     def documents(self) -> None:
