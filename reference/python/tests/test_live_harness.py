@@ -27,7 +27,7 @@ def run(tmp_path, faults=()):
 
 def test_reference_provider_passes_every_live_check(tmp_path):
     results = run(tmp_path)
-    assert {r.id: r.status for r in results.values()} == {f"LV-{i:02d}": "PASS" for i in range(1, 13)}, \
+    assert {r.id: r.status for r in results.values()} == {**{f"LV-{i:02d}": "PASS" for i in range(1, 13)}, "LV-13": "SKIP"}, \
         {r.id: r.details for r in results.values() if r.status != "PASS"}
 
 
@@ -39,3 +39,29 @@ def test_reference_provider_passes_every_live_check(tmp_path):
 def test_harness_catches_a_faulty_provider(tmp_path, fault, check):
     results = run(tmp_path, [fault])
     assert results[check].status == "FAIL", results[check]
+
+
+def run_aggregator(tmp_path, faults=()):
+    from cax_live import run_target
+
+    cfg = json.loads((LIVE / "targets" / "reference-aggregator-inprocess.json").read_text())
+    cfg["connect"]["inprocess"]["kwargs"]["faults"] = list(faults)
+    path = tmp_path / "aggregator.json"
+    path.write_text(json.dumps(cfg))
+    return {r.id: r for r in run_target(path)}
+
+
+def test_reference_aggregator_passes_and_is_observed(tmp_path):
+    results = run_aggregator(tmp_path)
+    failed = {r.id: r.details for r in results.values() if r.status == "FAIL"}
+    assert not failed, failed
+    assert results["LV-13"].status == "PASS"
+    assert "observed directly" in " ".join(results["LV-13"].details)
+
+
+def test_harness_catches_an_aggregator_that_asks_as_itself(tmp_path):
+    """The faulty aggregator rewrites compiledFor and sources, so only the observed upstream
+    calls (LV-13) and the widened access (LV-03) give it away."""
+    results = run_aggregator(tmp_path, ["aggregator_as_itself"])
+    assert results["LV-13"].status == "FAIL"
+    assert any("service:aggregator" in d for d in results["LV-13"].details)

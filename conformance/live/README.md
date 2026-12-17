@@ -14,7 +14,7 @@ flowchart LR
     H -- "privileged persona" --> P["CAX provider<br/>(in process, stdio or HTTP)"]
     H -- "restricted persona" --> P
     P -- "envelopes and errors" --> H
-    H --> B["Behavior checks<br/>LV-01 … LV-11"]
+    H --> B["Behavior checks<br/>LV-01 … LV-11, LV-13"]
     H --> D["Document suite<br/>on every envelope (LV-12)"]
 ```
 
@@ -26,6 +26,9 @@ uv run python conformance/live/cax_live.py --target conformance/live/targets/ref
 
 # The same provider as a real MCP server process over stdio.
 uv run python conformance/live/cax_live.py --target conformance/live/targets/reference-stdio.json
+
+# The reference aggregator over the three demo providers, in process. CI runs this one too.
+uv run python conformance/live/cax_live.py --target conformance/live/targets/reference-aggregator-inprocess.json
 ```
 
 `--target` can be repeated. `--json results.json` also writes the results as JSON. The exit code is non-zero if any check fails. A check that can't run against this provider, because the target file leaves out what it needs or the provider doesn't declare the feature, is reported as `SKIP` and doesn't fail the run.
@@ -46,15 +49,18 @@ uv run python conformance/live/cax_live.py --target conformance/live/targets/ref
 | LV-10 | For a provider that declares `asOfTime`, an answer as of an earlier time reports it applied, holds nothing recorded later, differs from today's answer, and replays the same way. | duty 8, CT-09 |
 | LV-11 | The same request twice gives the same sub-graph and manifest. | CT-02 |
 | LV-12 | Every envelope received passes the document suite. | CT-01 to CT-17 |
+| LV-13 | For an aggregator (its capability document lists `aggregates`), each persona's envelope cites its source envelopes, and every source was compiled for that persona. If the target can report what the aggregator asked its upstream providers, the harness also checks that every upstream call was made as the caller. | duty 9, CT-17 |
 
-The duties are the provider obligations in the design note on context and data. Duties 9 (an aggregator asks as the caller) and 10 (obligations) have no live check yet.
+The duties are the provider obligations in the design note on context and data. Duty 10 (obligations) has no live check yet, because the spec doesn't define an `obligations` block until RFC 0006.
+
+An aggregator can't prove from its envelope alone that it asked as the caller: a dishonest one could ask as itself and then write the caller's name into `compiledFor` and `sources`. LV-13 catches that only when the target can observe the upstream calls. Without that, the policy checks (LV-03, LV-05, LV-08) run through the aggregator and catch the access it widened.
 
 ## Testing your own provider
 
 Write a target file. You need three things:
 
 1. **How to connect.** Use exactly one of these:
-   - `inprocess`: a Python factory `module:function` that returns `(server, select)`;
+   - `inprocess`: a Python factory `module:function` that returns `(server, select)`. An aggregator can also return an observer, `(server, select, observer)`. The observer has `reset()` and `upstream_calls()`, which returns `(provider endpoint, principal)` pairs;
    - `stdio`: a command to launch;
    - `http`: a streamable HTTP URL.
 2. **Two personas.** `privileged` can see something that `restricted` can't. Give each one the identity your transport expects:
@@ -87,6 +93,7 @@ Write a target file. You need three things:
 | Anchor | Meaning | Needed by |
 |--------|---------|-----------|
 | `public` | Visible to both personas. Required. | LV-02, LV-08, LV-09, LV-11 |
+| `aggregate` | For an aggregator, an anchor that it builds from more than one provider. It defaults to `public`. | LV-13 |
 | `protected` | Visible to `privileged` only. | LV-05 |
 | `protectedNeighbour` | An anchor both personas can see, next to an entity only `privileged` can see. | LV-03, LV-08 |
 | `unknownPolicy` | An item governed by a policy the provider doesn't define. | LV-04 (and LV-05 if `protected` is missing) |
@@ -101,6 +108,7 @@ Write a target file. You need three things:
 
 - `shared_cache`: the cache ignores who is calling;
 - `leaky_errors`: a forbidden anchor gets a different error from a missing one;
-- `no_fail_closed`: an unknown policy is treated as allow.
+- `no_fail_closed`: an unknown policy is treated as allow;
+- `aggregator_as_itself` (for `serve_aggregator`): the aggregator asks each provider as its own service identity, then writes the caller into `compiledFor` and `sources`.
 
 `reference/python/tests/test_live_harness.py` checks that the clean provider passes every check, and that each fault fails the check written for it.
