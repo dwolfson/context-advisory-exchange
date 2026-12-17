@@ -7,6 +7,10 @@ fictional company, so you can read each step and change it.
 * **[`retail/`](retail/)**: Wolfpack Outfitters, an outdoor-gear retailer whose context
   is split across three providers, with an aggregator that merges what they hold. Its README
   describes the data.
+* **[`notebook/`](notebook/)**: the same six scenes as a Jupyter notebook, with the narrative,
+  the code and a diagram of each sub-graph side by side. GitHub shows it with its outputs, so
+  you can [read it here](notebook/wolfpack_walkthrough.ipynb) without running anything. A
+  [payloads deep dive](notebook/payloads_deep_dive.ipynb) takes the envelope and its facets apart.
 
 ## Run it in two minutes
 
@@ -19,6 +23,9 @@ uv run python demo/retail/run_demo.py --lines 60          # longer pages (defaul
 uv run python demo/retail/run_demo.py --scene 2 --json    # one scene, with full request and response bodies
 uv run python demo/retail/run_demo.py --no-pause          # straight through, no paging or pauses
 uv run pytest reference/python/tests         # the same proofs as tests
+
+uv sync --group notebook                     # the notebook version, in JupyterLab
+uv run --with jupyterlab jupyter lab demo/notebook/wolfpack_walkthrough.ipynb
 ```
 
 The walkthrough shows each request's arguments (identity is not one of them: it comes from
