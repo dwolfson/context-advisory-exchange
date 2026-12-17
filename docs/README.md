@@ -26,5 +26,5 @@ flowchart TD
 | Implement a provider or consumer | [Specification](../spec/README.md), [vocabulary](../spec/VOCABULARY.md), [MCP binding](../bindings/mcp/README.md), [A2A binding](../bindings/a2a/README.md) |
 | Check an implementation | [Document suite](../conformance/README.md) and [live harness](../conformance/live/README.md) |
 | Follow how the spec changes | [RFCs](../spec/rfcs/) |
-| Know where CAX came from | [Workgroup history](workgroup/README.md) |
+| Know where CAX came from | [Workgroup history](workgroup/README.md) and its [archive of working papers](workgroup/archive/README.md) |
 | Contribute | [CONTRIBUTING](../CONTRIBUTING.md) and [GOVERNANCE](../GOVERNANCE.md) |

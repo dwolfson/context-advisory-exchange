@@ -28,7 +28,7 @@ CAX sits as the **semantic & governance payload layer** carried inside MCP Resou
 
 ```text
 context-advisory-exchange/
-├── docs/                               # White paper, documentation index and workgroup history
+├── docs/                               # White paper, docs index, workgroup history and archive
 ├── spec/
 │   ├── cax-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
 │   ├── cax-v0.2-capabilities.schema.json  # What a provider publishes for discovery
