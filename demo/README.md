@@ -489,22 +489,22 @@ from the server's environment. Over HTTP it would come from MCP authorization.
   "mcpServers": {
     "wolfpack-semantic": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cax-reference-mcp", "semantic"],
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "semantic"],
       "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-lineage": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cax-reference-mcp", "lineage"],
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "lineage"],
       "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-bi": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cax-reference-mcp", "bi"],
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "bi"],
       "env": { "CAX_PRINCIPAL": "user:ana" }
     },
     "wolfpack-aggregator": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/context-exchange-protocol", "cax-reference-mcp", "aggregator"],
+      "args": ["run", "--directory", "/path/to/context-advisory-exchange", "cax-reference-mcp", "aggregator"],
       "env": { "CAX_PRINCIPAL": "user:ana" }
     }
   }

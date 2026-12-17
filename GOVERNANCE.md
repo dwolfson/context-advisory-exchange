@@ -4,7 +4,7 @@
 # Governance Charter — Context Advisory Exchange (CAX)
 
 ## 1. Mission & Neutrality
-The **Context Advisory Exchange (CAX)** is an independent open source project, released under the **Apache License, Version 2.0**. Its repository is currently hosted in the ODPi GitHub organization (`odpi/context-exchange-protocol`), a Linux Foundation property. The maintainers intend to propose CAX to a neutral foundation; until then, the project is governed by its maintainers as described below.
+The **Context Advisory Exchange (CAX)** is an independent open source project, released under the **Apache License, Version 2.0**. Its repository is currently hosted in the ODPi GitHub organization (`odpi/context-advisory-exchange`), a Linux Foundation property. The maintainers intend to propose CAX to a neutral foundation; until then, the project is governed by its maintainers as described below.
 
 CAX is strictly a **vendor-neutral, runtime-agnostic wire and graph specification**. It is intentionally decoupled from any single metadata repository, catalog product, or agent runtime so that semantic layer vendors, data contract engines, catalog providers, and AI agent frameworks can adopt and co-develop the specification on equal footing.
 

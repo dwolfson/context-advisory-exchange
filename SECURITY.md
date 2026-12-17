@@ -7,7 +7,7 @@
 
 Please **do not** report security vulnerabilities through public GitHub issues, discussions, or pull requests.
 
-Report them privately through GitHub's [private vulnerability reporting](https://github.com/odpi/context-exchange-protocol/security/advisories/new) for this repository. If that is not available to you, contact one of the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) privately.
+Report them privately through GitHub's [private vulnerability reporting](https://github.com/odpi/context-advisory-exchange/security/advisories/new) for this repository. If that is not available to you, contact one of the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) privately.
 
 Please include:
 

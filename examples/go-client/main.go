@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/odpi/context-exchange-protocol/sdk/go/cax"
+	"github.com/odpi/context-advisory-exchange/sdk/go/cax"
 )
 
 // FileBackedContextClient is a lightweight reference implementation of cax.ContextClient

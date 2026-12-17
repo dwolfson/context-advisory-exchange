@@ -1,7 +1,7 @@
-module github.com/odpi/context-exchange-protocol/examples/go-client
+module github.com/odpi/context-advisory-exchange/examples/go-client
 
 go 1.22
 
-require github.com/odpi/context-exchange-protocol/sdk/go v0.2.0
+require github.com/odpi/context-advisory-exchange/sdk/go v0.2.0
 
-replace github.com/odpi/context-exchange-protocol/sdk/go => ../../sdk/go
+replace github.com/odpi/context-advisory-exchange/sdk/go => ../../sdk/go

@@ -4,4 +4,4 @@ Language SDKs provide strongly typed models, schema/invariant validators, and pr
 
 ## Available SDKs
 * **[`python/`](python/README.md)** — Python 3.10+ SDK built on Pydantic v2 (`cax_sdk`).
-* **[`go/`](go/cax/README.md)** — Idiomatic Go 1.22+ package (`github.com/odpi/context-exchange-protocol/sdk/go/cax`) defining the `ContextClient` interface, envelope structs, invariant validation, and perspective filtering.
+* **[`go/`](go/cax/README.md)** — Idiomatic Go 1.22+ package (`github.com/odpi/context-advisory-exchange/sdk/go/cax`) defining the `ContextClient` interface, envelope structs, invariant validation, and perspective filtering.

@@ -5,7 +5,7 @@
 
 **An open, vendor-neutral specification and SDK suite for exchanging bounded, policy-governed semantic context sub-graphs between context providers (catalogs, semantic layers, data contract and lineage systems) and AI agents (MCP, A2A).**
 
-> **Naming.** This project was called the Context Exchange Protocol (CXP) until December 2026. It was renamed because "CXP" is an existing trademark in software services. Every identifier changed with it: `cax://` URIs, `caxVersion`, the `cax-v0.2-*` schema files, and the `cax_sdk` and `cax_reference` packages.
+> **Naming.** This project was called the Context Exchange Protocol (CXP) until December 2026. It was renamed because "CXP" is an existing trademark in software services. The repository moved from `odpi/context-exchange-protocol` to `odpi/context-advisory-exchange`; GitHub redirects the old URLs. Every identifier changed with it: `cax://` URIs, `caxVersion`, the `cax-v0.2-*` schema files, the `cax_sdk` and `cax_reference` packages, and the Go module path.
 
 ---
 
@@ -25,7 +25,7 @@ CAX sits as the **semantic & governance payload layer** carried inside MCP Resou
 ## Repository Structure
 
 ```text
-context-exchange-protocol/
+context-advisory-exchange/
 ├── spec/
 │   ├── cax-v0.2-envelope.schema.json   # Normative JSON Schema (Draft 2020-12)
 │   ├── cax-v0.2-capabilities.schema.json  # What a provider publishes for discovery
